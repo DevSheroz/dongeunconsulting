@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { DocumentItem, DocumentStatus } from '../../types';
 import { getDocStatusColor, formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
-import { ShieldCheck, FileCheck, Upload, CheckCircle2, FileText } from 'lucide-react';
+import { ShieldCheck, FileCheck, Upload, FileText } from 'lucide-react';
 import { Button } from '../common/Button';
 
 interface DocumentChecklistProps {
@@ -120,7 +120,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                         {/* Hidden File Input */}
                         <input
                           type="file"
-                          ref={(el) => (fileInputRefs.current[doc.doc_type] = el)}
+                          ref={(el) => { fileInputRefs.current[doc.doc_type] = el; }}
                           onChange={(e) => handleFileUpload(doc.doc_type, e)}
                           className="hidden"
                           accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
