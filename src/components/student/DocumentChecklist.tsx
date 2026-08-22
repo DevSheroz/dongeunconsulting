@@ -136,9 +136,9 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                         </Button>
                       </div>
                     )}
-                  </td>
-                </tr>
-              ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

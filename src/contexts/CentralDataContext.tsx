@@ -1480,6 +1480,10 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [documents, setDocuments] = useState<Record<string, DocumentItem[]>>(() => {
     try {
       const saved = localStorage.getItem('dongeun_documents');
+      if (saved && (saved.includes('Passport photo') || saved.includes('"Passport"'))) {
+        localStorage.removeItem('dongeun_documents');
+        return {};
+      }
       return saved && saved !== 'undefined' ? JSON.parse(saved) : {};
     } catch {
       return {};
