@@ -82,7 +82,7 @@ export const LoginPage: React.FC = () => {
                 src="/dong_eun_logo_transparent.png"
                 alt="DONG-EUN Emblem Logo"
                 onError={(e) => {
-                  (e.target as HTMLElement).src = '/IMG_2109.PNG';
+                  (e.target as HTMLImageElement).src = '/IMG_2109.PNG';
                 }}
                 className="h-full w-full object-contain hover:scale-110 transition-transform duration-200"
               />

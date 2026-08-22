@@ -16,6 +16,7 @@ import {
   Consultant,
 } from '../types';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { OFFICIAL_ROADMAP_STAGES, OFFICIAL_DOCUMENT_TYPES } from '../utils/formatters';
 import { DONG_EUN_UNIVERSITIES } from '../data/universitiesData';
 import { useNotifications } from './NotificationContext';
@@ -1366,6 +1367,7 @@ interface CentralDataContextType {
   deleteFollowUp: (id: string) => Promise<void>;
   submitTariffChangeRequest: (studentId: string, studentName: string, oldPackage: string, newPackage: string, newPriceDisplay: string, numericPrice: number, reason?: string) => void;
   approveTariffChangeRequest: (requestId: string, reviewerName?: string) => void;
+  rejectTariffChangeRequest: (requestId: string, reviewerName?: string) => void;
   updateStudent: (updatedStudent: Student, actorName?: string) => Promise<void>;
   logActivity: (userName: string, action: string, entity: string, entityId?: string, prev?: any, next?: any) => void;
 }
@@ -1644,7 +1646,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         (Array.isArray(prev) ? prev : []).map((l) => {
           if (
             l.responsible_name === oldName ||
-            (oldName && l.responsible_name.includes(oldName)) ||
+            (oldName && l.responsible_name?.includes(oldName)) ||
             (empData.role === 'CALL_CENTER' && (l.responsible_name === 'Malika Odilova' || l.responsible_name === 'Operator'))
           ) {
             return { ...l, responsible_name: newName };
@@ -1658,7 +1660,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         (Array.isArray(prev) ? prev : []).map((s) => {
           if (
             s.consultant_name === oldName ||
-            (oldName && s.consultant_name.includes(oldName)) ||
+            (oldName && s.consultant_name?.includes(oldName)) ||
             (empData.role === 'CONSULTANT' && (s.consultant_name === 'Sardor Rahimov' || s.consultant_name === 'Konsultant'))
           ) {
             return { ...s, consultant_name: newName };
@@ -1676,7 +1678,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             const updatedGroups = parsedGroups.map((g: any) => {
               if (
                 g.consultant_name === oldName ||
-                (oldName && g.consultant_name.includes(oldName)) ||
+                (oldName && g.consultant_name?.includes(oldName)) ||
                 (empData.role === 'CONSULTANT' && g.consultant_name === 'Sardor Rahimov') ||
                 (empData.role === 'CALL_CENTER' && g.consultant_name === 'Malika Odilova')
               ) {
@@ -1692,7 +1694,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       // 4. Update Logs user_name
       setLogs((prev) =>
         (Array.isArray(prev) ? prev : []).map((log) => {
-          if (log.user_name === oldName || (oldName && log.user_name.includes(oldName))) {
+          if (log.user_name === oldName || (oldName && log.user_name?.includes(oldName))) {
             return { ...log, user_name: newName };
           }
           return log;
@@ -1851,7 +1853,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     // 9. Realtime Subscriptions for PostgreSQL tables
     const channel = supabase
       .channel('public-db-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, (payload: RealtimePostgresChangesPayload<Lead>) => {
         if (payload.eventType === 'INSERT') {
           const newLead = payload.new as Lead;
           setLeads((prev) => [newLead, ...(Array.isArray(prev) ? prev.filter((l) => l.id !== newLead.id) : [])]);
@@ -1859,11 +1861,11 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           const updatedLead = payload.new as Lead;
           setLeads((prev) => (Array.isArray(prev) ? prev : []).map((l) => (l.id === updatedLead.id ? updatedLead : l)));
         } else if (payload.eventType === 'DELETE') {
-          const deletedId = payload.old.id;
+          const deletedId = (payload.old as Lead).id;
           setLeads((prev) => (Array.isArray(prev) ? prev : []).filter((l) => l.id !== deletedId));
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, (payload: RealtimePostgresChangesPayload<Student>) => {
         if (payload.eventType === 'INSERT') {
           const newStudent = payload.new as Student;
           setStudents((prev) => [newStudent, ...(Array.isArray(prev) ? prev.filter((s) => s.id !== newStudent.id) : [])]);
@@ -1872,7 +1874,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           setStudents((prev) => (Array.isArray(prev) ? prev : []).map((s) => (s.id === updatedStudent.id ? updatedStudent : s)));
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'contracts' }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'contracts' }, (payload: RealtimePostgresChangesPayload<Contract>) => {
         if (payload.eventType === 'INSERT') {
           const newContract = payload.new as Contract;
           setContracts((prev) => [newContract, ...(Array.isArray(prev) ? prev.filter((c) => c.id !== newContract.id) : [])]);
@@ -1881,7 +1883,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           setContracts((prev) => (Array.isArray(prev) ? prev : []).map((c) => (c.id === updatedContract.id ? updatedContract : c)));
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, (payload: RealtimePostgresChangesPayload<Payment>) => {
         if (payload.eventType === 'INSERT') {
           const newPayment = payload.new as Payment;
           setPayments((prev) => [newPayment, ...(Array.isArray(prev) ? prev.filter((p) => p.id !== newPayment.id) : [])]);
@@ -1890,7 +1892,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           setPayments((prev) => (Array.isArray(prev) ? prev : []).map((p) => (p.id === updatedPayment.id ? updatedPayment : p)));
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'follow_ups' }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'follow_ups' }, (payload: RealtimePostgresChangesPayload<FollowUp>) => {
         if (payload.eventType === 'INSERT') {
           const newFu = payload.new as FollowUp;
           setFollowUps((prev) => [newFu, ...(Array.isArray(prev) ? prev.filter((f) => f.id !== newFu.id) : [])]);
@@ -1898,7 +1900,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           const updatedFu = payload.new as FollowUp;
           setFollowUps((prev) => (Array.isArray(prev) ? prev : []).map((f) => (f.id === updatedFu.id ? updatedFu : f)));
         } else if (payload.eventType === 'DELETE') {
-          const delId = payload.old.id;
+          const delId = (payload.old as FollowUp).id;
           setFollowUps((prev) => (Array.isArray(prev) ? prev : []).filter((f) => f.id !== delId));
         }
       })
@@ -1995,7 +1997,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     leadId: string,
     actorName: string = 'Call Center / Rahbar',
     customUsername?: string,
-    customPassword?: string
+    customPassword?: string,
+    customContractAmount?: number
   ) => {
     const safeLeads = Array.isArray(leads) ? leads : [];
     const safeStudents = Array.isArray(students) ? students : [];
@@ -2401,7 +2404,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
               .from('contracts')
               .update({ paid_amount: newPaid, remaining_amount: newRem, payment_status: payStatus, updated_at: new Date().toISOString() })
               .eq('id', c.id)
-              .then(({ error }) => {
+              .then(({ error }: { error: any }) => {
                 if (error) console.error('[Supabase ERROR] Contract update after payment failed:', error);
               });
           }
@@ -2470,6 +2473,127 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         console.error('[Supabase Exception] Follow-up delete exception:', err);
       }
     }
+  };
+
+  // Submit Student Tariff Change Request
+  const submitTariffChangeRequest = (
+    studentId: string,
+    studentName: string,
+    oldPackage: string,
+    newPackage: string,
+    newPriceDisplay: string,
+    numericPrice: number,
+    reason?: string
+  ) => {
+    const newReq: TariffChangeRequest = {
+      id: 'tr_' + Date.now(),
+      student_id: studentId,
+      student_name: studentName,
+      old_package: oldPackage,
+      new_package: newPackage,
+      new_price: newPriceDisplay,
+      numeric_price: numericPrice,
+      reason,
+      status: 'PENDING',
+      requested_at: new Date().toISOString(),
+    };
+
+    setTariffRequests((prev) => [newReq, ...(Array.isArray(prev) ? prev : [])]);
+
+    logActivity(studentName, `Tarif Paketini O‘zgartirish So‘rovi (${newPackage})`, 'TariffChangeRequests', newReq.id, oldPackage, newPackage);
+
+    // Notify ALL employee roles
+    const notifyMessage = `Talaba ${studentName} o‘z tarifini "${oldPackage}"dan "${newPackage} (${newPriceDisplay})"` +
+      (reason ? ` ga o‘zgartirish so‘radi. Sabab: ${reason}` : ' ga o‘zgartirish so‘radi.');
+
+    ['CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN'].forEach((r) => {
+      addNotification({
+        target_role: r as any,
+        title: '🔔 TARIFNI O‘ZGARTIRISH SO‘ROVI',
+        message: notifyMessage,
+        type: 'warning',
+      });
+    });
+  };
+
+  // Approve Tariff Change Request & Automatically Update Contract Amount + Dashboard Metrics
+  const approveTariffChangeRequest = (requestId: string, reviewerName: string = 'Konsultant / Rahbar') => {
+    const safeReqs = Array.isArray(tariffRequests) ? tariffRequests : [];
+    const req = safeReqs.find((r) => r.id === requestId);
+    if (!req) return;
+
+    // 1. Update request status to APPROVED
+    setTariffRequests((prev) =>
+      (Array.isArray(prev) ? prev : []).map((r) =>
+        r.id === requestId ? { ...r, status: 'APPROVED', reviewed_at: new Date().toISOString(), reviewed_by: reviewerName } : r
+      )
+    );
+
+    // 2. Automatically update Contract Amount and Payment Status
+    setContracts((prev) =>
+      (Array.isArray(prev) ? prev : []).map((c) => {
+        if (c.student_id === req.student_id) {
+          const newAmount = req.numeric_price || c.contract_amount;
+          const newRem = Math.max(0, newAmount - c.paid_amount);
+          const payStatus = newRem === 0 ? 'To‘liq to‘langan' : c.paid_amount > 0 ? 'Qisman to‘langan' : 'To‘lanmagan';
+          return {
+            ...c,
+            tariff_name: `${req.new_package} (${req.new_price})`,
+            contract_amount: newAmount,
+            remaining_amount: newRem,
+            payment_status: payStatus,
+          };
+        }
+        return c;
+      })
+    );
+
+    // 3. Automatically update Student Profile Program
+    setStudents((prev) =>
+      (Array.isArray(prev) ? prev : []).map((s) => (s.id === req.student_id ? { ...s, program: req.new_package, updated_at: new Date().toISOString() } : s))
+    );
+
+    logActivity(reviewerName, `Tarif So‘rovi Tasdiqlandi (${req.new_package})`, 'TariffChangeRequests', requestId, req.old_package, req.new_package);
+
+    // Notify Student
+    addNotification({
+      target_role: 'STUDENT',
+      student_id: req.student_id,
+      title: 'Tarifingiz Muvaffaqiyatli Yangilandi! 🎉',
+      message: `Tarif paketiz tasdiqlandi va rasman "${req.new_package}" (${req.new_price}) ga o‘zgartirildi. Shartnoma balansingiz avtomatik yangilandi.`,
+      type: 'success',
+    });
+
+    // Notify Director & Team
+    addNotification({
+      target_role: 'DIRECTOR',
+      title: 'Tarif O‘zgarishi va Shartnoma Yangilandi 💵',
+      message: `Xodim ${reviewerName} talabaning ${req.student_name} tarifini "${req.new_package}" ($${req.numeric_price}) ga tasdiqladi.`,
+      type: 'success',
+    });
+  };
+
+  // Reject Tariff Change Request
+  const rejectTariffChangeRequest = (requestId: string, reviewerName: string = 'Konsultant / Rahbar') => {
+    const safeReqs = Array.isArray(tariffRequests) ? tariffRequests : [];
+    const req = safeReqs.find((r) => r.id === requestId);
+    if (!req) return;
+
+    setTariffRequests((prev) =>
+      (Array.isArray(prev) ? prev : []).map((r) =>
+        r.id === requestId ? { ...r, status: 'REJECTED', reviewed_at: new Date().toISOString(), reviewed_by: reviewerName } : r
+      )
+    );
+
+    logActivity(reviewerName, `Tarif So‘rovi Rad Etildi`, 'TariffChangeRequests', requestId, null, req);
+
+    addNotification({
+      target_role: 'STUDENT',
+      student_id: req.student_id,
+      title: 'Tarif So‘rovingiz Rad Etildi ⚠️',
+      message: `Tarifingizni "${req.new_package}" ga o‘zgartirish so‘rovi xodimlar tomonidan rad etildi. Qo‘shimcha ma’lumot uchun konsultantingizga murojaat qiling.`,
+      type: 'error',
+    });
   };
 
   const safeEmployees = Array.isArray(employees) ? employees : SEED_EMPLOYEES;

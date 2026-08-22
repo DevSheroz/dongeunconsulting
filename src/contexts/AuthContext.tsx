@@ -323,7 +323,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             localStorage.setItem('dongeun_auth_user', JSON.stringify(studentUserObj));
             window.dispatchEvent(new Event('dongeun_user_updated'));
             setLoading(false);
-            return { success: true, role: 'STUDENT' };
+            return { success: true, role: 'STUDENT' as UserRole };
           } else {
             setLoading(false);
             return { success: false, error: 'Parol noto‘g‘ri kiritildi!' };

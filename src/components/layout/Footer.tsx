@@ -18,7 +18,7 @@ export const Footer: React.FC = () => {
               src="/dong_eun_logo_transparent.png"
               alt="DONG-EUN Emblem"
               onError={(e) => {
-                (e.target as HTMLElement).src = '/IMG_2109.PNG';
+                (e.target as HTMLImageElement).src = '/IMG_2109.PNG';
               }}
               className="h-full w-full object-contain"
             />

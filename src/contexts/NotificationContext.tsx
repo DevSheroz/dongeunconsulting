@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { NotificationItem, UserRole } from '../types';
 import { useAuth } from './AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 interface NotificationContextType {
   notifications: NotificationItem[];
@@ -98,7 +99,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     // Subscribe to Realtime notifications
     const channel = supabase
       .channel('public-notifications-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, (payload: RealtimePostgresChangesPayload<NotificationItem>) => {
         if (payload.eventType === 'INSERT') {
           const newNotif = payload.new as NotificationItem;
           setAllNotifications((prev) => [newNotif, ...(Array.isArray(prev) ? prev.filter((n) => n.id !== newNotif.id) : [])]);

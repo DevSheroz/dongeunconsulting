@@ -143,6 +143,7 @@ export interface DocumentItem {
   student_id: string;
   doc_type: string;
   file_url?: string;
+  file_name?: string;
   status: DocumentStatus;
   notes?: string;
   verification_date?: string;
