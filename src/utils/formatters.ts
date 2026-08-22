@@ -99,21 +99,20 @@ export const OFFICIAL_ROADMAP_STAGES: string[] = [
   'O‘qishni boshlash'
 ];
 
-// Official 15 Required Documents (Requirement 31)
+// Official 14 Required Documents
 export const OFFICIAL_DOCUMENT_TYPES: string[] = [
-  'Passport',
-  'Passport photo',
-  'Diploma/attestat',
-  'Academic transcript',
-  'TOPIK certificate',
-  'IELTS certificate',
-  'Birth certificate',
-  'Family information',
-  'Bank statement',
-  'Sponsor documents',
-  'University application documents',
-  'Admission document',
-  'Tuition payment proof',
-  'Visa application documents',
-  'Additional required documents'
+  'Oq fonda 3,5x4,5 rasm (JPEG formatda 1ta ) 8 ta',
+  'Chet elga chiqish pasporti (elektron shaklda, PDF)',
+  'Biometrik pasport yoki ID karta (elektron shaklda, PDF)',
+  'Xalqaro til bilish sertifikati: TOPIK, SKA, IELTS (elektron shaklda, PDF)',
+  'Ota-ona pasporti nusxasi (elektron shaklda, PDF)',
+  'Tug\'ilganlik haqida guvohnoma (elektron shaklda, PDF)',
+  'Ota-ona nikoh guvohnomasi (elektron shaklda, PDF). Ajrashgan bo\'lsa — Ajrim haqida ma\'lumotnoma (elektron shaklda, PDF)',
+  'Shahodatnoma yoki Kollej va Litsey diplomi. Magistratura uchun — Bakalavr diplomi. (Asl nusxa va elektron shaklda, PDF)',
+  'www.my.gov.uz saytidan yillik daromadi 120 000 000 so\'mdan oshgan ota-ona ish joyidan daromad ma\'lumotnomasi. (Asl nusxa va elektron shaklda, PDF)',
+  'Yo\'q bo\'lsa — uy-joy kadastri, avtomobil xujjatlari baholash agentligi tomonidan davlat narxida baholangan xujjat. (Asl nusxa va elektron shaklda, PDF)',
+  'O\'qishga ketmoqchi bo\'lgan talabgorning turmushga chiqmaganlik yoki uylanmaganlik haqidagi ma\'lumotnoma',
+  'STUDY PLAN — Koreys yoki Ingliz tilida. (Asl nusxa va elektron shaklda, PDF)',
+  'www.my.gov.uz saytidan oila a\'zolari haqidagi ma\'lumotnoma. (Asl nusxa va elektron shaklda, PDF)',
+  'KDB bank ma\'lumotnomasi (elektron shaklda, PDF)'
 ];

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Lead, LeadStatus } from '../../types';
 import { getLeadStatusBadgeColor, formatDate } from '../../utils/formatters';
 import {
@@ -12,11 +12,13 @@ import {
   Plus,
   Sparkles,
   Award,
+  Edit3,
   Kanban as KanbanIcon
 } from 'lucide-react';
 import { Button } from '../common/Button';
 import { DynamicColumnModal } from './DynamicColumnModal';
 import { ConvertLeadModal } from './ConvertLeadModal';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 interface KanbanBoardProps {
   leads?: Lead[];
@@ -51,11 +53,89 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('ALL');
-  const [columns, setColumns] = useState<string[]>(DEFAULT_COLUMNS);
-  const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
-  const [selectedLeadForConvert, setSelectedLeadForConvert] = useState<Lead | null>(null);
+  const [columns, setColumns] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('dongeun_kanban_columns');
+      if (saved && saved !== 'undefined') {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+      return DEFAULT_COLUMNS;
+    } catch {
+      return DEFAULT_COLUMNS;
+    }
+  });
 
   const safeLeads = Array.isArray(leads) ? leads : [];
+
+  // Auto-discover unique lead statuses from Supabase database
+  useEffect(() => {
+    if (!safeLeads || safeLeads.length === 0) return;
+    setColumns((prev) => {
+      const existingSet = new Set(prev);
+      let changed = false;
+      safeLeads.forEach((l) => {
+        if (l && l.status && !existingSet.has(l.status)) {
+          existingSet.add(l.status);
+          changed = true;
+        }
+      });
+      return changed ? Array.from(existingSet) : prev;
+    });
+  }, [safeLeads]);
+
+  // Persist to localStorage
+  useEffect(() => {
+    localStorage.setItem('dongeun_kanban_columns', JSON.stringify(columns));
+  }, [columns]);
+
+  // Supabase Realtime Broadcast & Tab Storage Listener across all devices
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'dongeun_kanban_columns' && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setColumns(parsed);
+          }
+        } catch {}
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+
+    // Supabase Realtime Broadcast across all computers/devices
+    if (isSupabaseConfigured() && supabase) {
+      const channel = supabase.channel('global-kanban-columns-channel');
+      channel
+        .on('broadcast', { event: 'COLUMN_SYNC' }, (payload: any) => {
+          if (payload?.payload && Array.isArray(payload.payload) && payload.payload.length > 0) {
+            setColumns(payload.payload);
+            localStorage.setItem('dongeun_kanban_columns', JSON.stringify(payload.payload));
+          }
+        })
+        .subscribe();
+
+      return () => {
+        window.removeEventListener('storage', handleStorageChange);
+        supabase.removeChannel(channel);
+      };
+    }
+
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  const broadcastColumns = (newCols: string[]) => {
+    if (isSupabaseConfigured() && supabase) {
+      supabase.channel('global-kanban-columns-channel').send({
+        type: 'broadcast',
+        event: 'COLUMN_SYNC',
+        payload: newCols,
+      });
+    }
+  };
+
+  const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
+  const [selectedLeadForConvert, setSelectedLeadForConvert] = useState<Lead | null>(null);
 
   const filteredLeads = safeLeads.filter((lead) => {
     if (!lead) return false;
@@ -69,8 +149,26 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
   const handleAddCustomColumn = (colName: string) => {
     if (!columns.includes(colName)) {
-      setColumns((prev) => [...prev, colName]);
+      const updated = [...columns, colName];
+      setColumns(updated);
+      broadcastColumns(updated);
     }
+  };
+
+  const handleRenameColumn = (oldName: string) => {
+    const newName = window.prompt(`"${oldName}" ustunining yangi nomini kiriting:`, oldName);
+    if (!newName || !newName.trim() || newName.trim() === oldName) return;
+
+    const trimmedNewName = newName.trim();
+    const updated = columns.map((col) => (col === oldName ? trimmedNewName : col));
+    setColumns(updated);
+    broadcastColumns(updated);
+
+    safeLeads.forEach((lead) => {
+      if (lead && lead.status === oldName) {
+        onUpdateStatus(lead.id, trimmedNewName as LeadStatus);
+      }
+    });
   };
 
   const handleConfirmConvert = (
@@ -156,7 +254,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               >
                 {/* Column Header */}
                 <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-slate-200 px-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <span
                       className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border ${getLeadStatusBadgeColor(
                         columnStatus as LeadStatus
@@ -164,6 +262,13 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     >
                       {columnStatus}
                     </span>
+                    <button
+                      onClick={() => handleRenameColumn(columnStatus)}
+                      title="Ustun nomini o‘zgartirish"
+                      className="p-1 text-slate-400 hover:text-dongeun-royal hover:bg-white rounded transition-colors"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                   <span className="text-xs font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">
                     {columnLeads.length}

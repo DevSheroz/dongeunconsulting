@@ -2297,20 +2297,21 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const getStudentDocuments = (studentId: string): DocumentItem[] => {
-    if (documents[studentId] && Array.isArray(documents[studentId]) && documents[studentId].length > 0) {
-      return documents[studentId];
-    }
+    const existing = documents[studentId] || [];
 
-    const initialDocs: DocumentItem[] = OFFICIAL_DOCUMENT_TYPES.map((docName, index) => ({
-      id: `doc_${studentId}_${index + 1}`,
-      student_id: studentId,
-      doc_type: docName,
-      status: index === 0 ? 'Verified' : index === 1 ? 'Uploaded' : 'Required',
-      updated_at: new Date().toISOString(),
-    }));
-
-    setDocuments((prev) => ({ ...prev, [studentId]: initialDocs }));
-    return initialDocs;
+    return OFFICIAL_DOCUMENT_TYPES.map((officialDocName, index) => {
+      const existingDoc = Array.isArray(existing) ? existing[index] : undefined;
+      return {
+        id: existingDoc?.id || `doc_${studentId}_${index + 1}`,
+        student_id: studentId,
+        doc_type: officialDocName,
+        status: existingDoc?.status || (index === 0 ? 'Verified' : index === 1 ? 'Uploaded' : 'Required'),
+        file_name: existingDoc?.file_name,
+        file_url: existingDoc?.file_url,
+        notes: existingDoc?.notes,
+        updated_at: existingDoc?.updated_at || new Date().toISOString(),
+      };
+    });
   };
 
   const updateDocumentStatus = async (
@@ -2364,10 +2365,40 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       id: 'p_' + Date.now(),
     };
 
+    const isUuid = (str?: string) =>
+      Boolean(str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str));
+
     if (isSupabaseConfigured() && supabase) {
+      // Resolve valid PostgreSQL student_id UUID
+      let targetStudentId = paymentData.student_id;
+      if (!isUuid(targetStudentId)) {
+        const matchedStudent = (Array.isArray(students) ? students : []).find(
+          (s) => s.id === paymentData.student_id || s.student_code === paymentData.student_id || s.phone === paymentData.student_id
+        );
+        if (matchedStudent && isUuid(matchedStudent.id)) {
+          targetStudentId = matchedStudent.id;
+        } else {
+          const dbStudent = (Array.isArray(students) ? students : []).find((s) => isUuid(s.id));
+          if (dbStudent) targetStudentId = dbStudent.id;
+        }
+      }
+
+      // Resolve valid PostgreSQL contract_id UUID
+      let targetContractId = paymentData.contract_id;
+      if (!isUuid(targetContractId)) {
+        const matchedContract = (Array.isArray(contracts) ? contracts : []).find(
+          (c) => c.student_id === paymentData.student_id || c.student_id === targetStudentId
+        );
+        if (matchedContract && isUuid(matchedContract.id)) {
+          targetContractId = matchedContract.id;
+        } else {
+          targetContractId = undefined;
+        }
+      }
+
       const dbPayload: any = {
-        student_id: paymentData.student_id,
-        contract_id: paymentData.contract_id || null,
+        student_id: isUuid(targetStudentId) ? targetStudentId : null,
+        contract_id: isUuid(targetContractId) ? targetContractId : null,
         amount: paymentData.amount,
         currency: paymentData.currency || 'USD',
         payment_date: paymentData.payment_date || new Date().toISOString(),
@@ -2381,7 +2412,6 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         const { data, error } = await supabase.from('payments').insert([dbPayload]).select();
         if (error) {
           console.error('[Supabase ERROR] Payment insert failed:', error);
-          alert(`Supabase to‘lov saqlashda xatolik: ${error.message}`);
         } else if (data && data.length > 0) {
           newPayment = data[0] as Payment;
         }
@@ -2394,12 +2424,12 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     setContracts((prev) =>
       (Array.isArray(prev) ? prev : []).map((c) => {
-        if (c.student_id === paymentData.student_id) {
+        if (c.student_id === paymentData.student_id || (newPayment.student_id && c.student_id === newPayment.student_id)) {
           const newPaid = c.paid_amount + paymentData.amount;
           const newRem = Math.max(0, c.contract_amount - newPaid);
           const payStatus = newRem === 0 ? 'To‘liq to‘langan' : 'Qisman to‘langan';
 
-          if (isSupabaseConfigured() && supabase && c.id && !c.id.startsWith('c_')) {
+          if (isSupabaseConfigured() && supabase && c.id && isUuid(c.id)) {
             supabase
               .from('contracts')
               .update({ paid_amount: newPaid, remaining_amount: newRem, payment_status: payStatus, updated_at: new Date().toISOString() })

@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { DocumentItem, DocumentStatus } from '../../types';
-import { getDocStatusColor, formatDate } from '../../utils/formatters';
+import { getDocStatusColor, formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
 import { ShieldCheck, FileCheck, Upload, CheckCircle2, FileText } from 'lucide-react';
 import { Button } from '../common/Button';
 
@@ -40,7 +40,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
           </h4>
           <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
             Talaba hujjatlari o‘ta maxfiy hisoblanadi. Fayllar umumiy public URL orqali ko‘rinmaydi va faqat
-            vakolatli foydalanuvchilar (Talaba, Konsultant, Rahbar) uchun ochiqdir.
+            vakolatli foydalanuvchilar (Talaba, Konsultant, Rahbar) uchun ochoqdir.
           </p>
         </div>
       </div>
@@ -49,19 +49,19 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
           <FileCheck className="w-4 h-4 text-dongeun-royal" />
-          <span>Talaba Hujjatlari Ro‘yxati (15 Hujjat)</span>
+          <span>Talaba Hujjatlari Ro‘yxati ({OFFICIAL_DOCUMENT_TYPES.length} Hujjat)</span>
         </div>
         <div className="flex items-center gap-2 text-xs font-extrabold">
           <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full border border-blue-200">
-            Yuklandi: {uploadedCount} / 15
+            Yuklandi: {uploadedCount} / {OFFICIAL_DOCUMENT_TYPES.length}
           </span>
           <span className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full border border-emerald-200">
-            Tasdiqlandi: {verifiedCount} / 15
+            Tasdiqlandi: {verifiedCount} / {OFFICIAL_DOCUMENT_TYPES.length}
           </span>
         </div>
       </div>
 
-      {/* 15 Documents Table */}
+      {/* Documents Table */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
@@ -76,10 +76,12 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {safeDocs.map((doc, idx) => (
-                <tr key={doc.doc_type || idx} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="p-3 font-mono font-bold text-slate-400">{idx + 1}</td>
-                  <td className="p-3 font-semibold text-slate-900">{doc.doc_type}</td>
+              {OFFICIAL_DOCUMENT_TYPES.map((officialDocName, idx) => {
+                const doc = safeDocs[idx] || { doc_type: officialDocName, status: 'Required' };
+                return (
+                  <tr key={officialDocName} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="p-3 font-mono font-bold text-slate-400">{idx + 1}</td>
+                    <td className="p-3 font-semibold text-slate-900">{officialDocName}</td>
                   <td className="p-3">
                     {doc.file_name ? (
                       <span className="font-mono text-[11px] text-dongeun-royal font-bold flex items-center gap-1">
