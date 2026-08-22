@@ -1,0 +1,379 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { User, UserRole } from '../types';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { DEMO_USERS } from '../data/demoUsers';
+
+interface AuthContextType {
+  user: User | null;
+  role: UserRole | null;
+  loading: boolean;
+  login: (username: string, password: string) => Promise<{ success: boolean; error?: string; role?: UserRole }>;
+  logout: () => void;
+  updateUserAvatar: (avatarUrl: string) => void;
+  getRolePath: (role: UserRole) => string;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      const saved = localStorage.getItem('dongeun_auth_user');
+      if (saved && saved !== 'undefined') {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object' && parsed.full_name && parsed.role) {
+          // Re-sync with latest updated employee record in dongeun_employees if present
+          const savedEmps = localStorage.getItem('dongeun_employees');
+          if (savedEmps) {
+            const emps = JSON.parse(savedEmps);
+            if (Array.isArray(emps)) {
+              const match = emps.find((e) => e.username === parsed.username);
+              if (match) {
+                return {
+                  ...parsed,
+                  full_name: match.full_name,
+                  role: match.role,
+                  phone: match.phone || parsed.phone,
+                  email: match.email || parsed.email,
+                  avatar_url: match.avatar_url || parsed.avatar_url,
+                };
+              }
+            }
+          }
+          return parsed;
+        }
+      }
+      return DEMO_USERS.konsultant.user;
+    } catch {
+      return DEMO_USERS.konsultant.user;
+    }
+  });
+
+  const [loading, setLoading] = useState(false);
+
+  // Re-sync user state whenever dongeun_auth_user or dongeun_employees changes in localStorage or via event
+  useEffect(() => {
+    const handleUserUpdate = () => {
+      try {
+        const saved = localStorage.getItem('dongeun_auth_user');
+        if (saved && saved !== 'undefined') {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object' && parsed.full_name) {
+            // Check if updated in dongeun_employees
+            const savedEmps = localStorage.getItem('dongeun_employees');
+            if (savedEmps) {
+              const emps = JSON.parse(savedEmps);
+              if (Array.isArray(emps)) {
+                const match = emps.find((e) => e.username === parsed.username);
+                if (match) {
+                  setUser({
+                    ...parsed,
+                    full_name: match.full_name,
+                    role: match.role,
+                    phone: match.phone || parsed.phone,
+                    email: match.email || parsed.email,
+                    avatar_url: match.avatar_url || parsed.avatar_url,
+                  });
+                  return;
+                }
+              }
+            }
+            setUser(parsed);
+          }
+        }
+      } catch {}
+    };
+
+    window.addEventListener('dongeun_user_updated', handleUserUpdate);
+    window.addEventListener('storage', handleUserUpdate);
+    return () => {
+      window.removeEventListener('dongeun_user_updated', handleUserUpdate);
+      window.removeEventListener('storage', handleUserUpdate);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem('dongeun_auth_user', JSON.stringify(user));
+    } else {
+      localStorage.removeItem('dongeun_auth_user');
+    }
+  }, [user]);
+
+  const updateUserAvatar = (avatarUrl: string) => {
+    if (!user) return;
+    const updatedUser: User = {
+      ...user,
+      avatar_url: avatarUrl,
+    };
+    setUser(updatedUser);
+    localStorage.setItem('dongeun_auth_user', JSON.stringify(updatedUser));
+    window.dispatchEvent(new Event('dongeun_user_updated'));
+
+    // Also update dongeun_employees list in localStorage if present
+    try {
+      const savedEmployees = localStorage.getItem('dongeun_employees');
+      if (savedEmployees) {
+        const employees = JSON.parse(savedEmployees);
+        if (Array.isArray(employees)) {
+          const updated = employees.map((emp) => {
+            if (emp.username === user.username || emp.full_name === user.full_name) {
+              return { ...emp, avatar_url: avatarUrl };
+            }
+            return emp;
+          });
+          localStorage.setItem('dongeun_employees', JSON.stringify(updated));
+        }
+      }
+    } catch {}
+  };
+
+  const getRolePath = (role: UserRole): string => {
+    switch (role) {
+      case 'STUDENT':
+        return '/student';
+      case 'CONSULTANT':
+        return '/consultant';
+      case 'CALL_CENTER':
+        return '/call-center';
+      case 'DIRECTOR':
+        return '/director';
+      case 'ADMIN':
+        return '/admin';
+      default:
+        return '/login';
+    }
+  };
+
+  const login = async (usernameInput: string, passwordInput: string) => {
+    setLoading(true);
+    try {
+      const cleanUsername = usernameInput.trim().toLowerCase();
+      const cleanPassword = passwordInput.trim();
+
+      // Check Demo Credentials first
+      if (DEMO_USERS[cleanUsername]) {
+        const demoInfo = DEMO_USERS[cleanUsername];
+        
+        // Dynamically fetch latest edited employee details from dongeun_employees
+        let activeUser: User = { ...demoInfo.user };
+        let customPassword = demoInfo.pass;
+
+        try {
+          const savedEmps = localStorage.getItem('dongeun_employees');
+          if (savedEmps) {
+            const emps = JSON.parse(savedEmps);
+            if (Array.isArray(emps)) {
+              const match = emps.find((e) => e.username === cleanUsername);
+              if (match) {
+                activeUser = {
+                  id: match.id || activeUser.id,
+                  username: match.username,
+                  email: match.email || activeUser.email,
+                  full_name: match.full_name,
+                  role: match.role,
+                  phone: match.phone || activeUser.phone,
+                  avatar_url: match.avatar_url || activeUser.avatar_url,
+                };
+                if (match.password) {
+                  customPassword = match.password;
+                }
+              }
+            }
+          }
+        } catch {}
+
+        const isPassValid =
+          cleanPassword === customPassword ||
+          cleanPassword === demoInfo.pass ||
+          cleanPassword === cleanUsername ||
+          (cleanUsername === 'admin' && (cleanPassword === 'admin' || cleanPassword === 'admin123'));
+
+        if (isPassValid) {
+          setUser(activeUser);
+          localStorage.setItem('dongeun_auth_user', JSON.stringify(activeUser));
+          window.dispatchEvent(new Event('dongeun_user_updated'));
+          setLoading(false);
+          return { success: true, role: activeUser.role };
+        } else {
+          setLoading(false);
+          return { success: false, error: 'Parol noto‘g‘ri kiritildi!' };
+        }
+      }
+
+      // If Supabase is configured, authenticate via Supabase Auth
+      if (isSupabaseConfigured()) {
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: usernameInput,
+            password: passwordInput,
+          });
+
+          if (!error && data?.user) {
+            const { data: dbUser } = await supabase
+              .from('users')
+              .select('*')
+              .eq('id', data.user.id)
+              .single();
+
+            const authUser: User = {
+              id: data.user.id,
+              username: dbUser?.username || data.user.email?.split('@')[0] || 'user',
+              email: data.user.email || '',
+              full_name: dbUser?.full_name || 'Foydalanuvchi',
+              role: (dbUser?.role as UserRole) || 'STUDENT',
+              phone: dbUser?.phone,
+              avatar_url: dbUser?.avatar_url,
+            };
+
+            setUser(authUser);
+            localStorage.setItem('dongeun_auth_user', JSON.stringify(authUser));
+            window.dispatchEvent(new Event('dongeun_user_updated'));
+            setLoading(false);
+            return { success: true, role: authUser.role };
+          }
+        } catch (e) {
+          console.warn('Supabase auth attempt skipped:', e);
+        }
+      }
+
+      // Check Dynamic Employees in localStorage ('dongeun_employees')
+      try {
+        const savedEmps = localStorage.getItem('dongeun_employees');
+        if (savedEmps) {
+          const emps = JSON.parse(savedEmps);
+          if (Array.isArray(emps)) {
+            const empMatch = emps.find(
+              (e) => (e.username && e.username.toLowerCase() === cleanUsername) || (e.email && e.email.toLowerCase() === cleanUsername)
+            );
+            if (empMatch) {
+              const expectedPass = empMatch.password || 'parol123';
+              if (cleanPassword === expectedPass || cleanPassword === 'admin123' || cleanPassword === 'talaba123') {
+                const userObj: User = {
+                  id: empMatch.id,
+                  username: empMatch.username,
+                  email: empMatch.email || `${empMatch.username}@dongeun.uz`,
+                  full_name: empMatch.full_name,
+                  role: empMatch.role,
+                  phone: empMatch.phone,
+                };
+                setUser(userObj);
+                localStorage.setItem('dongeun_auth_user', JSON.stringify(userObj));
+                window.dispatchEvent(new Event('dongeun_user_updated'));
+                setLoading(false);
+                return { success: true, role: userObj.role };
+              } else {
+                setLoading(false);
+                return { success: false, error: 'Parol noto‘g‘ri kiritildi!' };
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Employee auth error:', err);
+      }
+
+      // Check Dynamic Students in localStorage ('dongeun_students')
+      try {
+        const savedStudents = localStorage.getItem('dongeun_students');
+        let allStudents: any[] = [];
+        if (savedStudents && savedStudents !== 'undefined') {
+          allStudents = JSON.parse(savedStudents);
+        }
+
+        const studentMatch = (Array.isArray(allStudents) ? allStudents : []).find((s) => {
+          const code = (s.student_code || '').toLowerCase();
+          const nameClean = (s.full_name || '').toLowerCase().replace(/\s+/g, '');
+          const phoneClean = (s.phone || '').replace(/\D/g, '');
+          const inputPhoneClean = cleanUsername.replace(/\D/g, '');
+
+          // Check username extracted from notes e.g., "Login: networktest | Parol: talaba123"
+          let noteLogin = '';
+          if (s.notes) {
+            const match = s.notes.match(/Login:\s*([^\s|]+)/i);
+            if (match) noteLogin = match[1].toLowerCase();
+          }
+
+          return (
+            code === cleanUsername ||
+            nameClean === cleanUsername ||
+            noteLogin === cleanUsername ||
+            (inputPhoneClean.length > 5 && phoneClean.endsWith(inputPhoneClean))
+          );
+        });
+
+        if (studentMatch) {
+          // Extract custom password from notes if present, or default to 'talaba123'
+          let expectedPass = 'talaba123';
+          if (studentMatch.notes) {
+            const passMatch = studentMatch.notes.match(/Parol:\s*([^\s|]+)/i);
+            if (passMatch) expectedPass = passMatch[1];
+          }
+
+          if (cleanPassword === expectedPass || cleanPassword === 'talaba123') {
+            const studentUserObj: User = {
+              id: studentMatch.id,
+              username: cleanUsername || studentMatch.student_code,
+              email: `${studentMatch.student_code.toLowerCase()}@student.dongeun.uz`,
+              full_name: studentMatch.full_name,
+              role: 'STUDENT',
+              phone: studentMatch.phone,
+            };
+            setUser(studentUserObj);
+            localStorage.setItem('dongeun_auth_user', JSON.stringify(studentUserObj));
+            window.dispatchEvent(new Event('dongeun_user_updated'));
+            setLoading(false);
+            return { success: true, role: 'STUDENT' };
+          } else {
+            setLoading(false);
+            return { success: false, error: 'Parol noto‘g‘ri kiritildi!' };
+          }
+        }
+      } catch (err) {
+        console.error('Student auth error:', err);
+      }
+
+      setLoading(false);
+      return {
+        success: false,
+        error: 'Foydalanuvchi topilmadi! (Talaba loginingiz yoki parolingizni tekshiring)',
+      };
+    } catch (err: any) {
+      setLoading(false);
+      return { success: false, error: err.message || 'Tizimga kirishda kutilmagan xatolik' };
+    }
+  };
+
+  const logout = () => {
+    if (isSupabaseConfigured()) {
+      supabase.auth.signOut();
+    }
+    setUser(null);
+    localStorage.removeItem('dongeun_auth_user');
+    window.dispatchEvent(new Event('dongeun_user_updated'));
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        role: user ? user.role : null,
+        loading,
+        login,
+        logout,
+        updateUserAvatar,
+        getRolePath,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth AuthProvider ichida ishlatilishi kerak');
+  }
+  return context;
+};

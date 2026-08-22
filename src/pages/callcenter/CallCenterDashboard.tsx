@@ -1,0 +1,104 @@
+import React, { useState } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+import { useCentralData } from '../../hooks/useCentralData';
+import { KanbanBoard } from '../../components/crm/KanbanBoard';
+import { LeadModal } from '../../components/crm/LeadModal';
+import { Lead } from '../../types';
+import { PhoneCall, UserPlus, CheckCircle2, TrendingUp, CalendarCheck, LogOut } from 'lucide-react';
+import { Button } from '../../components/common/Button';
+
+export const CallCenterDashboard: React.FC = () => {
+  const { user, logout } = useAuth();
+  const centralData = useCentralData();
+
+  const leads = centralData?.leads || [];
+  const addLead = centralData?.addLead;
+  const updateLeadStatus = centralData?.updateLeadStatus;
+  const convertLeadToStudent = centralData?.convertLeadToStudent;
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingLead, setEditingLead] = useState<Lead | null>(null);
+
+  const safeLeads = Array.isArray(leads) ? leads : [];
+  const totalLeads = safeLeads.length;
+  const newLeads = safeLeads.filter((l) => l && l.status === 'Yangi Murojaat').length;
+  const inProgressLeads = safeLeads.filter((l) => l && l.status === 'Konsultatsiyada').length;
+  const convertedCount = safeLeads.filter((l) => l && (l.status === 'Talabaga Aylantirildi' || l.status === 'Shartnoma Tuzildi')).length;
+
+  const handleOpenLeadModal = (lead?: Lead) => {
+    setEditingLead(lead || null);
+    setIsModalOpen(true);
+  };
+
+  const handleSaveLead = (leadData: any) => {
+    if (editingLead && updateLeadStatus) {
+      updateLeadStatus(editingLead.id, leadData.status, user?.full_name);
+    } else if (addLead) {
+      addLead(leadData, user?.full_name);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Top Banner Stats */}
+      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-5 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest">
+            <PhoneCall className="w-4 h-4" />
+            <span>Call Center Operator Paneli</span>
+          </div>
+          <h2 className="text-xl font-black mt-1">Markazlashgan CRM Tizimi</h2>
+          <p className="text-xs text-slate-300 mt-0.5">
+            Barcha murojaatlar markaziy Supabase PostgreSQL bazasida sinxronlashadi
+          </p>
+        </div>
+
+        {/* Quick Stat Counters & Logout */}
+        <div className="flex items-center gap-3">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
+              <div className="text-lg font-black text-white">{totalLeads}</div>
+              <div className="text-[9px] text-slate-300 uppercase font-semibold">Jami</div>
+            </div>
+            <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
+              <div className="text-lg font-black text-amber-300">{newLeads}</div>
+              <div className="text-[9px] text-slate-300 uppercase font-semibold">Yangi</div>
+            </div>
+            <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
+              <div className="text-lg font-black text-emerald-300">{convertedCount}</div>
+              <div className="text-[9px] text-slate-300 uppercase font-semibold">Shartnoma</div>
+            </div>
+          </div>
+
+          <Button
+            variant="danger"
+            size="md"
+            onClick={logout}
+            icon={<LogOut className="w-4 h-4" />}
+            className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 shadow-lg shadow-red-950/40"
+          >
+            Chiqish
+          </Button>
+        </div>
+      </div>
+
+      {/* 10-Column Uzbek CRM Kanban Board */}
+      <KanbanBoard
+        leads={safeLeads}
+        onUpdateStatus={(id, st) => updateLeadStatus && updateLeadStatus(id, st, user?.full_name)}
+        onConvertToStudent={(id, customUser, customPass, customAmount) =>
+          convertLeadToStudent && convertLeadToStudent(id, user?.full_name, customUser, customPass, customAmount)
+        }
+        onOpenLeadModal={handleOpenLeadModal}
+      />
+
+      {/* Lead Create/Edit Modal */}
+      <LeadModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSave={handleSaveLead}
+        initialLead={editingLead}
+      />
+    </div>
+  );
+};

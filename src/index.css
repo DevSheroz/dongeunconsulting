@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  
+  body {
+    @apply bg-slate-50 text-slate-900 font-sans font-normal antialiased selection:bg-blue-900 selection:text-white;
+  }
+
+  /* Level 1 Typography - Headings (Bold) */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-bold tracking-tight text-slate-900;
+  }
+
+  /* Level 2 Typography - Paragraphs & Body Text (Inter Regular) */
+  p, label, span.body-text {
+    @apply font-normal leading-relaxed text-slate-600;
+  }
+}
+
+/* Custom Typography Utilities */
+@layer utilities {
+  .text-lvl-1 {
+    font-weight: 800 !important;
+    font-family: 'Inter', sans-serif !important;
+  }
+
+  .text-lvl-2 {
+    font-weight: 400 !important;
+    font-family: 'Inter', sans-serif !important;
+    line-height: 1.625 !important;
+  }
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a192f;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2563eb;
+}

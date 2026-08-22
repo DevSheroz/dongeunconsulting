@@ -1,0 +1,302 @@
+import React, { useState } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+import { useCentralData } from '../../hooks/useCentralData';
+import { RoadmapTracker } from '../../components/student/RoadmapTracker';
+import { DocumentChecklist } from '../../components/student/DocumentChecklist';
+import { PaymentModal } from '../../components/finance/PaymentModal';
+import { StudentDetailModal } from '../../components/student/StudentDetailModal';
+import { PendingTariffRequestsWidget } from '../../components/crm/PendingTariffRequestsWidget';
+import { Student, StageStatus, DocumentStatus, Contract } from '../../types';
+import { Users, Layers, FileCheck, Search, Filter, Phone, UserCheck, DollarSign, Plus, User as UserIcon, Eye } from 'lucide-react';
+import { Button } from '../../components/common/Button';
+
+export const ConsultantDashboard: React.FC = () => {
+  const { user } = useAuth();
+  const centralData = useCentralData();
+
+  const students = centralData?.students || [];
+  const contracts = centralData?.contracts || [];
+  const getStudentRoadmap = centralData?.getStudentRoadmap;
+  const updateRoadmapStage = centralData?.updateRoadmapStage;
+  const getStudentDocuments = centralData?.getStudentDocuments;
+  const updateDocumentStatus = centralData?.updateDocumentStatus;
+  const addPayment = centralData?.addPayment;
+
+  const safeStudents = Array.isArray(students) ? students : [];
+  const safeContracts = Array.isArray(contracts) ? contracts : [];
+
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(safeStudents.length > 0 ? safeStudents[0] : null);
+  const [activeTab, setActiveTab] = useState<'roadmap' | 'documents'>('roadmap');
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+
+  const [studentFilterTab, setStudentFilterTab] = useState<'active' | 'korea' | 'all'>('active');
+
+  const activeStudentsList = safeStudents.filter((s) => s.contract_status !== 'Completed' && !s.notes?.includes('Koreyaga ketgan'));
+  const koreaStudentsList = safeStudents.filter((s) => s.contract_status === 'Completed' || s.notes?.includes('Koreyaga ketgan'));
+
+  const filteredStudents =
+    studentFilterTab === 'active'
+      ? activeStudentsList
+      : studentFilterTab === 'korea'
+      ? koreaStudentsList
+      : safeStudents;
+
+  const activeStudent = selectedStudent || (filteredStudents.length > 0 ? filteredStudents[0] : null);
+  const activeContract = activeStudent ? safeContracts.find((c) => c.student_id === activeStudent.id) : null;
+
+  const roadmap = activeStudent && getStudentRoadmap ? getStudentRoadmap(activeStudent.id) : [];
+  const documents = activeStudent && getStudentDocuments ? getStudentDocuments(activeStudent.id) : [];
+
+  const handleSavePayment = (paymentData: any) => {
+    if (addPayment) {
+      addPayment(paymentData, user?.full_name || 'Konsultant');
+      alert(`$${paymentData.amount} miqdoridagi to‘lov muvaffaqiyatli qabul qilindi! Kvitansiya: ${paymentData.receipt_ref}`);
+    }
+  };
+
+  const handleOpenDetailModal = (student: Student, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setSelectedStudent(student);
+    setIsDetailModalOpen(true);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header Banner */}
+      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-5 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest">
+            <UserCheck className="w-4 h-4 text-sky-400" />
+            <span>Koreya Ta’lim Konsultanti Paneli</span>
+          </div>
+          <h2 className="text-xl font-black mt-1 text-white">Salom, {user?.full_name || 'Konsultant'}</h2>
+          <p className="text-xs text-slate-300 mt-0.5">
+            Sizga biriktirilgan talabalarni va 16-bosqichli yo‘l xaritasini boshqaring
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="success"
+            size="md"
+            onClick={() => setIsPaymentModalOpen(true)}
+            icon={<DollarSign className="w-4 h-4" />}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 shadow-lg shadow-emerald-950/40"
+          >
+            + To‘lov Qabul Qilish (Kassa)
+          </Button>
+        </div>
+      </div>
+
+      {/* Pending Student Tariff Requests Widget */}
+      <PendingTariffRequestsWidget />
+
+      {/* Main Consultant Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Left Column: Assigned Students List */}
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3 lg:col-span-1 h-fit sticky top-4">
+          <div className="border-b border-slate-100 pb-2.5 space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-black uppercase text-slate-900 flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-dongeun-royal" />
+                <span>Talabalarim ({filteredStudents.length})</span>
+              </h3>
+            </div>
+
+            {/* Filter Tabs */}
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-[10px] font-bold">
+              <button
+                type="button"
+                onClick={() => setStudentFilterTab('active')}
+                className={`flex-1 py-1 px-1 rounded-lg text-center transition-all cursor-pointer ${
+                  studentFilterTab === 'active'
+                    ? 'bg-white text-emerald-600 shadow-xs font-black'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                🟢 Aktiv ({activeStudentsList.length})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStudentFilterTab('korea')}
+                className={`flex-1 py-1 px-1 rounded-lg text-center transition-all cursor-pointer ${
+                  studentFilterTab === 'korea'
+                    ? 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-xs font-black'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                ✈️ Koreyada ({koreaStudentsList.length})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStudentFilterTab('all')}
+                className={`py-1 px-1.5 rounded-lg text-center transition-all cursor-pointer ${
+                  studentFilterTab === 'all'
+                    ? 'bg-white text-slate-900 shadow-xs font-black'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                Barchasi ({safeStudents.length})
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2 max-h-[calc(100vh-200px)] min-h-[650px] overflow-y-auto pr-1">
+            {filteredStudents.length === 0 ? (
+              <div className="p-4 text-center text-xs text-slate-400 italic">Ushbu bo‘limda talabalar mavjud emas</div>
+            ) : (
+              filteredStudents.map((student) => {
+                const isSelected = activeStudent?.id === student?.id;
+                const isInKorea = student?.contract_status === 'Completed' || student?.notes?.includes('Koreyaga ketgan');
+                return (
+                  <div
+                    key={student?.id || Math.random()}
+                    onClick={() => setSelectedStudent(student)}
+                    onDoubleClick={(e) => handleOpenDetailModal(student, e)}
+                    className={`p-3.5 rounded-xl cursor-pointer border transition-all text-xs flex flex-col justify-between group ${
+                      isSelected
+                        ? 'bg-dongeun-royal text-white font-bold border-dongeun-royal shadow-md'
+                        : isInKorea
+                        ? 'bg-sky-50/70 text-slate-800 border-sky-200 hover:border-sky-300 hover:shadow-xs'
+                        : 'bg-slate-50 text-slate-800 border-slate-200 hover:border-slate-300 hover:shadow-xs'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-extrabold text-sm truncate">{student?.full_name || 'Talaba'}</span>
+                        {isInKorea && (
+                          <span className="text-[9px] font-black bg-sky-500 text-white px-1.5 py-0.2 rounded-full">
+                            ✈️ KOREYADA
+                          </span>
+                        )}
+                      </div>
+                      <div className={`text-[11px] mt-1 font-medium ${isSelected ? 'text-sky-100' : 'text-slate-600'}`}>
+                        {student?.program || 'Dastur'}
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between">
+                      <span className={`text-[10px] font-semibold ${isSelected ? 'text-sky-200' : 'text-slate-400'}`}>
+                        🎓 {student?.desired_university || 'Koreya Univ.'}
+                      </span>
+                      <button
+                        onClick={(e) => handleOpenDetailModal(student, e)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-extrabold flex items-center gap-1 transition-all ${
+                          isSelected
+                            ? 'bg-white text-dongeun-navy hover:bg-sky-50 shadow-xs'
+                            : 'bg-dongeun-royal/10 text-dongeun-royal hover:bg-dongeun-royal hover:text-white'
+                        }`}
+                        title="Talaba profilini ochish"
+                      >
+                        <UserIcon className="w-3 h-3" />
+                        <span>Profil</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Selected Student Roadmap & Documents */}
+        <div className="space-y-4 lg:col-span-3">
+          {activeStudent ? (
+            <>
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold font-mono text-slate-400">ID: {activeStudent?.student_code}</span>
+                    <span className="text-xs font-bold text-dongeun-royal bg-blue-50 px-2 py-0.5 rounded">
+                      {activeStudent?.program}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-black text-slate-900 mt-1 flex items-center gap-2">
+                    <span>{activeStudent?.full_name}</span>
+                    <button
+                      onClick={() => setIsDetailModalOpen(true)}
+                      className="text-xs font-bold text-dongeun-royal bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg border border-blue-200 flex items-center gap-1 transition-all"
+                    >
+                      <UserIcon className="w-3.5 h-3.5" />
+                      <span>Barcha Ma'lumotlari (Profil)</span>
+                    </button>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    O‘quv dargohi: {activeStudent?.desired_university || 'Koreya Universitetlari'} | Tel: {activeStudent?.phone}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant={activeTab === 'roadmap' ? 'primary' : 'outline'}
+                    size="sm"
+                    onClick={() => setActiveTab('roadmap')}
+                    icon={<Layers className="w-3.5 h-3.5" />}
+                  >
+                    16-Bosqich Yo‘l Xaritasi
+                  </Button>
+                  <Button
+                    variant={activeTab === 'documents' ? 'primary' : 'outline'}
+                    size="sm"
+                    onClick={() => setActiveTab('documents')}
+                    icon={<FileCheck className="w-3.5 h-3.5" />}
+                  >
+                    Hujjatlar Tekshiruvi
+                  </Button>
+                </div>
+              </div>
+
+              {/* Active Panel View */}
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+                {activeTab === 'roadmap' ? (
+                  <RoadmapTracker
+                    roadmap={roadmap}
+                    canEdit={true}
+                    onUpdateStage={(stageNum, status, pct) => updateRoadmapStage && updateRoadmapStage(activeStudent.id, stageNum, status, pct, user?.full_name)}
+                  />
+                ) : (
+                  <DocumentChecklist
+                    documents={documents}
+                    canEdit={true}
+                    onUpdateStatus={(docType, status, notes) => updateDocumentStatus && updateDocumentStatus(activeStudent.id, docType, status, notes, user?.full_name)}
+                  />
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 italic">
+              Ko‘rish uchun talabani tanlang
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Student Full Detail Modal */}
+      {activeStudent && (
+        <StudentDetailModal
+          isOpen={isDetailModalOpen}
+          onClose={() => setIsDetailModalOpen(false)}
+          student={activeStudent}
+          contract={activeContract}
+          onOpenRoadmap={() => setActiveTab('roadmap')}
+          onOpenDocuments={() => setActiveTab('documents')}
+          onOpenPayment={() => setIsPaymentModalOpen(true)}
+        />
+      )}
+
+      {/* Payment Modal */}
+      {activeStudent && (
+        <PaymentModal
+          isOpen={isPaymentModalOpen}
+          onClose={() => setIsPaymentModalOpen(false)}
+          studentId={activeStudent.id}
+          studentName={activeStudent?.full_name || ''}
+          onSavePayment={handleSavePayment}
+        />
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,108 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import { NotificationProvider } from './contexts/NotificationContext';
+import { CentralDataProvider } from './contexts/CentralDataContext';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { MainLayout } from './components/layout/MainLayout';
+import { LoginPage } from './pages/auth/LoginPage';
+import { StudentDashboard } from './pages/student/StudentDashboard';
+import { StudentProfilePage } from './pages/student/StudentProfilePage';
+import { ConsultantDashboard } from './pages/consultant/ConsultantDashboard';
+import { CallCenterDashboard } from './pages/callcenter/CallCenterDashboard';
+import { DirectorDashboard } from './pages/director/DirectorDashboard';
+import { AdminDashboard } from './pages/admin/AdminDashboard';
+import { UniversitiesPage } from './pages/admin/UniversitiesPage';
+import { EmployeesPage } from './pages/admin/EmployeesPage';
+import { TariffMatrix } from './components/finance/TariffMatrix';
+import { KdbBankInfoPage } from './pages/kdb/KdbBankInfoPage';
+import { GroupsPage } from './pages/groups/GroupsPage';
+import { UserProfilePage } from './pages/profile/UserProfilePage';
+
+export const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <NotificationProvider>
+        <CentralDataProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Public Route */}
+              <Route path="/login" element={<LoginPage />} />
+
+              {/* Protected Routes wrapped inside MainLayout */}
+              <Route
+                element={
+                  <ProtectedRoute>
+                    <MainLayout />
+                  </ProtectedRoute>
+                }
+              >
+                {/* Shared User Profile Page across all roles */}
+                <Route path="/profile" element={<UserProfilePage />} />
+
+                {/* Top-Level Convenience Alias Routes */}
+                <Route path="/dashboard" element={<Navigate to="/call-center" replace />} />
+                <Route path="/leads" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
+                <Route path="/students" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
+                <Route path="/contracts" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
+                <Route path="/tariffs" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
+
+                {/* Shared KDB Bank Sho't Ma'lumotlari Page across all modules */}
+                <Route path="/kdb-bank" element={<KdbBankInfoPage />} />
+
+                {/* Employee Groups Management Page */}
+                <Route path="/groups" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN']}><GroupsPage /></ProtectedRoute>} />
+
+                {/* Student Portal Sub-Routes */}
+                <Route path="/student" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentDashboard /></ProtectedRoute>} />
+                <Route path="/student/profile" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentProfilePage /></ProtectedRoute>} />
+                <Route path="/student/progress" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentDashboard /></ProtectedRoute>} />
+                <Route path="/student/documents" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentDashboard /></ProtectedRoute>} />
+                <Route path="/student/payments" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentDashboard /></ProtectedRoute>} />
+                <Route path="/student/kdb-bank" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentDashboard /></ProtectedRoute>} />
+                <Route path="/student/universities" element={<ProtectedRoute allowedRoles={['STUDENT']}><UniversitiesPage /></ProtectedRoute>} />
+
+                {/* Consultant Portal Sub-Routes */}
+                <Route path="/consultant" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
+                <Route path="/consultant/students" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
+                <Route path="/consultant/leads" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
+                <Route path="/consultant/progress" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
+                <Route path="/consultant/tariffs" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
+                <Route path="/consultant/universities" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><UniversitiesPage /></ProtectedRoute>} />
+
+                {/* Call Center Portal Sub-Routes */}
+                <Route path="/call-center" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
+                <Route path="/call-center/crm" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
+                <Route path="/call-center/followups" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
+                <Route path="/call-center/tariffs" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
+                <Route path="/call-center/universities" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><UniversitiesPage /></ProtectedRoute>} />
+
+                {/* Director Executive Portal Sub-Routes */}
+                <Route path="/director" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><DirectorDashboard /></ProtectedRoute>} />
+                <Route path="/director/employees" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><EmployeesPage /></ProtectedRoute>} />
+                <Route path="/director/reports" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><DirectorDashboard /></ProtectedRoute>} />
+                <Route path="/director/revenue" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><DirectorDashboard /></ProtectedRoute>} />
+                <Route path="/director/tariffs" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
+                <Route path="/director/universities" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><UniversitiesPage /></ProtectedRoute>} />
+
+                {/* Admin Portal Sub-Routes */}
+                <Route path="/admin" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+                <Route path="/admin/employees" element={<ProtectedRoute allowedRoles={['ADMIN']}><EmployeesPage /></ProtectedRoute>} />
+                <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+                <Route path="/admin/tariffs" element={<ProtectedRoute allowedRoles={['ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
+                <Route path="/admin/activity" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+                <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+                <Route path="/admin/universities" element={<ProtectedRoute allowedRoles={['ADMIN']}><UniversitiesPage /></ProtectedRoute>} />
+              </Route>
+
+              {/* Default Catch-All Redirection */}
+              <Route path="*" element={<Navigate to="/login" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </CentralDataProvider>
+      </NotificationProvider>
+    </AuthProvider>
+  );
+};
+
+export default App;

@@ -1,0 +1,219 @@
+export type UserRole = 'STUDENT' | 'CONSULTANT' | 'CALL_CENTER' | 'DIRECTOR' | 'ADMIN';
+
+export interface User {
+  id: string;
+  username: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  phone?: string;
+  avatar_url?: string;
+}
+
+export type LeadStatus =
+  | 'Yangi Murojaat'
+  | 'Aloqaga Chiqildi'
+  | 'Qiziqish Bildirdi'
+  | 'Konsultatsiyaga Yozildi'
+  | 'Konsultatsiyada'
+  | 'Taklif Berildi'
+  | 'Qayta Bog‘lanish'
+  | 'Shartnoma Tuzildi'
+  | 'Talabaga Aylantirildi'
+  | 'Rad Etildi';
+
+export type LeadSource =
+  | 'Instagram'
+  | 'Telegram'
+  | 'Website'
+  | 'Referral'
+  | 'Friend'
+  | 'Acquaintance'
+  | 'Banner'
+  | 'Call Center'
+  | 'Other'
+  | 'Unknown';
+
+export interface Lead {
+  id: string;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  telegram?: string;
+  dob?: string;
+  interested_program: string;
+  topik_level: string;
+  ielts_score: string;
+  desired_university?: string;
+  desired_major?: string;
+  lead_source: LeadSource;
+  status: LeadStatus;
+  responsible_id?: string;
+  responsible_name?: string;
+  notes?: string;
+  last_contact?: string;
+  next_followup?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Student {
+  id: string;
+  student_code: string;
+  lead_id?: string;
+  user_id?: string;
+  full_name: string;
+  phone: string;
+  telegram?: string;
+  dob?: string;
+  passport_info?: string;
+  topik_level: string;
+  ielts_score: string;
+  education?: string;
+  desired_university?: string;
+  desired_major?: string;
+  program: string;
+  consultant_id?: string;
+  consultant_name?: string;
+  contract_status: 'Draft' | 'Active' | 'Completed' | 'Cancelled';
+  payment_status: 'To‘lanmagan' | 'Qisman to‘langan' | 'To‘liq to‘langan' | 'Qaytarilgan';
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Consultant {
+  id: string;
+  user_id: string;
+  full_name: string;
+  phone?: string;
+  specialization: string;
+  active_students_count: number;
+  rating: number;
+}
+
+export interface Contract {
+  id: string;
+  contract_code: string;
+  student_id: string;
+  student_name?: string;
+  program: string;
+  tariff_name: string;
+  contract_amount: number;
+  currency: string;
+  paid_amount: number;
+  remaining_amount: number;
+  contract_date: string;
+  payment_status: 'To‘lanmagan' | 'Qisman to‘langan' | 'To‘liq to‘langan' | 'Qaytarilgan';
+  status: 'Draft' | 'Active' | 'Completed' | 'Cancelled';
+  notes?: string;
+  created_at: string;
+}
+
+export interface Payment {
+  id: string;
+  student_id: string;
+  student_name?: string;
+  contract_id?: string;
+  amount: number;
+  currency: string;
+  payment_date: string;
+  payment_method: 'Naqd' | 'Bank O‘tkazmasi' | 'Karta' | 'Boshqa';
+  status: 'To‘lanmagan' | 'Qisman to‘langan' | 'To‘liq to‘langan' | 'Qaytarilgan';
+  receipt_ref?: string;
+  notes?: string;
+}
+
+export interface Tariff {
+  id: string;
+  category_code: string;
+  category_name: string;
+  tariff_name: string;
+  price_usd: number;
+  price_display: string;
+  description: string;
+  includes: string[];
+  is_active: boolean;
+}
+
+export type DocumentStatus = 'Required' | 'Uploaded' | 'Verified' | 'Rejected' | 'Re-upload required';
+
+export interface DocumentItem {
+  id: string;
+  student_id: string;
+  doc_type: string;
+  file_url?: string;
+  status: DocumentStatus;
+  notes?: string;
+  verification_date?: string;
+  verified_by?: string;
+  updated_at: string;
+}
+
+export type StageStatus = 'Boshlanmagan' | 'Jarayonda' | 'Tugallangan' | 'Muammo mavjud';
+
+export interface RoadmapStage {
+  id: string;
+  student_id: string;
+  stage_number: number;
+  stage_name: string;
+  status: StageStatus;
+  notes?: string;
+  percentage: number;
+  updated_at: string;
+}
+
+export interface FollowUp {
+  id: string;
+  lead_id?: string;
+  student_id?: string;
+  assigned_to?: string;
+  title: string;
+  follow_up_date: string;
+  completed: boolean;
+  notes?: string;
+  created_at: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  user_id?: string;
+  student_id?: string;
+  target_role?: UserRole | 'ALL';
+  title: string;
+  message: string;
+  type: 'info' | 'warning' | 'success' | 'error';
+  read: boolean;
+  created_at: string;
+}
+
+
+export interface ActivityLog {
+  id: string;
+  user_id?: string;
+  user_name: string;
+  action: string;
+  entity: string;
+  entity_id?: string;
+  prev_value?: any;
+  new_value?: any;
+  created_at: string;
+}
+
+export interface University {
+  id: string;
+  name: string;
+  korean_name?: string;
+  location: string;
+  kdb_requirement_usd?: number;
+  topik_required?: string;
+  website?: string;
+  category?: 'KOLLEJ' | 'MAGISTRATURA' | 'BAKALAVRIAT';
+  tuition_display?: string;
+  application_fee_display?: string;
+  age_limit_display?: string;
+  dormitory_info?: string;
+  majors?: string[];
+  requirements?: string[];
+  created_at?: string;
+}

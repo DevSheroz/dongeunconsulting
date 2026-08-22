@@ -1,0 +1,17 @@
+{
+  "short_name": "DONG-EUN",
+  "name": "DONG-EUN CONSULTING - Korea Education CRM",
+  "description": "Professional Web-Based CRM & Korea Education Consulting Platform",
+  "icons": [
+    {
+      "src": "/IMG_2109.PNG",
+      "type": "image/png",
+      "sizes": "192x192 512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#0A192F",
+  "theme_color": "#1D4ED8",
+  "display": "standalone",
+  "orientation": "any"
+}

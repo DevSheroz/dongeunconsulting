@@ -1,0 +1,119 @@
+import { LeadStatus, StageStatus, DocumentStatus } from '../types';
+
+export const formatCurrency = (amount: number, currency: string = 'USD'): string => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: currency,
+    maximumFractionDigits: 0,
+  }).format(amount);
+};
+
+export const formatDate = (dateString?: string): string => {
+  if (!dateString) return 'Kiritilmagan';
+  try {
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat('uz-UZ', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+  } catch {
+    return dateString;
+  }
+};
+
+export const getLeadStatusBadgeColor = (status: LeadStatus): string => {
+  switch (status) {
+    case 'Yangi Murojaat':
+      return 'bg-blue-100 text-blue-800 border-blue-200';
+    case 'Aloqaga Chiqildi':
+      return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+    case 'Qiziqish Bildirdi':
+      return 'bg-sky-100 text-sky-800 border-sky-200';
+    case 'Konsultatsiyaga Yozildi':
+      return 'bg-amber-100 text-amber-800 border-amber-200';
+    case 'Konsultatsiyada':
+      return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+    case 'Taklif Berildi':
+      return 'bg-purple-100 text-purple-800 border-purple-200';
+    case 'Qayta Bog‘lanish':
+      return 'bg-orange-100 text-orange-800 border-orange-200';
+    case 'Shartnoma Tuzildi':
+      return 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold';
+    case 'Talabaga Aylantirildi':
+      return 'bg-teal-100 text-teal-800 border-teal-300 font-bold';
+    case 'Rad Etildi':
+      return 'bg-rose-100 text-rose-800 border-rose-200';
+    default:
+      return 'bg-gray-100 text-gray-800 border-gray-200';
+  }
+};
+
+export const getStageStatusColor = (status: StageStatus): string => {
+  switch (status) {
+    case 'Boshlanmagan':
+      return 'bg-slate-100 text-slate-600 border-slate-200';
+    case 'Jarayonda':
+      return 'bg-blue-100 text-blue-700 border-blue-300 animate-pulse';
+    case 'Tugallangan':
+      return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+    case 'Muammo mavjud':
+      return 'bg-red-100 text-red-800 border-red-300';
+  }
+};
+
+export const getDocStatusColor = (status: DocumentStatus): string => {
+  switch (status) {
+    case 'Required':
+      return 'bg-amber-50 text-amber-700 border-amber-200';
+    case 'Uploaded':
+      return 'bg-blue-50 text-blue-700 border-blue-200';
+    case 'Verified':
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    case 'Rejected':
+      return 'bg-red-50 text-red-700 border-red-200';
+    case 'Re-upload required':
+      return 'bg-purple-50 text-purple-700 border-purple-200';
+  }
+};
+
+// Official 16 Consulting Stages (Requirement 30)
+export const OFFICIAL_ROADMAP_STAGES: string[] = [
+  'Boshlang‘ich konsultatsiya',
+  'Ta’lim yo‘nalishini tanlash',
+  'Universitet tanlash',
+  'Mutaxassislik tanlash',
+  'Hujjatlar ro‘yxatini shakllantirish',
+  'Hujjatlarni yig‘ish',
+  'Hujjatlarni tekshirish',
+  'Universitetga ariza topshirish',
+  'Admission natijasini olish',
+  'Kontrakt va to‘lov jarayoni',
+  'Viza hujjatlarini tayyorlash',
+  'Viza arizasini topshirish',
+  'Viza natijasini tekshirish (visa.go.kr)',
+  'Koreyaga ketishga tayyorgarlik',
+  'Koreyaga yetib borish va moslashuv',
+  'O‘qishni boshlash'
+];
+
+// Official 15 Required Documents (Requirement 31)
+export const OFFICIAL_DOCUMENT_TYPES: string[] = [
+  'Passport',
+  'Passport photo',
+  'Diploma/attestat',
+  'Academic transcript',
+  'TOPIK certificate',
+  'IELTS certificate',
+  'Birth certificate',
+  'Family information',
+  'Bank statement',
+  'Sponsor documents',
+  'University application documents',
+  'Admission document',
+  'Tuition payment proof',
+  'Visa application documents',
+  'Additional required documents'
+];

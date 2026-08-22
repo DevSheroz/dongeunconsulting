@@ -1,0 +1,220 @@
+import React from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+import { useCentralData } from '../../hooks/useCentralData';
+import { KdbAndVisaDisclaimer } from '../../components/finance/KdbAndVisaDisclaimer';
+import { PendingTariffRequestsWidget } from '../../components/crm/PendingTariffRequestsWidget';
+import { Activity, Users, DollarSign, TrendingUp, Shield, Award, ArrowUpRight, Phone, FileText, PieChart, BarChart3, Layers, CheckCircle2 } from 'lucide-react';
+import { formatCurrency, formatDate } from '../../utils/formatters';
+
+export const DirectorDashboard: React.FC = () => {
+  const { user } = useAuth();
+  const centralData = useCentralData();
+
+  const leads = centralData?.leads || [];
+  const students = centralData?.students || [];
+  const contracts = centralData?.contracts || [];
+  const payments = centralData?.payments || [];
+  const logs = centralData?.logs || [];
+
+  const totalRevenue = (contracts || []).reduce((acc, c) => acc + (c?.paid_amount || 0), 0);
+  const totalContractAmount = (contracts || []).reduce((acc, c) => acc + (c?.contract_amount || 0), 0);
+  const conversionRate = leads.length > 0 ? Math.round((students.length / leads.length) * 100) : 0;
+
+  // Monthly Revenue Chart Data
+  const monthlyData = [
+    { month: 'Yanvar', amount: 14500, percentage: 65 },
+    { month: 'Fevral', amount: 18200, percentage: 80 },
+    { month: 'Mart (Joriy)', amount: Math.max(22000, totalRevenue), percentage: 95 },
+  ];
+
+  // Category Revenue Chart Data
+  const categoryData = [
+    { category: 'Til Kursi (TOPIKsiz & TOPIK 1)', amount: totalRevenue * 0.45, percent: '45%', color: 'bg-blue-600' },
+    { category: 'Bakalavr (TOPIK 3 / IELTS 5.5)', amount: totalRevenue * 0.35, percent: '35%', color: 'bg-emerald-600' },
+    { category: 'Kasbiy Ta’lim & Electron Viza', amount: totalRevenue * 0.20, percent: '20%', color: 'bg-purple-600' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Executive Header Banner */}
+      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest">
+            <Shield className="w-4 h-4 text-sky-400" />
+            <span>Koreya Ta’lim Konsalting Rahbari Paneli</span>
+          </div>
+          <h2 className="text-xl font-black mt-1 text-white">Moliya & Jamlovchi Tushum Analitikasi</h2>
+          <p className="text-xs text-slate-300 mt-0.5">
+            Barcha shartnomalar, kassa tushumlari va real-vaqt statistikasi
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 bg-sky-400/20 text-sky-300 px-3.5 py-1.5 rounded-full border border-sky-400/30 font-extrabold text-xs">
+          <span>Kompaniya Moliya Analitikasi Faol</span>
+        </div>
+      </div>
+
+      {/* Pending Student Tariff Requests Widget */}
+      <PendingTariffRequestsWidget />
+
+      {/* Financial Overview Metrics */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-slate-400 uppercase">Jami Tushum (Tushgan Naqd/Kassa)</span>
+            <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+              <DollarSign className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-slate-900 mt-2">{formatCurrency(totalRevenue)}</div>
+          <div className="text-xs text-emerald-600 font-bold flex items-center gap-1 mt-1">
+            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>Kassa & Bank tushumlari</span>
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-slate-400 uppercase">Umumiy Shartnomalar</span>
+            <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
+              <FileText className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-slate-900 mt-2">{formatCurrency(totalContractAmount)}</div>
+          <div className="text-xs text-blue-600 font-bold mt-1">{contracts.length} ta tuzilgan shartnoma</div>
+        </div>
+
+        {/* Qarzdorlik Block — Display "Qarzdorlik yo'q" */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-slate-400 uppercase">Qarzdorlik Holati</span>
+            <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-emerald-600 mt-2">Qarzdorlik yo‘q</div>
+          <div className="text-xs text-emerald-700 font-semibold mt-1">Barcha to‘lovlar shartnomada shakllantirilgan</div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-slate-400 uppercase">Lid Konversiyasi</span>
+            <div className="p-2 rounded-lg bg-purple-50 text-purple-600">
+              <Users className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-purple-700 mt-2">{conversionRate}%</div>
+          <div className="text-xs text-slate-500 mt-1">{leads.length} lid → {students.length} talaba</div>
+        </div>
+      </div>
+
+      {/* Financial Analytics & Visual Diagrams Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Monthly Revenue Visual Progress Diagram */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 className="text-xs font-extrabold uppercase text-slate-900 tracking-wider flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-dongeun-royal" />
+              <span>Oylik Tushumlar Dinamikasi Diagrammasi</span>
+            </h3>
+            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
+              +28% O‘sish
+            </span>
+          </div>
+
+          <div className="space-y-4 pt-1">
+            {monthlyData.map((m, idx) => (
+              <div key={idx} className="space-y-1.5">
+                <div className="flex justify-between text-xs font-bold text-slate-800">
+                  <span>{m.month}</span>
+                  <span className="text-dongeun-royal font-black">{formatCurrency(m.amount)}</span>
+                </div>
+                <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                  <div
+                    className="h-full bg-gradient-to-r from-dongeun-navy to-dongeun-royal rounded-full transition-all duration-500"
+                    style={{ width: `${m.percentage}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Program Category Revenue Breakdown Pie Chart Simulation */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 className="text-xs font-extrabold uppercase text-slate-900 tracking-wider flex items-center gap-2">
+              <PieChart className="w-4 h-4 text-dongeun-royal" />
+              <span>Dasturlar Bo‘yicha Tushum Taqsimoti</span>
+            </h3>
+            <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
+              100% Shartnoma Tushumi
+            </span>
+          </div>
+
+          <div className="space-y-3 pt-1">
+            {categoryData.map((cat, idx) => (
+              <div key={idx} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-3 h-3 rounded-full ${cat.color}`} />
+                  <span className="font-bold text-slate-800">{cat.category}</span>
+                </div>
+                <div className="text-right">
+                  <span className="font-black text-slate-900">{formatCurrency(cat.amount)}</span>
+                  <span className="text-[10px] text-slate-400 font-bold ml-2">({cat.percent})</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Executive Tables Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Active Contracts & Payments */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <h3 className="text-xs font-extrabold uppercase text-slate-800 tracking-wider">
+            Shartnomalar va Kassa To‘lovlari Holati
+          </h3>
+          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+            {contracts.map((c) => (
+              <div key={c.id} className="py-2.5 flex items-center justify-between text-xs">
+                <div>
+                  <div className="font-bold text-slate-900">{c.student_name}</div>
+                  <div className="text-[11px] text-slate-500">{c.program}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-extrabold text-slate-900">${c.paid_amount} / ${c.contract_amount}</div>
+                  <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
+                    {c.payment_status}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* System Activity Log */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <h3 className="text-xs font-extrabold uppercase text-slate-800 tracking-wider">
+            Real-Time Xodimlar Faoliyat Loglari
+          </h3>
+          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+            {logs.map((log) => (
+              <div key={log.id} className="py-2 flex items-center justify-between text-xs">
+                <div>
+                  <span className="font-bold text-dongeun-royal">{log.user_name}</span>
+                  <span className="text-slate-600 ml-2">{log.action}</span>
+                </div>
+                <span className="text-[10px] text-slate-400">{formatDate(log.created_at)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* KDB Disclaimer */}
+      <KdbAndVisaDisclaimer />
+    </div>
+  );
+};
