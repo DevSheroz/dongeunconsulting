@@ -31,10 +31,15 @@ export const CallCenterDashboard: React.FC = () => {
   };
 
   const handleSaveLead = (leadData: any) => {
-    if (editingLead && updateLeadStatus) {
+    if (editingLead && centralData?.updateLead) {
+      centralData.updateLead(editingLead.id, leadData, user?.full_name);
+      alert('Lid ma’lumotlari muvaffaqiyatli saqlandi va yangilandi!');
+    } else if (editingLead && updateLeadStatus) {
       updateLeadStatus(editingLead.id, leadData.status, user?.full_name);
+      alert('Lid statusi muvaffaqiyatli yangilandi!');
     } else if (addLead) {
       addLead(leadData, user?.full_name);
+      alert('Yangi lid muvaffaqiyatli qo‘shildi!');
     }
   };
 

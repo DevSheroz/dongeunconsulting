@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
@@ -18,21 +18,52 @@ export const LeadModal: React.FC<LeadModalProps> = ({
   onSave,
   initialLead,
 }) => {
-  const [firstName, setFirstName] = useState(initialLead?.first_name || '');
-  const [lastName, setLastName] = useState(initialLead?.last_name || '');
-  const [phone, setPhone] = useState(initialLead?.phone || '+998 ');
-  const [telegram, setTelegram] = useState(initialLead?.telegram || '');
-  const [dob, setDob] = useState(initialLead?.dob || '');
-  const [interestedProgram, setInterestedProgram] = useState(
-    initialLead?.interested_program || 'TIL KURSI — TOPIKSIZ'
-  );
-  const [topikLevel, setTopikLevel] = useState(initialLead?.topik_level || 'Yo‘q');
-  const [ieltsScore, setIeltsScore] = useState(initialLead?.ielts_score || 'Yo‘q');
-  const [desiredUniversity, setDesiredUniversity] = useState(initialLead?.desired_university || '');
-  const [desiredMajor, setDesiredMajor] = useState(initialLead?.desired_major || '');
-  const [leadSource, setLeadSource] = useState<LeadSource>(initialLead?.lead_source || 'Instagram');
-  const [status, setStatus] = useState<LeadStatus>(initialLead?.status || 'Yangi Murojaat');
-  const [notes, setNotes] = useState(initialLead?.notes || '');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('+998 ');
+  const [telegram, setTelegram] = useState('');
+  const [dob, setDob] = useState('');
+  const [interestedProgram, setInterestedProgram] = useState('TIL KURSI — TOPIKSIZ');
+  const [topikLevel, setTopikLevel] = useState('Yo‘q');
+  const [ieltsScore, setIeltsScore] = useState('Yo‘q');
+  const [desiredUniversity, setDesiredUniversity] = useState('');
+  const [desiredMajor, setDesiredMajor] = useState('');
+  const [leadSource, setLeadSource] = useState<LeadSource>('Instagram');
+  const [status, setStatus] = useState<LeadStatus>('Yangi Murojaat');
+  const [notes, setNotes] = useState('');
+
+  // Sync form state whenever initialLead or isOpen changes
+  useEffect(() => {
+    if (isOpen && initialLead) {
+      setFirstName(initialLead.first_name || '');
+      setLastName(initialLead.last_name || '');
+      setPhone(initialLead.phone || '+998 ');
+      setTelegram(initialLead.telegram || '');
+      setDob(initialLead.dob || '');
+      setInterestedProgram(initialLead.interested_program || 'TIL KURSI — TOPIKSIZ');
+      setTopikLevel(initialLead.topik_level || 'Yo‘q');
+      setIeltsScore(initialLead.ielts_score || 'Yo‘q');
+      setDesiredUniversity(initialLead.desired_university || '');
+      setDesiredMajor(initialLead.desired_major || '');
+      setLeadSource(initialLead.lead_source || 'Instagram');
+      setStatus(initialLead.status || 'Yangi Murojaat');
+      setNotes(initialLead.notes || '');
+    } else if (isOpen && !initialLead) {
+      setFirstName('');
+      setLastName('');
+      setPhone('+998 ');
+      setTelegram('');
+      setDob('');
+      setInterestedProgram('TIL KURSI — TOPIKSIZ');
+      setTopikLevel('Yo‘q');
+      setIeltsScore('Yo‘q');
+      setDesiredUniversity('');
+      setDesiredMajor('');
+      setLeadSource('Instagram');
+      setStatus('Yangi Murojaat');
+      setNotes('');
+    }
+  }, [initialLead, isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

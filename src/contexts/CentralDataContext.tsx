@@ -1997,6 +1997,43 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   };
 
+  const updateLead = async (leadId: string, updatedData: Partial<Lead>, actorName: string = 'Xodim') => {
+    const safeLeads = Array.isArray(leads) ? leads : [];
+    const target = safeLeads.find((l) => l.id === leadId);
+    if (!target) return;
+
+    const updated = { ...target, ...updatedData, updated_at: new Date().toISOString() };
+    setLeads((prev) => (Array.isArray(prev) ? prev : []).map((l) => (l.id === leadId ? updated : l)));
+    logActivity(actorName, `Lid Ma'lumotlari Tahrirlandi: ${updated.first_name} ${updated.last_name}`, 'Leads', leadId, target, updated);
+
+    if (isSupabaseConfigured() && supabase) {
+      try {
+        const { error } = await supabase
+          .from('leads')
+          .update({
+            first_name: updated.first_name,
+            last_name: updated.last_name,
+            phone: updated.phone,
+            telegram: updated.telegram || null,
+            dob: updated.dob || null,
+            interested_program: updated.interested_program,
+            topik_level: updated.topik_level,
+            ielts_score: updated.ielts_score,
+            desired_university: updated.desired_university || null,
+            desired_major: updated.desired_major || null,
+            lead_source: updated.lead_source,
+            status: updated.status,
+            notes: updated.notes || null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', leadId);
+        if (error) console.error('[Supabase Sync ERROR] Failed to update lead:', error);
+      } catch (err) {
+        console.error('Lead update exception:', err);
+      }
+    }
+  };
+
   const convertLeadToStudent = async (
     leadId: string,
     actorName: string = 'Call Center / Rahbar',
@@ -2655,6 +2692,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         deleteEmployee,
         addLead,
         updateLeadStatus,
+        updateLead,
         convertLeadToStudent,
         getStudentRoadmap,
         updateRoadmapStage,
