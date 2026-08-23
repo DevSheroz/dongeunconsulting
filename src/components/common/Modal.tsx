@@ -43,16 +43,16 @@ export const Modal: React.FC<ModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
+    <div className="fixed inset-0 z-[9999] overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/70 backdrop-blur-md transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity animate-fade-in z-[9998]"
         onClick={onClose}
       />
 
-      <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
+      <div className="flex min-h-full items-center justify-center p-2 sm:p-6 z-[9999] relative">
         <div
-          className={`relative w-full ${maxWidthClasses[maxWidth]} transform rounded-3xl bg-white text-left shadow-2xl transition-all z-10 border border-slate-200/80 overflow-hidden animate-scale-up`}
+          className={`relative w-full ${maxWidthClasses[maxWidth]} transform rounded-3xl bg-white text-left shadow-2xl transition-all border border-slate-200/80 overflow-hidden animate-scale-up z-[9999]`}
         >
           {/* Header (Only rendered if title is provided) */}
           {title ? (

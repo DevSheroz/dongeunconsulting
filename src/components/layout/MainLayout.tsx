@@ -111,10 +111,19 @@ export const MainLayout: React.FC = () => {
         {/* Mobile Header Bar */}
         <div className="lg:hidden flex items-center justify-between bg-dongeun-navy text-white px-4 py-3 border-b border-slate-800">
           <div className="flex items-center gap-3">
-            <img src="/IMG_2109.PNG" alt="Emblem" className="w-8 h-8 rounded-full border border-dongeun-gold" />
+            <div className="w-9 h-9 rounded-full bg-slate-950 p-1 border border-sky-400/60 shadow-md flex items-center justify-center overflow-hidden">
+              <img
+                src="/dong_eun_logo_transparent.png"
+                alt="DONG-EUN emblem"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/IMG_2109.png';
+                }}
+                className="w-full h-full object-contain"
+              />
+            </div>
             <div>
-              <h2 className="text-xs font-bold uppercase tracking-wider text-white">DONG-EUN</h2>
-              <p className="text-[9px] text-dongeun-gold font-semibold uppercase">CONSULTING</p>
+              <h2 className="text-xs font-black uppercase tracking-wider text-white">DONG-EUN</h2>
+              <p className="text-[9px] text-sky-400 font-bold uppercase tracking-widest">CONSULTING</p>
             </div>
           </div>
           <button
@@ -129,9 +138,18 @@ export const MainLayout: React.FC = () => {
         {mobileMenuOpen && (
           <div className="lg:hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex flex-col">
             <div className="flex items-center justify-between p-4 border-b border-slate-800 bg-dongeun-navy">
-              <div className="flex items-center gap-2">
-                <img src="/IMG_2109.PNG" alt="Emblem" className="w-8 h-8" />
-                <span className="text-sm font-bold text-white uppercase">DONG-EUN MENU</span>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-slate-950 p-1 border border-sky-400/60 shadow-md flex items-center justify-center overflow-hidden">
+                  <img
+                    src="/dong_eun_logo_transparent.png"
+                    alt="DONG-EUN logo"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = '/IMG_2109.png';
+                    }}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <span className="text-sm font-black text-white uppercase tracking-wider">DONG-EUN MENU</span>
               </div>
               <button onClick={() => setMobileMenuOpen(false)} className="text-slate-400 p-2">
                 <X className="w-6 h-6" />

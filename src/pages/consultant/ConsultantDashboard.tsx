@@ -154,8 +154,10 @@ export const ConsultantDashboard: React.FC = () => {
                 return (
                   <div
                     key={student?.id || Math.random()}
-                    onClick={() => setSelectedStudent(student)}
-                    onDoubleClick={(e) => handleOpenDetailModal(student, e)}
+                    onClick={() => {
+                      setSelectedStudent(student);
+                      setIsDetailModalOpen(true);
+                    }}
                     className={`p-3.5 rounded-xl cursor-pointer border transition-all text-xs flex flex-col justify-between group ${
                       isSelected
                         ? 'bg-dongeun-royal text-white font-bold border-dongeun-royal shadow-md'
@@ -202,8 +204,8 @@ export const ConsultantDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Column: Selected Student Roadmap & Documents */}
-        <div className="space-y-4 lg:col-span-3">
+        {/* Right Column: Selected Student Roadmap & Documents (Desktop Only side-by-side view) */}
+        <div className="hidden lg:block lg:col-span-3 space-y-4">
           {activeStudent ? (
             <>
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">

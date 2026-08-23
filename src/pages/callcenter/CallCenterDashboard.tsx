@@ -61,7 +61,7 @@ export const CallCenterDashboard: React.FC = () => {
             <PhoneCall className="w-4 h-4" />
             <span>Call Center Operator Paneli</span>
           </div>
-          <h2 className="text-xl font-black mt-1">Markazlashgan CRM Tizimi</h2>
+          <h2 className="text-xl sm:text-2xl font-black text-white mt-1">Markazlashgan CRM Tizimi</h2>
           <p className="text-xs text-slate-300 mt-0.5">
             Murojaatlar va lidlar bilan ishlash bo‘limi
           </p>

@@ -23,67 +23,40 @@ export const KdbBankInfoPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Grid Row 1: Til Kursi & Viza Bildirishnomasi */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Card 1: TIL KURSI KDB BANK SHOT SHARTLARI (KOREYA) */}
-        <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl space-y-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-sky-400 font-black text-sm uppercase tracking-wider mb-4 border-b border-slate-800/80 pb-3">
-              <Landmark className="w-5 h-5 text-sky-400 flex-shrink-0" />
-              <span>TIL KURSI KDB BANK SHOT SHARTLARI (KOREYA)</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-slate-950/90 p-4 rounded-xl border border-slate-800/80 text-center">
-                <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">SEUL UNIVERSITETLARI</div>
-                <div className="text-2xl sm:text-3xl font-black text-white mt-1.5">$8,000</div>
-                <div className="text-xs text-slate-400 mt-1 font-semibold">Muddati: 4 oy</div>
-              </div>
-
-              <div className="bg-slate-950/90 p-4 rounded-xl border border-slate-800/80 text-center">
-                <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">SEULDAN TASHQARI</div>
-                <div className="text-2xl sm:text-3xl font-black text-white mt-1.5">$6,500</div>
-                <div className="text-xs text-slate-400 mt-1 font-semibold">Muddati: 4 oy</div>
-              </div>
-            </div>
+      {/* Row 1: TIL KURSI KDB BANK SHOT SHARTLARI (KOREYA) */}
+      <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl space-y-5">
+        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+          <div className="flex items-center gap-2 text-sky-400 font-black text-sm uppercase tracking-wider">
+            <Landmark className="w-5 h-5 text-sky-400 flex-shrink-0" />
+            <span>TIL KURSI KDB BANK SHOT SHARTLARI (KOREYA)</span>
           </div>
-
-          <p className="text-[11px] text-slate-400 italic leading-relaxed pt-3 border-t border-slate-800/80">
-            "Amaldagi bank, universitet va viza talablari o‘zgarishi mumkin. Yakuniy talablarni tegishli universitet, bank va rasmiy davlat manbalaridan tekshiring."
-          </p>
+          <span className="text-xs font-bold text-amber-400 bg-amber-950/60 px-2.5 py-1 rounded-full border border-amber-500/30">
+            Muddati: 4 oy (Locked)
+          </span>
         </div>
 
-        {/* Card 2: VIZA BO‘YICHA RASMIY BILDIRISHNOMA */}
-        <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl space-y-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-rose-400 font-black text-sm uppercase tracking-wider mb-4 border-b border-slate-800/80 pb-3">
-              <AlertTriangle className="w-5 h-5 text-rose-400 flex-shrink-0" />
-              <span>VIZA BO‘YICHA RASMIY BILDIRISHNOMA</span>
-            </div>
-
-            <div className="bg-red-950/50 p-4 rounded-xl border border-red-500/40 space-y-2">
-              <div className="flex items-center gap-2 text-red-300 font-extrabold text-sm">
-                <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                <span>Viza hech qachon 100% kafolatlanmaydi.</span>
-              </div>
-              <p className="text-xs text-red-200/90 leading-relaxed font-normal">
-                Viza berish bo‘yicha yakuniy qaror faqat Koreya Respublikasi elchixonasi va konsullik xizmatiga tegishli.
-              </p>
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="bg-slate-950/90 p-5 rounded-xl border border-slate-800/80 text-center">
+            <div className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">SEUL UNIVERSITETLARI</div>
+            <div className="text-3xl font-black text-white mt-2">$8,000</div>
+            <div className="text-xs text-slate-400 mt-1 font-semibold">Depozit muzlatish muddati: 4 oy</div>
           </div>
 
-          <div className="bg-emerald-950/50 p-4 rounded-xl border border-emerald-500/40 flex items-start gap-2.5 text-xs text-emerald-300 font-bold leading-relaxed">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
-            <span>
-              Shartnomada qaytarish siyosati mavjud bo‘lganda: "Viza chiqmaganda to‘lov 100% qaytarilishi kafolatlangan."
-            </span>
+          <div className="bg-slate-950/90 p-5 rounded-xl border border-slate-800/80 text-center">
+            <div className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">SEULDAN TASHQARI</div>
+            <div className="text-3xl font-black text-white mt-2">$6,500</div>
+            <div className="text-xs text-slate-400 mt-1 font-semibold">Depozit muzlatish muddati: 4 oy</div>
           </div>
         </div>
+
+        <p className="text-[11px] text-slate-400 italic leading-relaxed pt-2 border-t border-slate-800/80">
+          "Amaldagi bank, universitet va viza talablari o‘zgarishi mumkin. Yakuniy talablarni tegishli universitet, bank va rasmiy davlat manbalaridan tekshiring."
+        </p>
       </div>
 
-      {/* Grid Row 2: Bakalavr/Magistratura & Kasbiy Ta'lim (Muddati: 1 oy) */}
+      {/* Row 2: Bakalavr/Magistratura & Kasbiy Ta'lim (Muddati: 1 oy) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Card 3: BAKALAVR & MAGISTRATURA BANK SHOT SHARTLARI */}
+        {/* Card: BAKALAVR & MAGISTRATURA BANK SHOT SHARTLARI */}
         <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl space-y-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 text-sky-400 font-black text-sm uppercase tracking-wider mb-4 border-b border-slate-800/80 pb-3">
@@ -111,7 +84,7 @@ export const KdbBankInfoPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Card 4: KASBIY TA’LIM BANK SHOT SHARTLARI */}
+        {/* Card: KASBIY TA’LIM BANK SHOT SHARTLARI */}
         <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl space-y-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 text-sky-400 font-black text-sm uppercase tracking-wider mb-4 border-b border-slate-800/80 pb-3">
@@ -140,7 +113,7 @@ export const KdbBankInfoPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Grid Row 3: Bank Depozit Yo'riqnomasi */}
+      {/* Row 3: Bank Depozit Yo'riqnomasi */}
       <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
         <div className="flex items-center gap-2 text-sky-400 font-black text-sm uppercase tracking-wider border-b border-slate-800/80 pb-3">
           <Info className="w-5 h-5 text-sky-400 flex-shrink-0" />
@@ -161,6 +134,33 @@ export const KdbBankInfoPage: React.FC = () => {
             <span><strong>Konsultatsiya Ko‘magi:</strong> DONG-EUN CONSULTING mutaxassislari KDB Bank depozitini rasmiylashtirishda to‘liq ko‘mak beradi.</span>
           </li>
         </ul>
+      </div>
+
+      {/* Row 4 (ENG OXIRIDA): VIZA BO‘YICHA RASMIY BILDIRISHNOMA */}
+      <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+        <div className="flex items-center gap-2 text-rose-400 font-black text-sm uppercase tracking-wider border-b border-slate-800/80 pb-3">
+          <AlertTriangle className="w-5 h-5 text-rose-400 flex-shrink-0" />
+          <span>VIZA BO‘YICHA RASMIY BILDIRISHNOMA</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-red-950/50 p-4 rounded-xl border border-red-500/40 space-y-2">
+            <div className="flex items-center gap-2 text-red-300 font-extrabold text-sm">
+              <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
+              <span>Viza hech qachon 100% kafolatlanmaydi.</span>
+            </div>
+            <p className="text-xs text-red-200/90 leading-relaxed font-normal">
+              Viza berish bo‘yicha yakuniy qaror faqat Koreya Respublikasi elchixonasi va konsullik xizmatiga tegishli.
+            </p>
+          </div>
+
+          <div className="bg-emerald-950/50 p-4 rounded-xl border border-emerald-500/40 flex items-start gap-2.5 text-xs text-emerald-300 font-bold leading-relaxed">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+            <span>
+              Shartnomada qaytarish siyosati mavjud bo‘lganda: "Viza chiqmaganda to‘lov 100% qaytarilishi kafolatlangan."
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

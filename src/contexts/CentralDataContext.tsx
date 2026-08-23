@@ -1471,6 +1471,10 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [roadmaps, setRoadmaps] = useState<Record<string, RoadmapStage[]>>(() => {
     try {
       const saved = localStorage.getItem('dongeun_roadmaps');
+      if (saved && (saved.includes('Step 1') || saved.includes('"stage_name":"1"'))) {
+        localStorage.removeItem('dongeun_roadmaps');
+        return {};
+      }
       return saved && saved !== 'undefined' ? JSON.parse(saved) : {};
     } catch {
       return {};
@@ -1480,7 +1484,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [documents, setDocuments] = useState<Record<string, DocumentItem[]>>(() => {
     try {
       const saved = localStorage.getItem('dongeun_documents');
-      if (saved && (saved.includes('Passport photo') || saved.includes('"Passport"'))) {
+      if (saved && (saved.includes('Passport photo') || saved.includes('"Passport"') || saved.includes('10 Hujjat'))) {
         localStorage.removeItem('dongeun_documents');
         return {};
       }
@@ -1910,7 +1914,17 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       })
       .subscribe();
 
+    // 10. Window Focus & Background Silent Polling for Instant Multi-Device (Mobile <-> Desktop) Sync
+    const handleFocus = () => {
+      fetchInitialDataFromSupabase();
+    };
+
+    window.addEventListener('focus', handleFocus);
+    const syncInterval = setInterval(fetchInitialDataFromSupabase, 10000);
+
     return () => {
+      window.removeEventListener('focus', handleFocus);
+      clearInterval(syncInterval);
       supabase.removeChannel(channel);
     };
   }, []);
@@ -2274,8 +2288,10 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     const safeSts = Array.isArray(students) && students.length > 0 ? students : SEED_STUDENTS;
     const targetStudent = safeSts.find((s) => s.id === studentId);
-    let targetStageNumber = 1;
-    if (targetStudent && targetStudent.notes) {
+    const isCompletedStudent = targetStudent?.contract_status === 'Completed' || targetStudent?.notes?.includes('Koreyaga ketgan');
+
+    let targetStageNumber = isCompletedStudent ? 16 : 1;
+    if (targetStudent && targetStudent.notes && !isCompletedStudent) {
       const match = targetStudent.notes.match(/(\d+)-bosqich/);
       if (match) {
         targetStageNumber = parseInt(match[1], 10);
@@ -2287,7 +2303,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       let status: StageStatus = 'Boshlanmagan';
       let pct = 0;
 
-      if (stageNum < targetStageNumber) {
+      if (isCompletedStudent || stageNum < targetStageNumber) {
         status = 'Tugallangan';
         pct = 100;
       } else if (stageNum === targetStageNumber) {
@@ -2358,13 +2374,21 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const getStudentDocuments = (studentId: string): DocumentItem[] => {
     const existing = documents[studentId] || [];
 
+    const targetStudent = (Array.isArray(students) ? students : []).find((s) => s.id === studentId);
+    const isCompletedStudent = targetStudent?.contract_status === 'Completed' || targetStudent?.notes?.includes('Koreyaga ketgan');
+
     return OFFICIAL_DOCUMENT_TYPES.map((officialDocName, index) => {
-      const existingDoc = Array.isArray(existing) ? existing[index] : undefined;
+      const existingDoc = Array.isArray(existing)
+        ? existing.find((d) => d && (d.doc_type === officialDocName || d.doc_type?.includes(officialDocName.slice(0, 10)))) || existing[index]
+        : undefined;
+
+      const defaultStatus = isCompletedStudent ? 'Verified' : 'Required';
+
       return {
         id: existingDoc?.id || `doc_${studentId}_${index + 1}`,
         student_id: studentId,
         doc_type: officialDocName,
-        status: existingDoc?.status || (index === 0 ? 'Verified' : index === 1 ? 'Uploaded' : 'Required'),
+        status: existingDoc?.status || defaultStatus,
         file_name: existingDoc?.file_name,
         file_url: existingDoc?.file_url,
         notes: existingDoc?.notes,

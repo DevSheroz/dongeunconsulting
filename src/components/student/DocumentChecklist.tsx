@@ -1,7 +1,7 @@
 import React from 'react';
 import { DocumentItem, DocumentStatus } from '../../types';
 import { formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
-import { ShieldCheck, FileCheck } from 'lucide-react';
+import { ShieldCheck, FileCheck, CheckCircle2, Clock } from 'lucide-react';
 
 interface DocumentChecklistProps {
   documents?: DocumentItem[];
@@ -23,7 +23,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
   return (
     <div className="space-y-4">
       {/* Security Notice */}
-      <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 flex items-start gap-3 shadow-md">
+      <div className="bg-slate-900 text-white p-3.5 sm:p-4 rounded-xl border border-slate-800 flex items-start gap-3 shadow-md">
         <ShieldCheck className="w-5 h-5 text-dongeun-gold flex-shrink-0 mt-0.5" />
         <div>
           <h4 className="text-xs font-bold text-dongeun-gold uppercase tracking-wider">
@@ -36,12 +36,12 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
       </div>
 
       {/* Summary Stat Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-          <FileCheck className="w-4 h-4 text-dongeun-royal" />
-          <span>Talaba Hujjatlari Ro‘yxati ({OFFICIAL_DOCUMENT_TYPES.length} Hujjat)</span>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs">
+        <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-800">
+          <FileCheck className="w-4.5 h-4.5 text-dongeun-royal flex-shrink-0" />
+          <span>Talaba Hujjatlari ({OFFICIAL_DOCUMENT_TYPES.length} Hujjat)</span>
         </div>
-        <div className="flex items-center gap-2 text-xs font-extrabold">
+        <div className="flex items-center gap-2 text-xs font-extrabold w-full sm:w-auto justify-between sm:justify-end">
           <span className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full border border-emerald-300">
             Topshirildi: {submittedCount} / {OFFICIAL_DOCUMENT_TYPES.length}
           </span>
@@ -51,8 +51,83 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
         </div>
       </div>
 
-      {/* Clean Documents Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+      {/* MOBILE RESPONSIVE CARD VIEW (visible on small mobile screens < sm) */}
+      <div className="block sm:hidden space-y-2.5">
+        {OFFICIAL_DOCUMENT_TYPES.map((officialDocName, idx) => {
+          const doc: DocumentItem = safeDocs[idx] || {
+            id: `doc_${idx}`,
+            student_id: '',
+            doc_type: officialDocName,
+            status: 'Required',
+            updated_at: new Date().toISOString(),
+          };
+
+          const isSubmitted = doc.status === 'Verified' || doc.status === 'Uploaded';
+
+          return (
+            <div
+              key={officialDocName}
+              className={`p-3.5 rounded-xl border transition-all space-y-2 ${
+                isSubmitted
+                  ? 'bg-emerald-50/40 border-emerald-200'
+                  : 'bg-white border-slate-200'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  <span className="font-mono font-bold text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 flex-shrink-0">
+                    #{idx + 1}
+                  </span>
+                  <h4 className="text-xs font-bold text-slate-900 leading-snug">
+                    {officialDocName}
+                  </h4>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                <span className="text-[10px] text-slate-500 font-mono flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-slate-400" />
+                  {formatDate(doc.updated_at)}
+                </span>
+
+                {canEdit && onUpdateStatus ? (
+                  <select
+                    value={isSubmitted ? 'Verified' : 'Required'}
+                    onChange={(e) =>
+                      onUpdateStatus(
+                        doc.doc_type,
+                        e.target.value as DocumentStatus,
+                        e.target.value === 'Verified' ? 'Topshirildi' : 'Hali topshirmadi'
+                      )
+                    }
+                    className={`text-xs px-2.5 py-1 rounded-lg border font-bold shadow-xs focus:outline-none transition-all cursor-pointer ${
+                      isSubmitted
+                        ? 'bg-emerald-600 text-white border-emerald-700'
+                        : 'bg-amber-500 text-slate-950 border-amber-600'
+                    }`}
+                  >
+                    <option value="Verified">✅ Topshirildi</option>
+                    <option value="Required">⏳ Hali topshirmadi</option>
+                  </select>
+                ) : (
+                  <span
+                    className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${
+                      isSubmitted
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : 'bg-amber-100 text-amber-800 border-amber-300'
+                    }`}
+                  >
+                    {isSubmitted ? '✅ Topshirildi' : '⏳ Hali topshirmadi'}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* DESKTOP TABLE VIEW (hidden on mobile, visible on sm and up) */}
+      <div className="hidden sm:block bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
             <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
