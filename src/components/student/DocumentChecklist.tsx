@@ -4,6 +4,8 @@ import { getDocStatusColor, formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../ut
 import { ShieldCheck, FileCheck, Upload, FileText } from 'lucide-react';
 import { Button } from '../common/Button';
 
+// Official 14 Uzbek Documents Checklist - Vercel Build Trigger v2
+
 interface DocumentChecklistProps {
   documents?: DocumentItem[];
   onUpdateStatus?: (docType: string, newStatus: DocumentStatus, notes?: string, fileName?: string) => void;
