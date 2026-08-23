@@ -79,7 +79,13 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {OFFICIAL_DOCUMENT_TYPES.map((officialDocName, idx) => {
-                const doc = safeDocs[idx] || { doc_type: officialDocName, status: 'Required' };
+                const doc: DocumentItem = safeDocs[idx] || {
+                  id: `doc_${idx}`,
+                  student_id: '',
+                  doc_type: officialDocName,
+                  status: 'Required',
+                  updated_at: new Date().toISOString(),
+                };
                 return (
                   <tr key={officialDocName} className="hover:bg-slate-50/80 transition-colors">
                     <td className="p-3 font-mono font-bold text-slate-400">{idx + 1}</td>
