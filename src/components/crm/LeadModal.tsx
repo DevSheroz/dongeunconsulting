@@ -3,7 +3,10 @@ import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { UniversitySelect } from '../common/UniversitySelect';
-import { Lead, LeadSource, LeadStatus } from '../../types';
+import { Lead, LeadSource, LeadStatus, CallAttempt } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
+import { formatDate } from '../../utils/formatters';
+import { PhoneCall, Clock, CheckCircle2, User, AlertCircle } from 'lucide-react';
 
 interface LeadModalProps {
   isOpen: boolean;
@@ -18,6 +21,8 @@ export const LeadModal: React.FC<LeadModalProps> = ({
   onSave,
   initialLead,
 }) => {
+  const { user } = useAuth();
+
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('+998 ');
@@ -31,6 +36,10 @@ export const LeadModal: React.FC<LeadModalProps> = ({
   const [leadSource, setLeadSource] = useState<LeadSource>('Instagram');
   const [status, setStatus] = useState<LeadStatus>('Yangi Murojaat');
   const [notes, setNotes] = useState('');
+
+  // 1-5 Call Attempts State
+  const [callAttempts, setCallAttempts] = useState<CallAttempt[]>([]);
+  const [activeCallAttemptNum, setActiveCallAttemptNum] = useState<number>(1);
 
   // Sync form state whenever initialLead or isOpen changes
   useEffect(() => {
@@ -48,6 +57,12 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setLeadSource(initialLead.lead_source || 'Instagram');
       setStatus(initialLead.status || 'Yangi Murojaat');
       setNotes(initialLead.notes || '');
+      setCallAttempts(Array.isArray(initialLead.call_attempts) ? initialLead.call_attempts : []);
+      setActiveCallAttemptNum(
+        Array.isArray(initialLead.call_attempts) && initialLead.call_attempts.length > 0
+          ? Math.min(initialLead.call_attempts.length, 5)
+          : 1
+      );
     } else if (isOpen && !initialLead) {
       setFirstName('');
       setLastName('');
@@ -62,6 +77,8 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setLeadSource('Instagram');
       setStatus('Yangi Murojaat');
       setNotes('');
+      setCallAttempts([]);
+      setActiveCallAttemptNum(1);
     }
   }, [initialLead, isOpen]);
 
@@ -86,6 +103,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       lead_source: leadSource,
       status,
       notes,
+      call_attempts: callAttempts,
     });
 
     onClose();
@@ -132,6 +150,126 @@ export const LeadModal: React.FC<LeadModalProps> = ({
           />
         </div>
 
+        {/* 📞 1-5 Qo'ng'iroqlar Boshqaruvi va Nazorati */}
+        <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <PhoneCall className="w-4 h-4 text-amber-400" />
+              <h4 className="text-xs font-extrabold text-amber-400 uppercase tracking-wider">
+                Qo‘ng‘iroqlar Tarixi va Natijasi (1-5 Qo‘ng‘iroq)
+              </h4>
+            </div>
+            <span className="text-[10px] text-slate-400 italic">
+              Rahbar va Konsultant nazorati uchun
+            </span>
+          </div>
+
+          {/* 5 Attempt Tabs */}
+          <div className="grid grid-cols-5 gap-1.5">
+            {[1, 2, 3, 4, 5].map((num) => {
+              const existing = callAttempts.find((c) => c.attempt_number === num);
+              const isSelected = activeCallAttemptNum === num;
+
+              return (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => setActiveCallAttemptNum(num)}
+                  className={`py-2 px-1 rounded-lg text-[11px] font-extrabold transition-all text-center border ${
+                    isSelected
+                      ? 'bg-dongeun-royal text-white border-blue-400 shadow-md ring-2 ring-blue-400/40'
+                      : existing
+                      ? existing.call_status === 'Javob Berdi'
+                        ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700'
+                        : existing.call_status === 'Gushakni ko‘tarmadi'
+                        ? 'bg-red-950/80 text-red-300 border-red-700'
+                        : 'bg-amber-950/80 text-amber-300 border-amber-700'
+                      : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-750'
+                  }`}
+                >
+                  <div>{num}-Qo‘ng‘iroq</div>
+                  {existing && (
+                    <span className="block text-[8px] font-bold truncate mt-0.5 opacity-90">
+                      {existing.call_status === 'Javob Berdi' ? '🟢 Javob Berdi' : existing.call_status === 'Gushakni ko‘tarmadi' ? '🔴 Ko‘tarmadi' : '🟡 ' + existing.call_status}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Attempt Logger */}
+          {(() => {
+            const currentAttempt = callAttempts.find((c) => c.attempt_number === activeCallAttemptNum) || {
+              attempt_number: activeCallAttemptNum,
+              call_status: 'Gushakni ko‘tarmadi',
+              notes: '',
+              called_at: new Date().toISOString(),
+              called_by: user?.full_name || 'Call Center Xodimi',
+            };
+
+            const updateCurrentAttempt = (updates: Partial<CallAttempt>) => {
+              setCallAttempts((prev) => {
+                const filtered = prev.filter((c) => c.attempt_number !== activeCallAttemptNum);
+                return [
+                  ...filtered,
+                  {
+                    ...currentAttempt,
+                    ...updates,
+                    attempt_number: activeCallAttemptNum,
+                    called_at: new Date().toISOString(),
+                    called_by: user?.full_name || 'Call Center Xodimi',
+                  },
+                ].sort((a, b) => a.attempt_number - b.attempt_number);
+              });
+            };
+
+            return (
+              <div className="bg-slate-950/80 p-3 rounded-lg border border-slate-800 space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+                  <span>{activeCallAttemptNum}-Qo‘ng‘iroq Ma’lumotlarini Kiritish:</span>
+                  {currentAttempt.called_at && (
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      Yozgan: {currentAttempt.called_by}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                      Qo‘ng‘iroq Natijasi
+                    </label>
+                    <select
+                      value={currentAttempt.call_status}
+                      onChange={(e) => updateCurrentAttempt({ call_status: e.target.value as any })}
+                      className="w-full text-xs rounded-lg border border-slate-700 bg-slate-900 text-white p-2 focus:outline-none focus:border-amber-400 font-bold"
+                    >
+                      <option value="Javob Berdi">🟢 Javob Berdi (Gaplashildi)</option>
+                      <option value="Gushakni ko‘tarmadi">🔴 Gushakni ko‘tarmadi / Band</option>
+                      <option value="O‘chirilgan">🟡 O‘chirilgan / Xizmat doirasida emas</option>
+                      <option value="Qayta bog‘lanishni so‘radi">🔵 Qayta bog‘lanishni so‘radi</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                      Mijoz Nima Dedi / Qo‘ng‘iroq Izohi
+                    </label>
+                    <input
+                      type="text"
+                      value={currentAttempt.notes}
+                      onChange={(e) => updateCurrentAttempt({ notes: e.target.value })}
+                      placeholder="Masalan: Telni ko'tarmadi / Ertaga soat 10:00 da tel qiling"
+                      className="w-full text-xs rounded-lg border border-slate-700 bg-slate-900 text-white p-2 focus:outline-none focus:border-amber-400 font-medium"
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
@@ -140,7 +278,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             <select
               value={interestedProgram}
               onChange={(e) => setInterestedProgram(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none"
+              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-semibold"
             >
               <option value="TIL KURSI — TOPIKSIZ">TIL KURSI — TOPIKSIZ</option>
               <option value="TIL KURSI — TOPIK 1">TIL KURSI — TOPIK 1</option>
@@ -158,7 +296,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             <select
               value={topikLevel}
               onChange={(e) => setTopikLevel(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none"
+              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-semibold"
             >
               <option value="Yo‘q">Yo‘q</option>
               <option value="TOPIK 1">TOPIK 1</option>
@@ -177,7 +315,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             <select
               value={ieltsScore}
               onChange={(e) => setIeltsScore(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none"
+              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-semibold"
             >
               <option value="Yo‘q">Yo‘q</option>
               <option value="5.0">5.0</option>
@@ -226,7 +364,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-            Qo‘shimcha Izohlar & Qo‘ng‘iroq Natijasi
+            Qo‘shimcha Izohlar & Umumi Murojaat Natijasi
           </label>
           <textarea
             rows={3}

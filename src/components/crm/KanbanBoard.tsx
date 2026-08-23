@@ -320,6 +320,34 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                           </div>
                         </div>
 
+                        {/* 📞 1-5 Call Attempts Audit Badge (For Rahbar & Consultant Audit) */}
+                        {(() => {
+                          const attempts = Array.isArray(lead.call_attempts) ? lead.call_attempts : [];
+                          const count = attempts.length;
+                          const last = attempts[attempts.length - 1];
+
+                          if (count === 0) return null;
+
+                          return (
+                            <div className="mt-2 flex items-center justify-between text-[10px] bg-slate-900 text-white p-1.5 rounded-lg border border-slate-800 shadow-xs">
+                              <span className="font-bold text-amber-400 flex items-center gap-1">
+                                📞 Qo‘ng‘iroq: {count}/5
+                              </span>
+                              <span
+                                className={`font-extrabold px-1.5 py-0.5 rounded text-[9px] ${
+                                  last?.call_status === 'Javob Berdi'
+                                    ? 'bg-emerald-500 text-slate-950 font-black'
+                                    : last?.call_status === 'Gushakni ko‘tarmadi'
+                                    ? 'bg-red-500 text-white font-black'
+                                    : 'bg-amber-400 text-slate-950 font-black'
+                                }`}
+                              >
+                                {last?.call_status || 'Gushakni ko‘tarmadi'}
+                              </span>
+                            </div>
+                          );
+                        })()}
+
                         {/* Responsible Employee */}
                         {lead.responsible_name && (
                           <div className="mt-2 flex items-center gap-1 text-[10px] text-slate-500">

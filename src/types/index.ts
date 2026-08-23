@@ -34,6 +34,15 @@ export type LeadSource =
   | 'Other'
   | 'Unknown';
 
+export interface CallAttempt {
+  id?: string;
+  attempt_number: number; // 1, 2, 3, 4, 5
+  call_status: 'Javob Berdi' | 'Gushakni ko‘tarmadi' | 'O‘chirilgan' | 'Qayta bog‘lanishni so‘radi';
+  notes: string;
+  called_at: string;
+  called_by: string;
+}
+
 export interface Lead {
   id: string;
   first_name: string;
@@ -53,6 +62,7 @@ export interface Lead {
   notes?: string;
   last_contact?: string;
   next_followup?: string;
+  call_attempts?: CallAttempt[];
   created_at: string;
   updated_at: string;
 }
