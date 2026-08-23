@@ -102,25 +102,22 @@ export const Sidebar: React.FC = () => {
   return (
     <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 z-40 border-r border-slate-800 bg-dongeun-navy text-slate-100 shadow-xl">
       {/* Sidebar Branding & PNG Emblem */}
-      <div className="flex flex-col items-center justify-center p-5 border-b border-slate-800 bg-slate-900/50">
-        <div className="h-16 w-16 rounded-full shadow-lg border-2 border-sky-400/60 bg-slate-950 p-1 mb-2 flex items-center justify-center overflow-hidden animate-emblem-float cursor-pointer">
+      <div className="flex flex-col items-center justify-center p-4 border-b border-slate-800 bg-slate-900/50 select-none cursor-default">
+        <div className="h-20 w-20 rounded-full shadow-2xl border-2 border-sky-400/80 bg-slate-950 p-1.5 mb-2 flex items-center justify-center overflow-hidden animate-emblem-float cursor-default">
           <img
             src="/dong_eun_logo_transparent.png"
             alt="DONG-EUN CONSULTING Emblem"
             onError={(e) => {
               (e.target as HTMLImageElement).src = '/IMG_2109.PNG';
             }}
-            className="h-full w-full object-contain hover:scale-105 transition-transform"
+            className="h-full w-full object-contain select-none"
           />
         </div>
-        <h1 className="text-base font-extrabold tracking-wider text-white uppercase text-center">
+        <h1 className="text-xl font-black tracking-widest text-white uppercase text-center select-none">
           DONG-EUN
         </h1>
-        <p className="text-[10px] font-semibold text-sky-400 uppercase tracking-widest text-center mt-0.5">
+        <p className="text-xs font-extrabold text-sky-400 uppercase tracking-[0.25em] text-center mt-0.5 select-none">
           CONSULTING
-        </p>
-        <p className="text-[9px] text-slate-400 italic text-center mt-1">
-          "ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA"
         </p>
 
         {/* Logout Button Location 2: Sidebar below the PNG logo */}
