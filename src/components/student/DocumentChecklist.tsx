@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { DocumentItem, DocumentStatus } from '../../types';
-import { getDocStatusColor, formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
-import { ShieldCheck, FileCheck, Upload, FileText } from 'lucide-react';
+import { formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
+import { ShieldCheck, FileCheck, Upload } from 'lucide-react';
 import { Button } from '../common/Button';
 
 interface DocumentChecklistProps {
@@ -16,63 +16,62 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
   canEdit = false,
 }) => {
   const safeDocs = Array.isArray(documents) ? documents : [];
-  const verifiedCount = safeDocs.filter((d) => d && d.status === 'Verified').length;
-  const uploadedCount = safeDocs.filter((d) => d && (d.status === 'Uploaded' || d.status === 'Verified')).length;
+
+  // Calculate counts for Topshirildi (Verified / Uploaded) vs Hali topshirmadi (Required / Pending)
+  const submittedCount = safeDocs.filter((d) => d && (d.status === 'Verified' || d.status === 'Uploaded')).length;
+  const pendingCount = OFFICIAL_DOCUMENT_TYPES.length - submittedCount;
+
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const handleFileUpload = (docType: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && onUpdateStatus) {
-      onUpdateStatus(docType, 'Uploaded', 'Talaba tarafidan yuklandi', file.name);
-      alert(`"${docType}" uchun "${file.name}" fayli muvaffaqiyatli yuklandi! Status: Uploaded`);
+      onUpdateStatus(docType, 'Verified', 'Talaba tarafidan topshirildi', file.name);
+      alert(`"${docType}" uchun "${file.name}" topshirildi! Status: Topshirildi`);
     }
   };
 
   return (
     <div className="space-y-4">
-      {/* Private Storage Security Notice */}
+      {/* Security Notice */}
       <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 flex items-start gap-3 shadow-md">
         <ShieldCheck className="w-5 h-5 text-dongeun-gold flex-shrink-0 mt-0.5" />
-
         <div>
           <h4 className="text-xs font-bold text-dongeun-gold uppercase tracking-wider">
             Xafvsiz Xususiy Hujjatlar Ombori (Supabase Private Storage)
           </h4>
           <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
-            Talaba hujjatlari o‘ta maxfiy hisoblanadi. Fayllar umumiy public URL orqali ko‘rinmaydi va faqat
-            vakolatli foydalanuvchilar (Talaba, Konsultant, Rahbar) uchun ochiqdir.
+            Talaba hujjatlari o‘ta maxfiy hisoblanadi va faqat vakolatli xodimlar uchun ochiqdir.
           </p>
         </div>
       </div>
 
-      {/* Summary Stat */}
+      {/* Summary Stat Bar: Topshirildi / Hali topshirmadi */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
           <FileCheck className="w-4 h-4 text-dongeun-royal" />
           <span>Talaba Hujjatlari Ro‘yxati ({OFFICIAL_DOCUMENT_TYPES.length} Hujjat)</span>
         </div>
         <div className="flex items-center gap-2 text-xs font-extrabold">
-          <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full border border-blue-200">
-            Yuklandi: {uploadedCount} / {OFFICIAL_DOCUMENT_TYPES.length}
+          <span className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full border border-emerald-300">
+            Topshirildi: {submittedCount} / {OFFICIAL_DOCUMENT_TYPES.length}
           </span>
-          <span className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full border border-emerald-200">
-            Tasdiqlandi: {verifiedCount} / {OFFICIAL_DOCUMENT_TYPES.length}
+          <span className="bg-amber-100 text-amber-800 px-3 py-1 rounded-full border border-amber-300">
+            Hali topshirmadi: {pendingCount} / {OFFICIAL_DOCUMENT_TYPES.length}
           </span>
         </div>
       </div>
 
-      {/* Documents Table */}
+      {/* Clean 4-Column Documents Table */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
             <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="p-3">#</th>
+                <th className="p-3 w-12">#</th>
                 <th className="p-3">Hujjat Nomi</th>
-                <th className="p-3">Fayl Nomi</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Yangilangan Vaqt</th>
-                <th className="p-3 text-right">Amallar & Fayl Yuklash</th>
+                <th className="p-3 w-40">Yangilangan Vaqt</th>
+                <th className="p-3 text-right w-64">Amallar & Fayl Yuklash</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -84,46 +83,45 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                   status: 'Required',
                   updated_at: new Date().toISOString(),
                 };
+
+                const isSubmitted = doc.status === 'Verified' || doc.status === 'Uploaded';
+
                 return (
                   <tr key={officialDocName} className="hover:bg-slate-50/80 transition-colors">
                     <td className="p-3 font-mono font-bold text-slate-400">{idx + 1}</td>
                     <td className="p-3 font-semibold text-slate-900">{officialDocName}</td>
-                    <td className="p-3">
-                      {doc.file_name ? (
-                        <span className="font-mono text-[11px] text-dongeun-royal font-bold flex items-center gap-1">
-                          <FileText className="w-3 h-3 text-dongeun-royal" />
-                          {doc.file_name}
-                        </span>
-                      ) : (
-                        <span className="text-[11px] text-slate-400 italic">Fayl biriktirilmagan</span>
-                      )}
-                    </td>
-                    <td className="p-3">
-                      <span
-                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${getDocStatusColor(
-                          doc.status
-                        )}`}
-                      >
-                        {doc.status}
-                      </span>
-                    </td>
-                    <td className="p-3 text-slate-500 text-[11px]">{formatDate(doc.updated_at)}</td>
+                    <td className="p-3 text-slate-500 text-[11px] font-mono">{formatDate(doc.updated_at)}</td>
                     <td className="p-3 text-right">
                       {canEdit && onUpdateStatus ? (
                         <select
-                          value={doc.status}
-                          onChange={(e) => onUpdateStatus(doc.doc_type, e.target.value as DocumentStatus)}
-                          className="text-[11px] bg-slate-50 border border-slate-300 rounded px-2 py-1 font-semibold text-slate-800 focus:outline-none"
+                          value={isSubmitted ? 'Verified' : 'Required'}
+                          onChange={(e) =>
+                            onUpdateStatus(
+                              doc.doc_type,
+                              e.target.value as DocumentStatus,
+                              e.target.value === 'Verified' ? 'Topshirildi' : 'Hali topshirmadi'
+                            )
+                          }
+                          className={`text-xs px-3 py-1.5 rounded-lg border font-bold shadow-xs focus:outline-none transition-all cursor-pointer ${
+                            isSubmitted
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                              : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                          }`}
                         >
-                          <option value="Required">Required</option>
-                          <option value="Uploaded">Uploaded</option>
-                          <option value="Verified">Verified (Tasdiqlash)</option>
-                          <option value="Rejected">Rejected (Rad etish)</option>
-                          <option value="Re-upload required">Re-upload required</option>
+                          <option value="Verified">✅ Topshirildi</option>
+                          <option value="Required">⏳ Hali topshirmadi</option>
                         </select>
                       ) : (
-                        <div>
-                          {/* Hidden File Input */}
+                        <div className="flex items-center justify-end gap-2">
+                          <span
+                            className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full border ${
+                              isSubmitted
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                : 'bg-amber-100 text-amber-800 border-amber-300'
+                            }`}
+                          >
+                            {isSubmitted ? 'Topshirildi' : 'Hali topshirmadi'}
+                          </span>
                           <input
                             type="file"
                             ref={(el) => {
@@ -140,7 +138,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                             icon={<Upload className="w-3 h-3" />}
                             className="bg-dongeun-royal hover:bg-blue-700 text-xs font-bold"
                           >
-                            {doc.status === 'Uploaded' || doc.status === 'Verified' ? 'Qayta Yuklash' : '📁 Fayl Yuklash'}
+                            {isSubmitted ? 'Qayta Yuklash' : '📁 Yuklash'}
                           </Button>
                         </div>
                       )}

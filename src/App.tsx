@@ -18,6 +18,7 @@ import { TariffMatrix } from './components/finance/TariffMatrix';
 import { KdbBankInfoPage } from './pages/kdb/KdbBankInfoPage';
 import { GroupsPage } from './pages/groups/GroupsPage';
 import { UserProfilePage } from './pages/profile/UserProfilePage';
+import { RemindersPage } from './pages/crm/RemindersPage';
 
 export const App: React.FC = () => {
   return (
@@ -46,6 +47,7 @@ export const App: React.FC = () => {
                 <Route path="/students" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
                 <Route path="/contracts" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
                 <Route path="/tariffs" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
+                <Route path="/reminders" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN']}><RemindersPage /></ProtectedRoute>} />
 
                 {/* Shared KDB Bank Sho't Ma'lumotlari Page across all modules */}
                 <Route path="/kdb-bank" element={<KdbBankInfoPage />} />
@@ -66,6 +68,7 @@ export const App: React.FC = () => {
                 <Route path="/consultant" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
                 <Route path="/consultant/students" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
                 <Route path="/consultant/leads" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
+                <Route path="/consultant/reminders" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><RemindersPage /></ProtectedRoute>} />
                 <Route path="/consultant/progress" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
                 <Route path="/consultant/tariffs" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
                 <Route path="/consultant/universities" element={<ProtectedRoute allowedRoles={['CONSULTANT', 'DIRECTOR', 'ADMIN']}><UniversitiesPage /></ProtectedRoute>} />
@@ -73,13 +76,14 @@ export const App: React.FC = () => {
                 {/* Call Center Portal Sub-Routes */}
                 <Route path="/call-center" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
                 <Route path="/call-center/crm" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
-                <Route path="/call-center/followups" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
+                <Route path="/call-center/followups" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><RemindersPage /></ProtectedRoute>} />
                 <Route path="/call-center/tariffs" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
                 <Route path="/call-center/universities" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><UniversitiesPage /></ProtectedRoute>} />
 
                 {/* Director Executive Portal Sub-Routes */}
                 <Route path="/director" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><DirectorDashboard /></ProtectedRoute>} />
                 <Route path="/director/employees" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><EmployeesPage /></ProtectedRoute>} />
+                <Route path="/director/reminders" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><RemindersPage /></ProtectedRoute>} />
                 <Route path="/director/reports" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><DirectorDashboard /></ProtectedRoute>} />
                 <Route path="/director/revenue" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><DirectorDashboard /></ProtectedRoute>} />
                 <Route path="/director/tariffs" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
@@ -88,6 +92,7 @@ export const App: React.FC = () => {
                 {/* Admin Portal Sub-Routes */}
                 <Route path="/admin" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
                 <Route path="/admin/employees" element={<ProtectedRoute allowedRoles={['ADMIN']}><EmployeesPage /></ProtectedRoute>} />
+                <Route path="/admin/reminders" element={<ProtectedRoute allowedRoles={['ADMIN']}><RemindersPage /></ProtectedRoute>} />
                 <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
                 <Route path="/admin/tariffs" element={<ProtectedRoute allowedRoles={['ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
                 <Route path="/admin/activity" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />

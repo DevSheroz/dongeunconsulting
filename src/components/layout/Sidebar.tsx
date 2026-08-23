@@ -19,7 +19,8 @@ import {
   DollarSign,
   Landmark,
   UserCheck,
-  User as UserIcon
+  User as UserIcon,
+  Bell
 } from 'lucide-react';
 import { Button } from '../common/Button';
 
@@ -44,7 +45,8 @@ export const Sidebar: React.FC = () => {
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
           { to: '/consultant/students', label: 'Biriktirilgan Talabalar', icon: Users },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
-          { to: '/consultant/leads', label: 'Lidlar Ro‘yxati', icon: Kanban },
+          { to: '/consultant/leads', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
+          { to: '/consultant/reminders', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
           { to: '/consultant/progress', label: '16-Bosqich Yo‘l Xaritasi', icon: Layers },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
           { to: '/consultant/tariffs', label: 'Tariflar Matritsasi', icon: Award },
@@ -54,9 +56,9 @@ export const Sidebar: React.FC = () => {
         return [
           { to: '/call-center', label: 'Call Center Paneli', icon: LayoutDashboard },
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
-          { to: '/call-center/crm', label: 'CRM Kanban (10 Ustun)', icon: Kanban },
+          { to: '/call-center/crm', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
-          { to: '/call-center/followups', label: 'Qayta Bog‘lanishlar', icon: CalendarCheck },
+          { to: '/call-center/followups', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
           { to: '/call-center/tariffs', label: 'Tariflar Matritsasi', icon: Award },
           { to: '/call-center/universities', label: 'Universitetlar Katalogi', icon: Building2 },
@@ -67,8 +69,9 @@ export const Sidebar: React.FC = () => {
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
           { to: '/director/employees', label: 'Xodimlar Boshqaruvi', icon: Users },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
+          { to: '/director/reminders', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
           { to: '/director/reports', label: 'Moliya & Jamlovchi Tushum', icon: DollarSign },
-          { to: '/call-center/crm', label: 'Barcha Lidlar (CRM)', icon: Kanban },
+          { to: '/call-center/crm', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
           { to: '/consultant/students', label: 'Barcha Talabalar', icon: Users },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
           { to: '/director/tariffs', label: 'Tariflar Matritsasi', icon: Award },
@@ -80,10 +83,11 @@ export const Sidebar: React.FC = () => {
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
           { to: '/admin/employees', label: 'Xodimlar Boshqaruvi', icon: Users },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
+          { to: '/admin/reminders', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
           { to: '/admin/users', label: 'Foydalanuvchilar & Rollar', icon: Users },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
           { to: '/admin/universities', label: 'Universitetlar Katalogi', icon: Building2 },
-          { to: '/call-center/crm', label: 'CRM Boshqaruvi', icon: Kanban },
+          { to: '/call-center/crm', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
           { to: '/admin/tariffs', label: 'Tariflar Boshqaruvi', icon: Award },
           { to: '/admin/activity', label: 'Tizim Loglari', icon: Activity },
           { to: '/admin/settings', label: 'Baza & Dynamic Ustunlar', icon: Settings },
