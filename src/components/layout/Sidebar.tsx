@@ -103,7 +103,7 @@ export const Sidebar: React.FC = () => {
     <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 z-40 border-r border-slate-800 bg-dongeun-navy text-slate-100 shadow-xl">
       {/* Sidebar Branding & PNG Emblem */}
       <div className="flex flex-col items-center justify-center p-5 border-b border-slate-800 bg-slate-900/50">
-        <div className="h-16 w-16 rounded-full shadow-lg border-2 border-sky-400/40 bg-slate-950 p-1 mb-2 flex items-center justify-center overflow-hidden">
+        <div className="h-16 w-16 rounded-full shadow-lg border-2 border-sky-400/60 bg-slate-950 p-1 mb-2 flex items-center justify-center overflow-hidden animate-emblem-float cursor-pointer">
           <img
             src="/dong_eun_logo_transparent.png"
             alt="DONG-EUN CONSULTING Emblem"
