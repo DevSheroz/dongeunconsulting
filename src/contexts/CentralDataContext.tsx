@@ -2282,16 +2282,28 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const getStudentRoadmap = (studentId: string): RoadmapStage[] => {
-    if (roadmaps[studentId] && Array.isArray(roadmaps[studentId]) && roadmaps[studentId].length > 0) {
-      return roadmaps[studentId];
-    }
-
     const safeSts = Array.isArray(students) && students.length > 0 ? students : SEED_STUDENTS;
     const targetStudent = safeSts.find((s) => s.id === studentId);
     const isCompletedStudent = targetStudent?.contract_status === 'Completed' || targetStudent?.notes?.includes('Koreyaga ketgan');
 
-    let targetStageNumber = isCompletedStudent ? 16 : 1;
-    if (targetStudent && targetStudent.notes && !isCompletedStudent) {
+    if (isCompletedStudent) {
+      return OFFICIAL_ROADMAP_STAGES.map((stageName, index) => ({
+        id: `rm_${studentId}_${index + 1}`,
+        student_id: studentId,
+        stage_number: index + 1,
+        stage_name: stageName,
+        status: 'Tugallangan',
+        percentage: 100,
+        updated_at: new Date().toISOString(),
+      }));
+    }
+
+    if (roadmaps[studentId] && Array.isArray(roadmaps[studentId]) && roadmaps[studentId].length > 0) {
+      return roadmaps[studentId];
+    }
+
+    let targetStageNumber = 1;
+    if (targetStudent && targetStudent.notes) {
       const match = targetStudent.notes.match(/(\d+)-bosqich/);
       if (match) {
         targetStageNumber = parseInt(match[1], 10);
@@ -2303,7 +2315,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       let status: StageStatus = 'Boshlanmagan';
       let pct = 0;
 
-      if (isCompletedStudent || stageNum < targetStageNumber) {
+      if (stageNum < targetStageNumber) {
         status = 'Tugallangan';
         pct = 100;
       } else if (stageNum === targetStageNumber) {
