@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/common/Button';
-import { Eye, EyeOff, Lock, User, ShieldCheck, ArrowRight, Headphones, LogOut, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Lock, User, ShieldCheck, ArrowRight, Headphones, Phone, LogOut, Sparkles, Send, Instagram } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -54,7 +54,7 @@ export const LoginPage: React.FC = () => {
 
       {/* 12-Column Responsive Container */}
       <div className="relative z-20 w-full max-w-7xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-center justify-center my-auto py-6">
-        {/* Left Column (7 Cols): Ultra-Large Branding Logo with Top-Down Neon Drop */}
+        {/* Left Column (7 Cols): Ultra-Large Branding Logo & Hotline Contacts */}
         <div className="md:col-span-7 lg:col-span-7 flex flex-col items-center md:items-start text-center md:text-left space-y-4 px-1 my-auto animate-drop-1">
           {!imgError ? (
             <img
@@ -71,6 +71,22 @@ export const LoginPage: React.FC = () => {
               </p>
             </div>
           )}
+
+          {/* Left Column Contact Quick Strip */}
+          <div className="hidden sm:flex flex-wrap items-center gap-3 bg-slate-900/80 p-3 rounded-2xl border border-slate-800 text-xs shadow-lg backdrop-blur-md">
+            <div className="flex items-center gap-1.5 text-amber-400 font-black uppercase text-[11px]">
+              <Headphones className="w-4 h-4 text-amber-400" />
+              <span>Murojaat uchun:</span>
+            </div>
+            <a href="tel:+998871851770" className="flex items-center gap-1.5 text-white font-mono font-extrabold hover:text-sky-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+              <Phone className="w-3.5 h-3.5 text-sky-400" />
+              <span>+998 87 185-17-70</span>
+            </a>
+            <a href="tel:+998953771770" className="flex items-center gap-1.5 text-white font-mono font-extrabold hover:text-sky-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+              <Phone className="w-3.5 h-3.5 text-sky-400" />
+              <span>+998 95 377-17-70</span>
+            </a>
+          </div>
         </div>
 
         {/* Right Column (5 Cols): Sleek Glassmorphic Login Card */}
@@ -97,8 +113,6 @@ export const LoginPage: React.FC = () => {
             </p>
           </div>
 
-
-
           {/* Error Alert Box */}
           {errorMsg && (
             <div className="rounded-lg border border-red-500/50 bg-red-950/60 p-2 text-center text-[11px] font-normal leading-relaxed text-red-200 animate-shake">
@@ -107,7 +121,7 @@ export const LoginPage: React.FC = () => {
           )}
 
           {/* Credentials Form with Direct Native HTML Inputs */}
-          <form onSubmit={handleFormSubmit} className="space-y-3.5 relative z-30 animate-drop-4">
+          <form onSubmit={handleFormSubmit} className="space-y-3.5 relative z-30">
             <div>
               <label className="block text-[11px] font-extrabold text-slate-300 uppercase tracking-wider mb-1">
                 Foydalanuvchi Nomi / Email:
@@ -170,8 +184,8 @@ export const LoginPage: React.FC = () => {
           </form>
 
           {/* Quick Demo Test Accounts Box */}
-          <div className="border-t border-slate-800/80 pt-3.5 animate-drop-4">
-            <div className="flex items-center justify-between text-[11px] text-slate-400 font-extrabold mb-2 uppercase tracking-wider">
+          <div className="border-t border-slate-800/80 pt-3">
+            <div className="flex items-center justify-between text-[11px] text-slate-400 font-extrabold mb-1.5 uppercase tracking-wider">
               <span className="flex items-center gap-1 text-sky-400">
                 <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
                 Tezkor Demo Hisoblar:
@@ -219,6 +233,41 @@ export const LoginPage: React.FC = () => {
               >
                 🛡️ Admin
               </button>
+            </div>
+          </div>
+
+          {/* Official Hotline Contact Numbers Block inside Login Card */}
+          <div className="bg-slate-950/90 p-3 rounded-xl border border-slate-800 space-y-2 mt-3">
+            <div className="flex items-center justify-between text-[11px] font-extrabold text-amber-400 uppercase tracking-wider">
+              <span className="flex items-center gap-1.5">
+                <Headphones className="w-3.5 h-3.5 text-amber-400" />
+                <span>Murojaat Uchun Telefonlar:</span>
+              </span>
+              <span className="text-[9px] text-emerald-400 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-700/50 font-mono">
+                ● 24/7 Aloqa
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <a
+                href="tel:+998871851770"
+                className="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 p-2 rounded-lg border border-slate-800 text-sky-300 font-extrabold font-mono transition-all text-center"
+              >
+                <Phone className="w-3.5 h-3.5 text-sky-400" />
+                <span>+998 87 185-17-70</span>
+              </a>
+              <a
+                href="tel:+998953771770"
+                className="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 p-2 rounded-lg border border-slate-800 text-sky-300 font-extrabold font-mono transition-all text-center"
+              >
+                <Phone className="w-3.5 h-3.5 text-sky-400" />
+                <span>+998 95 377-17-70</span>
+              </a>
+            </div>
+
+            <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-800/80">
+              <span className="truncate">✈️ @DongEunConsulting_Fergana</span>
+              <span className="truncate">📸 @dongeunconsulting</span>
             </div>
           </div>
         </div>
