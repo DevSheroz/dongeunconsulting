@@ -44,6 +44,17 @@ input::-webkit-calendar-picker-indicator {
   -webkit-appearance: none !important;
 }
 
+/* Prevent unwanted text caret cursor on branding headers and images */
+h1, h2, h3, h4, h5, h6, img, svg, .select-none-header {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input, textarea {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

@@ -77,23 +77,23 @@ export const LoginPage: React.FC = () => {
         {/* Right Column (5 Cols): Sleek Glassmorphic Login Card */}
         <div className="md:col-span-5 lg:col-span-5 relative z-30 w-full rounded-2xl border border-slate-700/60 bg-slate-900/95 p-5 sm:p-6 shadow-2xl backdrop-blur-xl animate-card-neon my-auto space-y-4">
           {/* Header with Icon Emblem Logo */}
-          <div className="flex flex-col items-center text-center">
-            <div className="relative mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-slate-950 p-1 border-2 border-sky-400/70 shadow-xl overflow-hidden animate-emblem-float cursor-pointer">
+          <div className="flex flex-col items-center text-center select-none cursor-default">
+            <div className="relative mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-slate-950 p-1 border-2 border-sky-400/70 shadow-xl overflow-hidden animate-emblem-float cursor-default">
               <img
                 src="/dong_eun_logo_transparent.png"
                 alt="DONG-EUN Emblem Logo"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = '/IMG_2109.PNG';
                 }}
-                className="h-full w-full object-contain hover:scale-110 transition-transform duration-200"
+                className="h-full w-full object-contain select-none cursor-default"
               />
             </div>
 
-            <h2 className="text-base sm:text-lg font-black tracking-wider text-white uppercase flex items-center gap-1.5 justify-center">
+            <h2 className="text-base sm:text-lg font-black tracking-wider text-white uppercase flex items-center gap-1.5 justify-center select-none cursor-default">
               <Sparkles className="w-4 h-4 text-sky-400 animate-pulse" />
               <span>TIZIMGA KIRISH</span>
             </h2>
-            <p className="text-[10px] font-bold text-sky-400 uppercase tracking-widest mt-0.5">
+            <p className="text-[10px] font-bold text-sky-400 uppercase tracking-widest mt-0.5 select-none cursor-default">
               "ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA"
             </p>
           </div>
