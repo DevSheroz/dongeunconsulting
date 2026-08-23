@@ -78,6 +78,15 @@ export const ConsultantDashboard: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsDetailModalOpen(true)}
+            icon={<UserIcon className="w-4 h-4 text-sky-400" />}
+            className="border-slate-700 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs"
+          >
+            Profilim
+          </Button>
+          <Button
             variant="success"
             size="md"
             onClick={() => setIsPaymentModalOpen(true)}
@@ -86,6 +95,41 @@ export const ConsultantDashboard: React.FC = () => {
           >
             + To‘lov Qabul Qilish (Kassa)
           </Button>
+        </div>
+      </div>
+
+      {/* 📊 Consultant Student Performance Analytics */}
+      <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 shadow-md">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+          <div className="flex items-center gap-2 text-xs font-black uppercase text-amber-400">
+            <Layers className="w-4 h-4 text-amber-400" />
+            <span>Talabalar Yo‘l Xaritasi va Viza Jarayoni Analitikasi</span>
+          </div>
+          <span className="text-[10px] text-slate-400 font-mono">Konsultatsiya ko‘rsatkichlari</span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+          <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+            <div className="text-[10px] font-bold text-slate-400 uppercase">Jami Talabalar</div>
+            <div className="text-base sm:text-lg font-black text-white mt-1">{safeStudents.length} ta</div>
+          </div>
+
+          <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+            <div className="text-[10px] font-bold text-slate-400 uppercase">Aktiv Jarayonda</div>
+            <div className="text-base sm:text-lg font-black text-amber-300 mt-1">{activeStudentsList.length} ta</div>
+          </div>
+
+          <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+            <div className="text-[10px] font-bold text-slate-400 uppercase">✈️ Koreyaga Ketgan</div>
+            <div className="text-base sm:text-lg font-black text-emerald-400 mt-1">{koreaStudentsList.length} ta</div>
+          </div>
+
+          <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+            <div className="text-[10px] font-bold text-slate-400 uppercase">Viza Natijasi (%)</div>
+            <div className="text-base sm:text-lg font-black text-sky-400 mt-1">
+              {safeStudents.length > 0 ? Math.round((koreaStudentsList.length / safeStudents.length) * 100) : 100}%
+            </div>
+          </div>
         </div>
       </div>
 

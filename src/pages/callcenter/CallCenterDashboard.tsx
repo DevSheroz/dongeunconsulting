@@ -96,6 +96,61 @@ export const CallCenterDashboard: React.FC = () => {
         </div>
       </div>
 
+      {/* 📞 Call Center Call Performance & Outcomes Analytics */}
+      <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 shadow-md">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+          <div className="flex items-center gap-2 text-xs font-black uppercase text-amber-400">
+            <PhoneCall className="w-4 h-4 text-amber-400" />
+            <span>Qo‘ng‘iroqlar va Operator Faoliyati Analitikasi</span>
+          </div>
+          <span className="text-[10px] text-slate-400 font-mono">Real-time stats</span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {(() => {
+            let answered = 0;
+            let noAnswer = 0;
+            let callbackReq = 0;
+
+            safeLeads.forEach((l) => {
+              const attempts = Array.isArray(l.call_attempts) ? l.call_attempts : [];
+              attempts.forEach((c) => {
+                if (c.call_status === 'Javob Berdi') answered++;
+                else if (c.call_status === 'Gushakni ko‘tarmadi') noAnswer++;
+                else if (c.call_status === 'Qayta bog‘lanishni so‘radi') callbackReq++;
+              });
+            });
+
+            const totalCalls = Math.max(answered + noAnswer + callbackReq, 1);
+            const answeredPct = Math.round((answered / totalCalls) * 100);
+            const noAnswerPct = Math.round((noAnswer / totalCalls) * 100);
+
+            return (
+              <>
+                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Javob Berdi (Gaplashildi)</div>
+                  <div className="text-base sm:text-lg font-black text-emerald-400 mt-1">{answered} ta ({answeredPct}%)</div>
+                </div>
+                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Gushakni Ko‘tarmadi / Band</div>
+                  <div className="text-base sm:text-lg font-black text-red-400 mt-1">{noAnswer} ta ({noAnswerPct}%)</div>
+                </div>
+                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Qayta Bog‘lanish So‘radi</div>
+                  <div className="text-base sm:text-lg font-black text-sky-400 mt-1">{callbackReq} ta</div>
+                </div>
+                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Shartnomaga O‘tish (Conv)</div>
+                  <div className="text-base sm:text-lg font-black text-amber-300 mt-1">
+                    {Math.round((convertedCount / Math.max(safeLeads.length, 1)) * 100)}%
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+        </div>
+      </div>
+
       {/* 10-Column Uzbek CRM Kanban Board */}
       <KanbanBoard
         leads={safeLeads}

@@ -213,8 +213,49 @@ export const DirectorDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* KDB Disclaimer */}
-      <KdbAndVisaDisclaimer />
+      {/* Marketing Lead Source Analytics for Director */}
+      <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2">
+            <PieChart className="w-5 h-5 text-amber-400" />
+            <h3 className="text-sm font-black uppercase text-amber-400 tracking-wider">
+              Keltirilgan Manbalar va Reklama Effektivligi (Marketing Analitika)
+            </h3>
+          </div>
+          <span className="text-xs text-slate-400 font-mono font-bold">
+            Jami Murojaatlar: {leads.length} ta Lid
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
+          {[
+            { name: '📸 Instagram Business', count: leads.filter((l) => l?.lead_source === 'Instagram').length, barColor: 'bg-rose-500' },
+            { name: '✈️ Telegram Bot / Kanal', count: leads.filter((l) => l?.lead_source === 'Telegram').length, barColor: 'bg-sky-500' },
+            { name: '🌐 Rasmiy Vebsayt', count: leads.filter((l) => l?.lead_source === 'Website').length, barColor: 'bg-blue-600' },
+            { name: '📞 Call Center Qo‘ng‘iroq', count: leads.filter((l) => l?.lead_source === 'Call Center').length, barColor: 'bg-amber-500' },
+            { name: '🤝 Do‘st / Referral Tavsiya', count: leads.filter((l) => l?.lead_source === 'Referral').length, barColor: 'bg-emerald-500' },
+            { name: '🪧 Banner / Reklama', count: leads.filter((l) => l?.lead_source === 'Banner').length, barColor: 'bg-purple-500' },
+          ].map((item) => {
+            const total = Math.max(leads.length, 1);
+            const pct = Math.round((item.count / total) * 100);
+            return (
+              <div key={item.name} className="bg-slate-950/90 p-4 rounded-xl border border-slate-800 space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-200">
+                  <span>{item.name}</span>
+                  <span className="font-extrabold text-amber-300">{pct}%</span>
+                </div>
+                <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div className={`h-full ${item.barColor} transition-all duration-500`} style={{ width: `${Math.max(pct, 5)}%` }} />
+                </div>
+                <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                  <span>Kelib tushgan lidlar:</span>
+                  <span className="font-extrabold text-white">{item.count} ta</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 };
