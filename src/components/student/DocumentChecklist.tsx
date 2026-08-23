@@ -4,8 +4,6 @@ import { getDocStatusColor, formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../ut
 import { ShieldCheck, FileCheck, Upload, FileText } from 'lucide-react';
 import { Button } from '../common/Button';
 
-// Official 14 Uzbek Documents Checklist - Vercel Build Trigger v2
-
 interface DocumentChecklistProps {
   documents?: DocumentItem[];
   onUpdateStatus?: (docType: string, newStatus: DocumentStatus, notes?: string, fileName?: string) => void;
@@ -42,7 +40,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
           </h4>
           <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
             Talaba hujjatlari o‘ta maxfiy hisoblanadi. Fayllar umumiy public URL orqali ko‘rinmaydi va faqat
-            vakolatli foydalanuvchilar (Talaba, Konsultant, Rahbar) uchun ochoqdir.
+            vakolatli foydalanuvchilar (Talaba, Konsultant, Rahbar) uchun ochiqdir.
           </p>
         </div>
       </div>
@@ -90,60 +88,63 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                   <tr key={officialDocName} className="hover:bg-slate-50/80 transition-colors">
                     <td className="p-3 font-mono font-bold text-slate-400">{idx + 1}</td>
                     <td className="p-3 font-semibold text-slate-900">{officialDocName}</td>
-                  <td className="p-3">
-                    {doc.file_name ? (
-                      <span className="font-mono text-[11px] text-dongeun-royal font-bold flex items-center gap-1">
-                        <FileText className="w-3 h-3 text-dongeun-royal" />
-                        {doc.file_name}
-                      </span>
-                    ) : (
-                      <span className="text-[11px] text-slate-400 italic">Fayl biriktirilmagan</span>
-                    )}
-                  </td>
-                  <td className="p-3">
-                    <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${getDocStatusColor(
-                        doc.status
-                      )}`}
-                    >
-                      {doc.status}
-                    </span>
-                  </td>
-                  <td className="p-3 text-slate-500 text-[11px]">{formatDate(doc.updated_at)}</td>
-                  <td className="p-3 text-right">
-                    {canEdit && onUpdateStatus ? (
-                      <select
-                        value={doc.status}
-                        onChange={(e) => onUpdateStatus(doc.doc_type, e.target.value as DocumentStatus)}
-                        className="text-[11px] bg-slate-50 border border-slate-300 rounded px-2 py-1 font-semibold text-slate-800 focus:outline-none"
+                    <td className="p-3">
+                      {doc.file_name ? (
+                        <span className="font-mono text-[11px] text-dongeun-royal font-bold flex items-center gap-1">
+                          <FileText className="w-3 h-3 text-dongeun-royal" />
+                          {doc.file_name}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-slate-400 italic">Fayl biriktirilmagan</span>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      <span
+                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${getDocStatusColor(
+                          doc.status
+                        )}`}
                       >
-                        <option value="Required">Required</option>
-                        <option value="Uploaded">Uploaded</option>
-                        <option value="Verified">Verified (Tasdiqlash)</option>
-                        <option value="Rejected">Rejected (Rad etish)</option>
-                        <option value="Re-upload required">Re-upload required</option>
-                      </select>
-                    ) : (
-                      <div>
-                        {/* Hidden File Input */}
-                        <input
-                          type="file"
-                          ref={(el) => { fileInputRefs.current[doc.doc_type] = el; }}
-                          onChange={(e) => handleFileUpload(doc.doc_type, e)}
-                          className="hidden"
-                          accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                        />
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          onClick={() => fileInputRefs.current[doc.doc_type]?.click()}
-                          icon={<Upload className="w-3 h-3" />}
-                          className="bg-dongeun-royal hover:bg-blue-700 text-xs font-bold"
+                        {doc.status}
+                      </span>
+                    </td>
+                    <td className="p-3 text-slate-500 text-[11px]">{formatDate(doc.updated_at)}</td>
+                    <td className="p-3 text-right">
+                      {canEdit && onUpdateStatus ? (
+                        <select
+                          value={doc.status}
+                          onChange={(e) => onUpdateStatus(doc.doc_type, e.target.value as DocumentStatus)}
+                          className="text-[11px] bg-slate-50 border border-slate-300 rounded px-2 py-1 font-semibold text-slate-800 focus:outline-none"
                         >
-                          {doc.status === 'Uploaded' || doc.status === 'Verified' ? 'Qayta Yuklash' : '📁 Fayl Yuklash'}
-                        </Button>
-                      </div>
-                    )}
+                          <option value="Required">Required</option>
+                          <option value="Uploaded">Uploaded</option>
+                          <option value="Verified">Verified (Tasdiqlash)</option>
+                          <option value="Rejected">Rejected (Rad etish)</option>
+                          <option value="Re-upload required">Re-upload required</option>
+                        </select>
+                      ) : (
+                        <div>
+                          {/* Hidden File Input */}
+                          <input
+                            type="file"
+                            ref={(el) => {
+                              fileInputRefs.current[doc.doc_type] = el;
+                            }}
+                            onChange={(e) => handleFileUpload(doc.doc_type, e)}
+                            className="hidden"
+                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                          />
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => fileInputRefs.current[doc.doc_type]?.click()}
+                            icon={<Upload className="w-3 h-3" />}
+                            className="bg-dongeun-royal hover:bg-blue-700 text-xs font-bold"
+                          >
+                            {doc.status === 'Uploaded' || doc.status === 'Verified' ? 'Qayta Yuklash' : '📁 Fayl Yuklash'}
+                          </Button>
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
