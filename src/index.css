@@ -95,27 +95,44 @@ input, textarea {
   animation-play-state: paused;
 }
 
-/* Royal Emblem Floating & Glowing Pulse Animation */
-@keyframes emblemRoyalFloat {
-  0%, 100% {
-    transform: translateY(0px) scale(1);
-    box-shadow: 0 0 15px rgba(56, 189, 248, 0.35), 0 0 30px rgba(37, 99, 235, 0.25);
+/* Full -180deg to +180deg Oscillating & Color Shift Emblem Animation */
+@keyframes emblemFull180Rotate {
+  0% {
+    transform: rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.8));
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+  }
+  25% {
+    transform: rotate(-180deg) scale(1.1);
+    filter: drop-shadow(0 0 35px rgba(239, 68, 68, 0.95)) hue-rotate(-140deg);
+    box-shadow: 0 0 45px rgba(239, 68, 68, 0.85);
   }
   50% {
-    transform: translateY(-5px) scale(1.04);
-    box-shadow: 0 0 25px rgba(56, 189, 248, 0.7), 0 0 50px rgba(37, 99, 235, 0.5);
+    transform: rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.8));
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+  }
+  75% {
+    transform: rotate(180deg) scale(1.1);
+    filter: drop-shadow(0 0 35px rgba(56, 189, 248, 0.95));
+    box-shadow: 0 0 45px rgba(37, 99, 235, 0.85);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.8));
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
   }
 }
 
 .animate-emblem-float {
-  animation: emblemRoyalFloat 3.8s ease-in-out infinite;
+  animation: emblemFull180Rotate 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   transition: all 0.3s ease;
 }
 
 .animate-emblem-float:hover {
   animation-play-state: paused;
-  transform: scale(1.1) rotate(3deg);
-  box-shadow: 0 0 35px rgba(56, 189, 248, 0.9), 0 0 65px rgba(37, 99, 235, 0.75);
+  transform: scale(1.15) rotate(0deg);
+  box-shadow: 0 0 40px rgba(56, 189, 248, 0.95), 0 0 70px rgba(37, 99, 235, 0.8);
 }
 
 /* Pure Sky Blue & Royal Blue Neon Pulsing Glow Filter for Full Logo Image */
