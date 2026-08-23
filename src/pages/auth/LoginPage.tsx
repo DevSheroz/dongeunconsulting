@@ -97,22 +97,7 @@ export const LoginPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Active Logged-In User Badge */}
-          {user && (
-            <div className="bg-sky-950/80 border border-sky-500/40 p-2.5 rounded-xl text-sky-200 text-xs flex items-center justify-between animate-drop-4">
-              <div>
-                <span className="font-extrabold text-white">🎓 {user.full_name}</span> ({user.role})
-              </div>
-              <button
-                type="button"
-                onClick={logout}
-                className="text-red-400 hover:text-red-300 font-bold text-[11px] underline flex items-center gap-1 cursor-pointer"
-              >
-                <LogOut className="w-3 h-3" />
-                <span>Chiqish</span>
-              </button>
-            </div>
-          )}
+
 
           {/* Error Alert Box */}
           {errorMsg && (
