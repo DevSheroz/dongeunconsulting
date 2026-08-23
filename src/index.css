@@ -101,3 +101,57 @@
   box-shadow: 0 0 35px rgba(251, 191, 36, 0.8), 0 0 60px rgba(37, 99, 235, 0.6);
 }
 
+/* Cascading Top-Down Drop Animation with Neon Glow for Login Page */
+@keyframes dropFromTopNeon {
+  0% {
+    opacity: 0;
+    transform: translateY(-60px) scale(0.9);
+    filter: drop-shadow(0 0 0px rgba(56, 189, 248, 0));
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(8px) scale(1.02);
+    filter: drop-shadow(0 0 30px rgba(56, 189, 248, 0.9));
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.4));
+  }
+}
+
+.animate-drop-1 {
+  animation: dropFromTopNeon 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-drop-2 {
+  animation: dropFromTopNeon 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+  opacity: 0;
+}
+
+.animate-drop-3 {
+  animation: dropFromTopNeon 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
+  opacity: 0;
+}
+
+.animate-drop-4 {
+  animation: dropFromTopNeon 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
+  opacity: 0;
+}
+
+/* Neon Pulse Glow Border Card Effect */
+@keyframes cardNeonPulse {
+  0%, 100% {
+    border-color: rgba(56, 189, 248, 0.4);
+    box-shadow: 0 0 25px rgba(56, 189, 248, 0.25), inset 0 0 15px rgba(37, 99, 235, 0.15);
+  }
+  50% {
+    border-color: rgba(251, 191, 36, 0.7);
+    box-shadow: 0 0 40px rgba(56, 189, 248, 0.5), 0 0 70px rgba(251, 191, 36, 0.3), inset 0 0 25px rgba(56, 189, 248, 0.25);
+  }
+}
+
+.animate-card-neon {
+  animation: cardNeonPulse 4s ease-in-out infinite;
+}
+

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/common/Button';
-import { Eye, EyeOff, Lock, User, ShieldCheck, ArrowRight, Headphones, LogOut } from 'lucide-react';
+import { Eye, EyeOff, Lock, User, ShieldCheck, ArrowRight, Headphones, LogOut, Sparkles } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -54,8 +54,8 @@ export const LoginPage: React.FC = () => {
 
       {/* 12-Column Responsive Container */}
       <div className="relative z-20 w-full max-w-7xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-center justify-center my-auto py-6">
-        {/* Left Column (7 Cols): Ultra-Large Clean Branding Logo ONLY */}
-        <div className="md:col-span-7 lg:col-span-7 flex flex-col items-center md:items-start text-center md:text-left space-y-4 px-1 my-auto">
+        {/* Left Column (7 Cols): Ultra-Large Branding Logo with Top-Down Neon Drop */}
+        <div className="md:col-span-7 lg:col-span-7 flex flex-col items-center md:items-start text-center md:text-left space-y-4 px-1 my-auto animate-drop-1">
           {!imgError ? (
             <img
               src="/dong_eun_consulting_transparent.png"
@@ -73,11 +73,11 @@ export const LoginPage: React.FC = () => {
           )}
         </div>
 
-        {/* Right Column (5 Cols): Sleek Glassmorphic Login Card */}
-        <div className="md:col-span-5 lg:col-span-5 relative z-30 w-full overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900/95 p-5 sm:p-6 shadow-2xl backdrop-blur-xl animate-scale-up my-auto">
-          {/* Header with Icon Emblem Logo */}
-          <div className="flex flex-col items-center text-center">
-            <div className="relative mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-slate-950 p-1 border-2 border-sky-400/50 shadow-lg overflow-hidden">
+        {/* Right Column (5 Cols): Sleek Glassmorphic Login Card with Top-Down Neon Drop & Pulse Glow */}
+        <div className="md:col-span-5 lg:col-span-5 relative z-30 w-full overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900/95 p-5 sm:p-6 shadow-2xl backdrop-blur-xl animate-drop-2 animate-card-neon my-auto space-y-4">
+          {/* Header with Icon Emblem Logo (Floating & Neon Pulse Glow) */}
+          <div className="flex flex-col items-center text-center animate-drop-3">
+            <div className="relative mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-slate-950 p-1 border-2 border-sky-400/70 shadow-xl overflow-hidden animate-emblem-float cursor-pointer">
               <img
                 src="/dong_eun_logo_transparent.png"
                 alt="DONG-EUN Emblem Logo"
@@ -88,8 +88,9 @@ export const LoginPage: React.FC = () => {
               />
             </div>
 
-            <h2 className="text-base font-black tracking-wider text-white uppercase">
-              TIZIMGA KIRISH
+            <h2 className="text-base sm:text-lg font-black tracking-wider text-white uppercase flex items-center gap-1.5 justify-center">
+              <Sparkles className="w-4 h-4 text-sky-400 animate-pulse" />
+              <span>TIZIMGA KIRISH</span>
             </h2>
             <p className="text-[10px] font-bold text-sky-400 uppercase tracking-widest mt-0.5">
               "ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA"
@@ -98,14 +99,14 @@ export const LoginPage: React.FC = () => {
 
           {/* Active Logged-In User Badge */}
           {user && (
-            <div className="mt-3 bg-sky-950/80 border border-sky-500/40 p-2.5 rounded-xl text-sky-200 text-xs flex items-center justify-between">
+            <div className="bg-sky-950/80 border border-sky-500/40 p-2.5 rounded-xl text-sky-200 text-xs flex items-center justify-between animate-drop-4">
               <div>
                 <span className="font-extrabold text-white">🎓 {user.full_name}</span> ({user.role})
               </div>
               <button
                 type="button"
                 onClick={logout}
-                className="text-red-400 hover:text-red-300 font-bold text-[11px] underline flex items-center gap-1"
+                className="text-red-400 hover:text-red-300 font-bold text-[11px] underline flex items-center gap-1 cursor-pointer"
               >
                 <LogOut className="w-3 h-3" />
                 <span>Chiqish</span>
@@ -115,13 +116,13 @@ export const LoginPage: React.FC = () => {
 
           {/* Error Alert Box */}
           {errorMsg && (
-            <div className="mt-2.5 rounded-lg border border-red-500/50 bg-red-950/60 p-2 text-center text-[11px] font-normal leading-relaxed text-red-200 animate-shake">
+            <div className="rounded-lg border border-red-500/50 bg-red-950/60 p-2 text-center text-[11px] font-normal leading-relaxed text-red-200 animate-shake">
               {errorMsg}
             </div>
           )}
 
           {/* Credentials Form with Direct Native HTML Inputs */}
-          <form onSubmit={handleFormSubmit} className="mt-4 space-y-3.5 relative z-30">
+          <form onSubmit={handleFormSubmit} className="space-y-3.5 relative z-30 animate-drop-4">
             <div>
               <label className="block text-[11px] font-extrabold text-slate-300 uppercase tracking-wider mb-1">
                 Foydalanuvchi Nomi / Email:
@@ -164,7 +165,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-white p-1"
+                  className="absolute right-3 top-2.5 text-slate-400 hover:text-white p-1 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -177,71 +178,62 @@ export const LoginPage: React.FC = () => {
               size="md"
               isLoading={loading}
               icon={<ArrowRight className="w-4 h-4" />}
-              className="w-full bg-gradient-to-r from-dongeun-royal to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white font-bold py-3 shadow-lg shadow-blue-900/40 mt-1 text-xs uppercase tracking-wider"
+              className="w-full bg-gradient-to-r from-dongeun-royal to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white font-bold py-3 shadow-lg shadow-blue-900/40 mt-1 text-xs uppercase tracking-wider cursor-pointer"
             >
-              Tizimga Kirish
+              TIZIMGA KIRISH
             </Button>
           </form>
 
-          {/* Development Demo Logins */}
-          <div className="mt-4 border-t border-slate-800/80 pt-3 relative z-30">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center mb-2">
-              Yoki Test Rollari Bo‘yicha Tezkor 1-Click Kirish:
-            </p>
-            <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+          {/* Quick Demo Test Accounts Box */}
+          <div className="border-t border-slate-800/80 pt-3.5 animate-drop-4">
+            <div className="flex items-center justify-between text-[11px] text-slate-400 font-extrabold mb-2 uppercase tracking-wider">
+              <span className="flex items-center gap-1 text-sky-400">
+                <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
+                Tezkor Demo Hisoblar:
+              </span>
+              <span className="text-[10px] text-slate-500 font-normal">Tekshirish uchun tanlang</span>
+            </div>
+            <div className="grid grid-cols-5 gap-1 text-[10px]">
               <button
                 type="button"
-                onClick={() => handleQuickDemoLogin('talaba', 'talaba123')}
-                className="px-2.5 py-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-emerald-400 border border-slate-700/80 font-semibold text-left truncate flex items-center justify-between cursor-pointer"
+                onClick={() => handleQuickDemoLogin('talaba', 'student123')}
+                className="bg-slate-950/80 hover:bg-dongeun-royal text-slate-300 hover:text-white p-1.5 rounded-lg border border-slate-800 transition-all font-bold text-center truncate cursor-pointer"
+                title="Talaba sifatida kirish"
               >
-                <span className="font-bold">🎓 TALABA</span>
-                <span className="text-[9px] text-slate-400 font-normal">talaba</span>
+                🎓 Talaba
               </button>
               <button
                 type="button"
-                onClick={() => handleQuickDemoLogin('konsultant', 'konsultant123')}
-                className="px-2.5 py-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-blue-400 border border-slate-700/80 font-semibold text-left truncate flex items-center justify-between cursor-pointer"
+                onClick={() => handleQuickDemoLogin('konsultant', 'consultant123')}
+                className="bg-slate-950/80 hover:bg-dongeun-royal text-slate-300 hover:text-white p-1.5 rounded-lg border border-slate-800 transition-all font-bold text-center truncate cursor-pointer"
+                title="Konsultant sifatida kirish"
               >
-                <span className="font-bold">👨‍💼 KONSULTANT</span>
-                <span className="text-[9px] text-slate-400 font-normal">konsultant</span>
+                📋 Konsultant
               </button>
               <button
                 type="button"
-                onClick={() => handleQuickDemoLogin('callcenter', 'callcenter123')}
-                className="px-2.5 py-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-sky-400 border border-slate-700/80 font-semibold text-left truncate flex items-center justify-between cursor-pointer"
+                onClick={() => handleQuickDemoLogin('callcenter', 'call123')}
+                className="bg-slate-950/80 hover:bg-dongeun-royal text-slate-300 hover:text-white p-1.5 rounded-lg border border-slate-800 transition-all font-bold text-center truncate cursor-pointer"
+                title="Call Center sifatida kirish"
               >
-                <span className="font-bold">📞 CALL CENTER</span>
-                <span className="text-[9px] text-slate-400 font-normal">callcenter</span>
+                📞 CallCenter
               </button>
               <button
                 type="button"
-                onClick={() => handleQuickDemoLogin('rahbar', 'rahbar123')}
-                className="px-2.5 py-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-purple-400 border border-slate-700/80 font-semibold text-left truncate flex items-center justify-between cursor-pointer"
+                onClick={() => handleQuickDemoLogin('rahbar', 'director123')}
+                className="bg-slate-950/80 hover:bg-dongeun-royal text-slate-300 hover:text-white p-1.5 rounded-lg border border-slate-800 transition-all font-bold text-center truncate cursor-pointer"
+                title="Rahbar sifatida kirish"
               >
-                <span className="font-bold">👔 RAHBAR</span>
-                <span className="text-[9px] text-slate-400 font-normal">rahbar</span>
+                💼 Rahbar
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickDemoLogin('admin', 'admin123')}
-                className="col-span-2 px-2.5 py-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-rose-400 border border-slate-700/80 font-bold text-center flex items-center justify-center gap-1.5 cursor-pointer text-xs"
+                className="bg-slate-950/80 hover:bg-dongeun-royal text-slate-300 hover:text-white p-1.5 rounded-lg border border-slate-800 transition-all font-bold text-center truncate cursor-pointer"
+                title="Admin sifatida kirish"
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>⚡ ADMIN (admin / admin123)</span>
+                🛡️ Admin
               </button>
-            </div>
-          </div>
-
-          {/* Integrated Compact Contact Phone Line INSIDE Login Panel */}
-          <div className="mt-3.5 pt-2.5 border-t border-slate-800/90 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800">
-            <div className="flex items-center gap-1.5 text-slate-300">
-              <Headphones className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />
-              <span className="font-extrabold text-white text-[10px] uppercase tracking-wider">Murojaat uchun:</span>
-            </div>
-            <div className="flex items-center gap-2 font-mono font-bold text-sky-300 text-[11px]">
-              <a href="tel:+998871051770" className="hover:underline hover:text-sky-200 transition-colors">+998 87 105-17-70</a>
-              <span className="text-slate-600 font-normal">|</span>
-              <a href="tel:+998953771770" className="hover:underline hover:text-sky-200 transition-colors">+998 95 377-17-70</a>
             </div>
           </div>
         </div>

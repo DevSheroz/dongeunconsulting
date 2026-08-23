@@ -374,33 +374,36 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         )}
 
                         {/* Quick Status Shift Controls */}
-                        <div className="mt-3 flex items-center justify-between text-[10px] border-t border-slate-100 pt-2">
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => onOpenLeadModal(lead)}
-                              className="text-slate-500 hover:text-dongeun-royal font-semibold"
-                            >
-                              Tahrirlash
-                            </button>
-                            {onDeleteLead && (
+                        <div className="mt-3 pt-2 border-t border-slate-100 space-y-2">
+                          <div className="flex items-center justify-between text-[10px]">
+                            <div className="flex items-center gap-2 font-bold">
                               <button
-                                onClick={() => {
-                                  if (confirm(`"${lead.first_name} ${lead.last_name}" lidini o‘chirishni tasdiqlaysizmi?`)) {
-                                    onDeleteLead(lead);
-                                  }
-                                }}
-                                className="text-red-400 hover:text-red-600 font-semibold"
-                                title="Lidni O‘chirish"
+                                onClick={() => onOpenLeadModal(lead)}
+                                className="text-slate-500 hover:text-dongeun-royal"
                               >
-                                O‘chirish
+                                Tahrirlash
                               </button>
-                            )}
+                              {onDeleteLead && (
+                                <button
+                                  onClick={() => {
+                                    if (confirm(`"${lead.first_name} ${lead.last_name}" lidini o‘chirishni tasdiqlaysizmi?`)) {
+                                      onDeleteLead(lead);
+                                    }
+                                  }}
+                                  className="text-red-400 hover:text-red-600"
+                                  title="Lidni O‘chirish"
+                                >
+                                  O‘chirish
+                                </button>
+                              )}
+                            </div>
+                            <span className="text-[9px] font-mono text-slate-400">Ustunga o‘tkazish:</span>
                           </div>
 
                           <select
                             value={lead.status}
                             onChange={(e) => onUpdateStatus(lead.id, e.target.value as LeadStatus)}
-                            className="text-[10px] bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 font-semibold text-slate-700 focus:outline-none cursor-pointer"
+                            className="w-full text-[10px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-700 focus:outline-none focus:border-dongeun-royal cursor-pointer truncate shadow-xs"
                           >
                             {columns.map((st) => (
                               <option key={st} value={st}>
