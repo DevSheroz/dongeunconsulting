@@ -331,7 +331,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
         <UniversitySelect
           value={desiredUniversity}
           onChange={(uniName) => setDesiredUniversity(uniName)}
-          label="Tavsiya Etilgan Koreya Universitetini Tanlang (PDF Baza)"
+          label="Tavsiya Etilgan Koreya Universitetini Tanlang"
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -380,7 +380,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             Bekor qilish
           </Button>
           <Button variant="primary" type="submit">
-            Saqlash (Supabase Dynamic Sync)
+            Saqlash
           </Button>
         </div>
       </form>

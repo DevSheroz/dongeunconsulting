@@ -1,8 +1,7 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { DocumentItem, DocumentStatus } from '../../types';
 import { formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
-import { ShieldCheck, FileCheck, Upload } from 'lucide-react';
-import { Button } from '../common/Button';
+import { ShieldCheck, FileCheck } from 'lucide-react';
 
 interface DocumentChecklistProps {
   documents?: DocumentItem[];
@@ -21,16 +20,6 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
   const submittedCount = safeDocs.filter((d) => d && (d.status === 'Verified' || d.status === 'Uploaded')).length;
   const pendingCount = OFFICIAL_DOCUMENT_TYPES.length - submittedCount;
 
-  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
-
-  const handleFileUpload = (docType: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && onUpdateStatus) {
-      onUpdateStatus(docType, 'Verified', 'Talaba tarafidan topshirildi', file.name);
-      alert(`"${docType}" uchun "${file.name}" topshirildi! Status: Topshirildi`);
-    }
-  };
-
   return (
     <div className="space-y-4">
       {/* Security Notice */}
@@ -38,7 +27,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
         <ShieldCheck className="w-5 h-5 text-dongeun-gold flex-shrink-0 mt-0.5" />
         <div>
           <h4 className="text-xs font-bold text-dongeun-gold uppercase tracking-wider">
-            Xafvsiz Xususiy Hujjatlar Ombori (Supabase Private Storage)
+            Maxfiy va Xavfsiz Hujjatlar Ombori
           </h4>
           <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
             Talaba hujjatlari o‘ta maxfiy hisoblanadi va faqat vakolatli xodimlar uchun ochiqdir.
@@ -46,7 +35,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
         </div>
       </div>
 
-      {/* Summary Stat Bar: Topshirildi / Hali topshirmadi */}
+      {/* Summary Stat Bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
           <FileCheck className="w-4 h-4 text-dongeun-royal" />
@@ -62,7 +51,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
         </div>
       </div>
 
-      {/* Clean 4-Column Documents Table */}
+      {/* Clean Documents Table */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
@@ -71,7 +60,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                 <th className="p-3 w-12">#</th>
                 <th className="p-3">Hujjat Nomi</th>
                 <th className="p-3 w-40">Yangilangan Vaqt</th>
-                <th className="p-3 text-right w-64">Amallar & Fayl Yuklash</th>
+                <th className="p-3 text-right w-48">Hujjat Holati</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -112,35 +101,15 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                           <option value="Required">⏳ Hali topshirmadi</option>
                         </select>
                       ) : (
-                        <div className="flex items-center justify-end gap-2">
-                          <span
-                            className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full border ${
-                              isSubmitted
-                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                : 'bg-amber-100 text-amber-800 border-amber-300'
-                            }`}
-                          >
-                            {isSubmitted ? 'Topshirildi' : 'Hali topshirmadi'}
-                          </span>
-                          <input
-                            type="file"
-                            ref={(el) => {
-                              fileInputRefs.current[doc.doc_type] = el;
-                            }}
-                            onChange={(e) => handleFileUpload(doc.doc_type, e)}
-                            className="hidden"
-                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                          />
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={() => fileInputRefs.current[doc.doc_type]?.click()}
-                            icon={<Upload className="w-3 h-3" />}
-                            className="bg-dongeun-royal hover:bg-blue-700 text-xs font-bold"
-                          >
-                            {isSubmitted ? 'Qayta Yuklash' : '📁 Yuklash'}
-                          </Button>
-                        </div>
+                        <span
+                          className={`text-xs font-extrabold px-3 py-1 rounded-full border inline-block ${
+                            isSubmitted
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              : 'bg-amber-100 text-amber-800 border-amber-300'
+                          }`}
+                        >
+                          {isSubmitted ? '✅ Topshirildi' : '⏳ Hali topshirmadi'}
+                        </span>
                       )}
                     </td>
                   </tr>

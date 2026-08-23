@@ -30,6 +30,7 @@ interface KanbanBoardProps {
     customContractAmount?: number
   ) => void;
   onOpenLeadModal: (lead?: Lead) => void;
+  onDeleteLead?: (lead: Lead) => void;
 }
 
 const DEFAULT_COLUMNS: string[] = [
@@ -50,6 +51,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   onUpdateStatus,
   onConvertToStudent,
   onOpenLeadModal,
+  onDeleteLead,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('ALL');
@@ -373,12 +375,27 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
                         {/* Quick Status Shift Controls */}
                         <div className="mt-3 flex items-center justify-between text-[10px] border-t border-slate-100 pt-2">
-                          <button
-                            onClick={() => onOpenLeadModal(lead)}
-                            className="text-slate-500 hover:text-dongeun-royal font-semibold"
-                          >
-                            Tahrirlash
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => onOpenLeadModal(lead)}
+                              className="text-slate-500 hover:text-dongeun-royal font-semibold"
+                            >
+                              Tahrirlash
+                            </button>
+                            {onDeleteLead && (
+                              <button
+                                onClick={() => {
+                                  if (confirm(`"${lead.first_name} ${lead.last_name}" lidini o‘chirishni tasdiqlaysizmi?`)) {
+                                    onDeleteLead(lead);
+                                  }
+                                }}
+                                className="text-red-400 hover:text-red-600 font-semibold"
+                                title="Lidni O‘chirish"
+                              >
+                                O‘chirish
+                              </button>
+                            )}
+                          </div>
 
                           <select
                             value={lead.status}

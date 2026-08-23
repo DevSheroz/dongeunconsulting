@@ -2034,6 +2034,24 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   };
 
+  const deleteLead = async (leadId: string, actorName: string = 'Xodim') => {
+    const safeLeads = Array.isArray(leads) ? leads : [];
+    const target = safeLeads.find((l) => l.id === leadId);
+    if (!target) return;
+
+    setLeads((prev) => (Array.isArray(prev) ? prev : []).filter((l) => l.id !== leadId));
+    logActivity(actorName, `Lid O‘chirildi: ${target.first_name} ${target.last_name}`, 'Leads', leadId, target, null);
+
+    if (isSupabaseConfigured() && supabase) {
+      try {
+        const { error } = await supabase.from('leads').delete().eq('id', leadId);
+        if (error) console.error('[Supabase Sync ERROR] Failed to delete lead:', error);
+      } catch (err) {
+        console.error('Lead delete exception:', err);
+      }
+    }
+  };
+
   const convertLeadToStudent = async (
     leadId: string,
     actorName: string = 'Call Center / Rahbar',
@@ -2693,6 +2711,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         addLead,
         updateLeadStatus,
         updateLead,
+        deleteLead,
         convertLeadToStudent,
         getStudentRoadmap,
         updateRoadmapStage,

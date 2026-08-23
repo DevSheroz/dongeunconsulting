@@ -43,6 +43,15 @@ export const CallCenterDashboard: React.FC = () => {
     }
   };
 
+  const handleDeleteLead = (lead: Lead) => {
+    if (confirm(`"${lead.first_name} ${lead.last_name}" lidini bazadan o‘chirishni tasdiqlaysizmi?`)) {
+      if (centralData?.deleteLead) {
+        centralData.deleteLead(lead.id, user?.full_name);
+        alert('Lid muvaffaqiyatli o‘chirildi!');
+      }
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Banner Stats */}
@@ -54,7 +63,7 @@ export const CallCenterDashboard: React.FC = () => {
           </div>
           <h2 className="text-xl font-black mt-1">Markazlashgan CRM Tizimi</h2>
           <p className="text-xs text-slate-300 mt-0.5">
-            Barcha murojaatlar markaziy Supabase PostgreSQL bazasida sinxronlashadi
+            Murojaatlar va lidlar bilan ishlash bo‘limi
           </p>
         </div>
 
@@ -95,6 +104,7 @@ export const CallCenterDashboard: React.FC = () => {
           convertLeadToStudent && convertLeadToStudent(id, user?.full_name, customUser, customPass, customAmount)
         }
         onOpenLeadModal={handleOpenLeadModal}
+        onDeleteLead={handleDeleteLead}
       />
 
       {/* Lead Create/Edit Modal */}
