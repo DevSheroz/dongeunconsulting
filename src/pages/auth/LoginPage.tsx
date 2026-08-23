@@ -73,10 +73,10 @@ export const LoginPage: React.FC = () => {
           )}
         </div>
 
-        {/* Right Column (5 Cols): Sleek Glassmorphic Login Card with Top-Down Neon Drop & Pulse Glow */}
-        <div className="md:col-span-5 lg:col-span-5 relative z-30 w-full overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900/95 p-5 sm:p-6 shadow-2xl backdrop-blur-xl animate-drop-2 animate-card-neon my-auto space-y-4">
-          {/* Header with Icon Emblem Logo (Floating & Neon Pulse Glow) */}
-          <div className="flex flex-col items-center text-center animate-drop-3">
+        {/* Right Column (5 Cols): Sleek Glassmorphic Login Card */}
+        <div className="md:col-span-5 lg:col-span-5 relative z-30 w-full rounded-2xl border border-slate-700/60 bg-slate-900/95 p-5 sm:p-6 shadow-2xl backdrop-blur-xl animate-card-neon my-auto space-y-4">
+          {/* Header with Icon Emblem Logo */}
+          <div className="flex flex-col items-center text-center">
             <div className="relative mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-slate-950 p-1 border-2 border-sky-400/70 shadow-xl overflow-hidden animate-emblem-float cursor-pointer">
               <img
                 src="/dong_eun_logo_transparent.png"

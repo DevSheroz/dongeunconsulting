@@ -121,22 +121,19 @@
 }
 
 .animate-drop-1 {
-  animation: dropFromTopNeon 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: dropFromTopNeon 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-drop-2 {
-  animation: dropFromTopNeon 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
-  opacity: 0;
+  animation: dropFromTopNeon 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-drop-3 {
-  animation: dropFromTopNeon 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
-  opacity: 0;
+  animation: dropFromTopNeon 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-drop-4 {
-  animation: dropFromTopNeon 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
-  opacity: 0;
+  animation: dropFromTopNeon 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Neon Pulse Glow Border Card Effect */
