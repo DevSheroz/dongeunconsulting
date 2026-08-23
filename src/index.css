@@ -130,14 +130,14 @@ input, textarea {
 }
 
 .animate-emblem-float {
-  animation: emblem360RotateY 4.2s linear infinite;
-  transition: all 0.3s ease;
+  transition: all 0.4s ease;
+  box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
 }
 
+/* Trigger 3D Y-Axis 360deg rotation ONLY on mouse hover */
 .animate-emblem-float:hover {
-  animation-play-state: paused;
-  transform: perspective(600px) scale(1.15) rotateY(0deg);
-  box-shadow: 0 0 40px rgba(56, 189, 248, 0.95), 0 0 70px rgba(37, 99, 235, 0.8);
+  animation: emblem360RotateY 2.8s linear infinite;
+  transform: perspective(600px) scale(1.1);
 }
 
 /* Pure Sky Blue & Royal Blue Neon Pulsing Glow Filter for Full Logo Image */
