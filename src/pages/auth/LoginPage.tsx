@@ -72,21 +72,6 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          {/* Left Column Contact Quick Strip */}
-          <div className="hidden sm:flex flex-wrap items-center gap-3 bg-slate-900/80 p-3 rounded-2xl border border-slate-800 text-xs shadow-lg backdrop-blur-md">
-            <div className="flex items-center gap-1.5 text-amber-400 font-black uppercase text-[11px]">
-              <Headphones className="w-4 h-4 text-amber-400" />
-              <span>Murojaat uchun:</span>
-            </div>
-            <a href="tel:+998871851770" className="flex items-center gap-1.5 text-white font-mono font-extrabold hover:text-sky-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
-              <Phone className="w-3.5 h-3.5 text-sky-400" />
-              <span>+998 87 185-17-70</span>
-            </a>
-            <a href="tel:+998953771770" className="flex items-center gap-1.5 text-white font-mono font-extrabold hover:text-sky-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
-              <Phone className="w-3.5 h-3.5 text-sky-400" />
-              <span>+998 95 377-17-70</span>
-            </a>
-          </div>
         </div>
 
         {/* Right Column (5 Cols): Sleek Glassmorphic Login Card */}

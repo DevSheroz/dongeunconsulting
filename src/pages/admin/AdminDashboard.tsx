@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCentralData } from '../../hooks/useCentralData';
 import { TariffMatrix } from '../../components/finance/TariffMatrix';
+import { EditEmployeeModal, EmployeeRecord } from '../../components/admin/EditEmployeeModal';
 import { ShieldCheck, Users, Activity, Settings, Database, Plus, Trash2, Award } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
@@ -9,18 +11,50 @@ import { formatDate } from '../../utils/formatters';
 
 export const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
+  const location = useLocation();
   const centralData = useCentralData();
 
   const logs = centralData?.logs || [];
   const employees = centralData?.employees || [];
-  const leads = centralData?.leads || [];
-  const students = centralData?.students || [];
-  const contracts = centralData?.contracts || [];
+  const saveEmployee = centralData?.saveEmployee;
+  const deleteEmployee = centralData?.deleteEmployee;
 
   const safeLogs = Array.isArray(logs) ? logs : [];
   const safeEmployees = Array.isArray(employees) ? employees : [];
 
-  const [activeTab, setActiveTab] = useState<'users' | 'tariffs' | 'logs' | 'settings'>('users');
+  const getInitialTab = (): 'users' | 'tariffs' | 'logs' | 'settings' => {
+    if (location.pathname.includes('/activity') || location.pathname.includes('/logs')) return 'logs';
+    if (location.pathname.includes('/settings')) return 'settings';
+    if (location.pathname.includes('/tariffs')) return 'tariffs';
+    return 'users';
+  };
+
+  const [activeTab, setActiveTab] = useState<'users' | 'tariffs' | 'logs' | 'settings'>(getInitialTab);
+  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRecord | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    setActiveTab(getInitialTab());
+  }, [location.pathname]);
+
+  const handleOpenModal = (emp?: EmployeeRecord) => {
+    setSelectedEmployee(emp || null);
+    setIsModalOpen(true);
+  };
+
+  const handleSaveEmployee = (data: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }) => {
+    if (saveEmployee) {
+      saveEmployee(data);
+    }
+  };
+
+  const handleDeleteEmployee = (id: string) => {
+    if (confirm('Ushbu xodimni ro‘yxatdan o‘chirishga ishonchingiz komilmi?')) {
+      if (deleteEmployee) {
+        deleteEmployee(id);
+      }
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -90,8 +124,8 @@ export const AdminDashboard: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-extrabold uppercase text-slate-800">Mavjud Tizim Xodimlari</h3>
-            <Button variant="primary" size="sm" icon={<Plus className="w-4 h-4" />}>
-              Yangi Xodim Yaratish
+            <Button variant="primary" size="sm" onClick={() => handleOpenModal()} icon={<Plus className="w-4 h-4" />}>
+              + Yangi Xodim Yaratish
             </Button>
           </div>
 
@@ -118,9 +152,18 @@ export const AdminDashboard: React.FC = () => {
                     </td>
                     <td className="p-3 font-mono text-slate-500">{u.phone}</td>
                     <td className="p-3 text-right">
-                      <Button variant="outline" size="sm">
-                        Tahrirlash
-                      </Button>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button variant="outline" size="sm" onClick={() => handleOpenModal(u as any)}>
+                          ✏️ Tahrirlash
+                        </Button>
+                        <button
+                          onClick={() => handleDeleteEmployee(u.id)}
+                          className="text-slate-400 hover:text-red-600 p-1 transition-colors"
+                          title="Xodimni o‘chirish"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -164,6 +207,14 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Edit & Create Employee Modal */}
+      <EditEmployeeModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        employee={selectedEmployee}
+        onSave={handleSaveEmployee}
+      />
     </div>
   );
 };
