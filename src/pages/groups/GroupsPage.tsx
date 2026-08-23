@@ -537,14 +537,7 @@ export const GroupsPage: React.FC = () => {
                 value={groupCategory}
                 onChange={(e) => setGroupCategory(e.target.value)}
                 className="w-full text-xs rounded-lg border border-slate-300 p-2.5 text-slate-900 font-bold focus:outline-none focus:border-dongeun-royal"
-                list="category-suggestions"
               />
-              <datalist id="category-suggestions">
-                <option value="TIL KURSI" />
-                <option value="BAKALAVRIAT" />
-                <option value="MAGISTRATURA" />
-                <option value="KASBIY TA’LIM (E-VISA)" />
-              </datalist>
             </div>
 
             <div>

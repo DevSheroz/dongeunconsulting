@@ -61,7 +61,7 @@ export const LoginPage: React.FC = () => {
               src="/dong_eun_consulting_transparent.png"
               alt="DONG-EUN CONSULTING Full Logo"
               onError={() => setImgError(true)}
-              className="w-full h-auto object-contain drop-shadow-[0_40px_80px_rgba(0,0,0,0.95)] hover:scale-[1.03] transition-transform duration-300 scale-105 sm:scale-110"
+              className="w-full h-auto object-contain animate-logo-neon-glow scale-105 sm:scale-110 cursor-pointer"
             />
           ) : (
             <div className="text-left space-y-2">
@@ -168,58 +168,7 @@ export const LoginPage: React.FC = () => {
             </Button>
           </form>
 
-          {/* Quick Demo Test Accounts Box */}
-          <div className="border-t border-slate-800/80 pt-3">
-            <div className="flex items-center justify-between text-[11px] text-slate-400 font-extrabold mb-1.5 uppercase tracking-wider">
-              <span className="flex items-center gap-1 text-sky-400">
-                <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
-                Tezkor Demo Hisoblar:
-              </span>
-              <span className="text-[10px] text-slate-500 font-normal">Tekshirish uchun tanlang</span>
-            </div>
-            <div className="grid grid-cols-5 gap-1 text-[10px]">
-              <button
-                type="button"
-                onClick={() => handleQuickDemoLogin('talaba', 'student123')}
-                className="bg-slate-950/80 hover:bg-dongeun-royal text-slate-300 hover:text-white p-1.5 rounded-lg border border-slate-800 transition-all font-bold text-center truncate cursor-pointer"
-                title="Talaba sifatida kirish"
-              >
-                🎓 Talaba
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemoLogin('konsultant', 'consultant123')}
-                className="bg-slate-950/80 hover:bg-dongeun-royal text-slate-300 hover:text-white p-1.5 rounded-lg border border-slate-800 transition-all font-bold text-center truncate cursor-pointer"
-                title="Konsultant sifatida kirish"
-              >
-                📋 Konsultant
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemoLogin('callcenter', 'call123')}
-                className="bg-slate-950/80 hover:bg-dongeun-royal text-slate-300 hover:text-white p-1.5 rounded-lg border border-slate-800 transition-all font-bold text-center truncate cursor-pointer"
-                title="Call Center sifatida kirish"
-              >
-                📞 CallCenter
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemoLogin('rahbar', 'director123')}
-                className="bg-slate-950/80 hover:bg-dongeun-royal text-slate-300 hover:text-white p-1.5 rounded-lg border border-slate-800 transition-all font-bold text-center truncate cursor-pointer"
-                title="Rahbar sifatida kirish"
-              >
-                💼 Rahbar
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemoLogin('admin', 'admin123')}
-                className="bg-slate-950/80 hover:bg-dongeun-royal text-slate-300 hover:text-white p-1.5 rounded-lg border border-slate-800 transition-all font-bold text-center truncate cursor-pointer"
-                title="Admin sifatida kirish"
-              >
-                🛡️ Admin
-              </button>
-            </div>
-          </div>
+
 
           {/* Official Hotline Contact Numbers Block inside Login Card */}
           <div className="bg-slate-950/90 p-3 rounded-xl border border-slate-800 space-y-2 mt-3">
@@ -250,9 +199,27 @@ export const LoginPage: React.FC = () => {
               </a>
             </div>
 
-            <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-800/80">
-              <span className="truncate">✈️ @DongEunConsulting_Fergana</span>
-              <span className="truncate">📸 @dongeunconsulting</span>
+            {/* Clickable Social Media Links: Telegram & Instagram */}
+            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800/80">
+              <a
+                href="https://t.me/DongEunConsulting_Fergana"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-extrabold text-[11px] p-2 rounded-lg transition-all shadow-md hover:scale-[1.02]"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>✈️ Telegram Kanal</span>
+              </a>
+
+              <a
+                href="https://instagram.com/dongeunconsulting"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 text-white font-extrabold text-[11px] p-2 rounded-lg transition-all shadow-md hover:scale-[1.02]"
+              >
+                <Instagram className="w-3.5 h-3.5" />
+                <span>📸 Instagram</span>
+              </a>
             </div>
           </div>
         </div>

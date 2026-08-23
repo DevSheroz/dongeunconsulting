@@ -23,7 +23,7 @@ import { Input } from '../../components/common/Input';
 import { Modal } from '../../components/common/Modal';
 
 export const RemindersPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const centralData = useCentralData();
 
   const leads = centralData?.leads || [];
@@ -37,7 +37,10 @@ export const RemindersPage: React.FC = () => {
   const safeStudents = Array.isArray(students) ? students : [];
   const safeFollowUps = Array.isArray(followUps) ? followUps : [];
 
-  const [activeTab, setActiveTab] = useState<'today' | 'upcoming' | 'completed'>('today');
+  // CALL_CENTER -> 'today' (Urgent calls due today), OTHER ROLES -> 'all' (Complete overview)
+  const [activeTab, setActiveTab] = useState<'all' | 'today' | 'upcoming' | 'completed'>(
+    role === 'CALL_CENTER' ? 'today' : 'all'
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
@@ -124,7 +127,8 @@ export const RemindersPage: React.FC = () => {
 
   const filteredFollowUps = safeFollowUps.filter((f) => {
     if (!f) return false;
-    const fDate = (f.follow_up_date || '').split('T')[0];
+    const rawDate = f.follow_up_date || '';
+    const fDate = rawDate.split('T')[0].split(' ')[0];
     const matchesSearch =
       `${f.title || ''} ${f.notes || ''} ${f.assigned_to || ''}`
         .toLowerCase()
@@ -132,10 +136,11 @@ export const RemindersPage: React.FC = () => {
 
     if (!matchesSearch) return false;
 
+    if (activeTab === 'all') return true;
     if (activeTab === 'completed') return f.completed;
     if (f.completed) return false;
 
-    if (activeTab === 'today') return fDate === todayStr || fDate < todayStr;
+    if (activeTab === 'today') return fDate === todayStr || fDate <= todayStr;
     if (activeTab === 'upcoming') return fDate > todayStr;
 
     return true;
@@ -144,7 +149,8 @@ export const RemindersPage: React.FC = () => {
   // Check urgent calls due today
   const urgentTodayCalls = safeFollowUps.filter((f) => {
     if (!f || f.completed) return false;
-    const fDate = (f.follow_up_date || '').split('T')[0];
+    const rawDate = f.follow_up_date || '';
+    const fDate = rawDate.split('T')[0].split(' ')[0];
     return fDate <= todayStr;
   });
 
@@ -198,41 +204,97 @@ export const RemindersPage: React.FC = () => {
             onClick={() => setActiveTab('today')}
             className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs whitespace-nowrap"
           >
-            Bugungi Eslatmalarni Ko‘rish
+            Ko‘rish ({urgentTodayCalls.length})
           </Button>
         </div>
       )}
 
       {/* Filter Tabs & Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <button
-            onClick={() => setActiveTab('today')}
-            className={`py-2 px-3.5 text-xs font-extrabold rounded-lg flex items-center gap-2 transition-all ${
-              activeTab === 'today'
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            <span>Bugungi Eslatmalar ({safeFollowUps.filter((f) => !f.completed && (f.follow_up_date || '').split('T')[0] <= todayStr).length})</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          {role === 'CALL_CENTER' ? (
+            <>
+              {/* Call Center: 1st tab is Bugungi / O'tgan */}
+              <button
+                onClick={() => setActiveTab('today')}
+                className={`py-2 px-3.5 text-xs font-extrabold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                  activeTab === 'today'
+                    ? 'bg-amber-500 text-slate-950 shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Bugungi / O‘tgan ({safeFollowUps.filter((f) => !f.completed && (f.follow_up_date || '').split('T')[0].split(' ')[0] <= todayStr).length})</span>
+              </button>
 
-          <button
-            onClick={() => setActiveTab('upcoming')}
-            className={`py-2 px-3.5 text-xs font-extrabold rounded-lg flex items-center gap-2 transition-all ${
-              activeTab === 'upcoming'
-                ? 'bg-dongeun-royal text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            <span>Kutilayotgan Qo‘ng‘iroqlar ({safeFollowUps.filter((f) => !f.completed && (f.follow_up_date || '').split('T')[0] > todayStr).length})</span>
-          </button>
+              <button
+                onClick={() => setActiveTab('upcoming')}
+                className={`py-2 px-3.5 text-xs font-extrabold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                  activeTab === 'upcoming'
+                    ? 'bg-dongeun-royal text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Kutilayotgan ({safeFollowUps.filter((f) => !f.completed && (f.follow_up_date || '').split('T')[0].split(' ')[0] > todayStr).length})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('all')}
+                className={`py-2 px-3.5 text-xs font-extrabold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                  activeTab === 'all'
+                    ? 'bg-dongeun-navy text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Bell className="w-3.5 h-3.5 text-sky-400" />
+                <span>Barcha Eslatmalar ({safeFollowUps.length})</span>
+              </button>
+            </>
+          ) : (
+            <>
+              {/* Other Roles (Admin, Director, Consultant): 1st tab is Barcha Eslatmalar */}
+              <button
+                onClick={() => setActiveTab('all')}
+                className={`py-2 px-3.5 text-xs font-extrabold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                  activeTab === 'all'
+                    ? 'bg-dongeun-navy text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Bell className="w-3.5 h-3.5 text-sky-400" />
+                <span>Barcha Eslatmalar ({safeFollowUps.length})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('today')}
+                className={`py-2 px-3.5 text-xs font-extrabold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                  activeTab === 'today'
+                    ? 'bg-amber-500 text-slate-950 shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Bugungi / O‘tgan ({safeFollowUps.filter((f) => !f.completed && (f.follow_up_date || '').split('T')[0].split(' ')[0] <= todayStr).length})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('upcoming')}
+                className={`py-2 px-3.5 text-xs font-extrabold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                  activeTab === 'upcoming'
+                    ? 'bg-dongeun-royal text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Kutilayotgan ({safeFollowUps.filter((f) => !f.completed && (f.follow_up_date || '').split('T')[0].split(' ')[0] > todayStr).length})</span>
+              </button>
+            </>
+          )}
 
           <button
             onClick={() => setActiveTab('completed')}
-            className={`py-2 px-3.5 text-xs font-extrabold rounded-lg flex items-center gap-2 transition-all ${
+            className={`py-2 px-3.5 text-xs font-extrabold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
               activeTab === 'completed'
                 ? 'bg-emerald-600 text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

@@ -2550,11 +2550,14 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       created_at: new Date().toISOString(),
     };
 
+    const isUuid = (str?: string) =>
+      Boolean(str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str));
+
     if (isSupabaseConfigured() && supabase) {
       try {
         const dbPayload: any = {
-          lead_id: item.lead_id || null,
-          student_id: item.student_id || null,
+          lead_id: isUuid(item.lead_id) ? item.lead_id : null,
+          student_id: isUuid(item.student_id) ? item.student_id : null,
           assigned_to: item.assigned_to || null,
           title: item.title,
           follow_up_date: item.follow_up_date,
