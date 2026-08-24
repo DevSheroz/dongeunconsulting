@@ -223,46 +223,24 @@ export const TariffMatrix: React.FC = () => {
 
   const [tariffs, setTariffs] = useState<TariffCategory[]>(() => {
     try {
-      const saved = localStorage.getItem('dongeun_tariffs');
+      const saved = localStorage.getItem('dongeun_tariffs_v3');
       if (saved && saved !== 'undefined') {
         const parsed: TariffCategory[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Enforce official DONG-EUN exact prices
-          const sanitized = parsed.map((cat) => {
-            if (cat.title.includes('BAKALAVR')) {
-              return {
-                ...cat,
-                items: (cat.items || []).map((it) => {
-                  if (it.name.includes('Premium')) return { ...it, price: 'Kelishiladi', badge: 'Individual' };
-                  if (it.name.includes('Standard')) return { ...it, price: '$1,200' };
-                  if (it.name.includes('Econom')) return { ...it, price: '$400' };
-                  return it;
-                }),
-              };
-            }
-            if (cat.title.includes('MAGISTRATURA')) {
-              return {
-                ...cat,
-                items: (cat.items || []).map((it) => {
-                  if (it.name.includes('Premium')) return { ...it, price: 'Kelishiladi', badge: 'Individual' };
-                  if (it.name.includes('Standard')) return { ...it, price: '$1,200' };
-                  if (it.name.includes('Econom')) return { ...it, price: '$400' };
-                  return it;
-                }),
-              };
-            }
-            return cat;
-          });
-          localStorage.setItem('dongeun_tariffs', JSON.stringify(sanitized));
-          return sanitized;
+          return parsed;
         }
       }
-      localStorage.setItem('dongeun_tariffs', JSON.stringify(INITIAL_TARIFFS));
+      localStorage.setItem('dongeun_tariffs_v3', JSON.stringify(INITIAL_TARIFFS));
       return INITIAL_TARIFFS;
     } catch {
       return INITIAL_TARIFFS;
     }
   });
+
+  // Sync state to localStorage
+  useEffect(() => {
+    localStorage.setItem('dongeun_tariffs_v3', JSON.stringify(tariffs));
+  }, [tariffs]);
 
   const [selectedTariff, setSelectedTariff] = useState<TariffItemDetail | null>(null);
   const [editingTariff, setEditingTariff] = useState<EditableTariff | null>(null);
