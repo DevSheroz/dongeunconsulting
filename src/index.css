@@ -131,18 +131,10 @@ input, textarea {
   box-shadow: 0 0 50px rgba(56, 189, 248, 1), 0 0 80px rgba(37, 99, 235, 0.95);
 }
 
-/* Permanent Intense Sky Blue & Royal Blue Neon Glow Filter for Full Logo Image */
-@keyframes fullLogoNeonPulse {
-  0%, 100% {
-    filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.85)) drop-shadow(0 0 45px rgba(37, 99, 235, 0.65));
-  }
-  50% {
-    filter: drop-shadow(0 0 35px rgba(56, 189, 248, 1)) drop-shadow(0 0 70px rgba(37, 99, 235, 0.85));
-  }
-}
-
+/* Subtle, Steady Permanent Neon Glow Filter for Main Logo (No Pulsing) */
 .animate-logo-neon-glow {
-  animation: fullLogoNeonPulse 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.65)) drop-shadow(0 0 35px rgba(37, 99, 235, 0.4));
+  transition: filter 0.3s ease;
 }
 
 /* Cascading Top-Down Drop Animation with Neon Glow for Login Page */
@@ -180,19 +172,10 @@ input, textarea {
   animation: dropFromTopNeon 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Permanent Sky Blue & Royal Blue Neon Glow Border Card Effect */
-@keyframes cardNeonPulse {
-  0%, 100% {
-    border-color: rgba(56, 189, 248, 0.7);
-    box-shadow: 0 0 35px rgba(56, 189, 248, 0.5), inset 0 0 20px rgba(37, 99, 235, 0.3);
-  }
-  50% {
-    border-color: rgba(56, 189, 248, 1);
-    box-shadow: 0 0 50px rgba(56, 189, 248, 0.8), 0 0 85px rgba(37, 99, 235, 0.6), inset 0 0 30px rgba(56, 189, 248, 0.4);
-  }
-}
-
+/* Subtle, Steady Permanent Neon Glow Border for Login Card (No Pulsing) */
 .animate-card-neon {
-  animation: cardNeonPulse 3.8s ease-in-out infinite;
+  border-color: rgba(56, 189, 248, 0.6);
+  box-shadow: 0 0 25px rgba(56, 189, 248, 0.35), inset 0 0 15px rgba(37, 99, 235, 0.2);
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
 

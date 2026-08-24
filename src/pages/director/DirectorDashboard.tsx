@@ -169,51 +169,7 @@ export const DirectorDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Executive Tables Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Active Contracts & Payments */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <h3 className="text-xs font-extrabold uppercase text-slate-800 tracking-wider">
-            Shartnomalar va Kassa To‘lovlari Holati
-          </h3>
-          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
-            {contracts.map((c) => (
-              <div key={c.id} className="py-2.5 flex items-center justify-between text-xs">
-                <div>
-                  <div className="font-bold text-slate-900">{c.student_name}</div>
-                  <div className="text-[11px] text-slate-500">{c.program}</div>
-                </div>
-                <div className="text-right">
-                  <div className="font-extrabold text-slate-900">${c.paid_amount} / ${c.contract_amount}</div>
-                  <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                    {c.payment_status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* System Activity Log */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <h3 className="text-xs font-extrabold uppercase text-slate-800 tracking-wider">
-            Real-Time Xodimlar Faoliyat Loglari
-          </h3>
-          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
-            {logs.map((log) => (
-              <div key={log.id} className="py-2 flex items-center justify-between text-xs">
-                <div>
-                  <span className="font-bold text-dongeun-royal">{log.user_name}</span>
-                  <span className="text-slate-600 ml-2">{log.action}</span>
-                </div>
-                <span className="text-[10px] text-slate-400">{formatDate(log.created_at)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Marketing Lead Source Analytics for Director */}
+      {/* Marketing Lead Source Analytics for Director — Placed right after Program Revenue Distribution */}
       <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
@@ -278,6 +234,50 @@ export const DirectorDashboard: React.FC = () => {
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* Executive Tables Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Active Contracts & Payments */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <h3 className="text-xs font-extrabold uppercase text-slate-800 tracking-wider">
+            Shartnomalar va Kassa To‘lovlari Holati
+          </h3>
+          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+            {contracts.map((c) => (
+              <div key={c.id} className="py-2.5 flex items-center justify-between text-xs">
+                <div>
+                  <div className="font-bold text-slate-900">{c.student_name}</div>
+                  <div className="text-[11px] text-slate-500">{c.program}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-extrabold text-slate-900">${c.paid_amount} / ${c.contract_amount}</div>
+                  <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
+                    {c.payment_status}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* System Activity Log */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <h3 className="text-xs font-extrabold uppercase text-slate-800 tracking-wider">
+            Real-Time Xodimlar Faoliyat Loglari
+          </h3>
+          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+            {logs.map((log) => (
+              <div key={log.id} className="py-2 flex items-center justify-between text-xs">
+                <div>
+                  <span className="font-bold text-dongeun-royal">{log.user_name}</span>
+                  <span className="text-slate-600 ml-2">{log.action}</span>
+                </div>
+                <span className="text-[10px] text-slate-400">{formatDate(log.created_at)}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
