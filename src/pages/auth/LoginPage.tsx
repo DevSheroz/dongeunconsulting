@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/common/Button';
-import { Eye, EyeOff, Lock, User, ShieldCheck, ArrowRight, Headphones, Phone, LogOut, Sparkles, Send, Instagram } from 'lucide-react';
+import { Eye, EyeOff, Lock, User, ShieldCheck, ArrowRight, Headphones, Phone, LogOut, Sparkles, Send, Instagram, FileText } from 'lucide-react';
+import { ConsultationFormModal } from '../../components/public/ConsultationFormModal';
 
 export const LoginPage: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -10,6 +11,7 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [imgError, setImgError] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const { user, logout, login, getRolePath, loading } = useAuth();
   const navigate = useNavigate();
@@ -170,6 +172,18 @@ export const LoginPage: React.FC = () => {
 
 
 
+          {/* Bepul Maslahat So'rovnomasi Trigger Button */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(true)}
+              className="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg hover:shadow-amber-500/25 transition-all flex items-center justify-center gap-2 border border-amber-300/60 cursor-pointer"
+            >
+              <FileText className="w-4 h-4 text-slate-950" />
+              <span>📝 Bepul Maslahat So'rovnomasi (3 daqiqa)</span>
+            </button>
+          </div>
+
           {/* Official Hotline Contact Numbers Block inside Login Card */}
           <div className="bg-slate-950/90 p-3 rounded-xl border border-slate-800 space-y-2 mt-3">
             <div className="flex items-center justify-between text-[11px] font-extrabold text-amber-400 uppercase tracking-wider">
@@ -222,6 +236,9 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Official 5-Section Consultation Form Modal */}
+      <ConsultationFormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </div>
   );
 };
