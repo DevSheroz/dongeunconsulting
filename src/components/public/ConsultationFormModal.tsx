@@ -205,7 +205,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                       placeholder="Masalan: Shomurodov Eldor Botirovich"
                       value={formData.fullName}
                       onChange={(e) => handleChange('fullName', e.target.value)}
-                      className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                      className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                     />
                   </div>
 
@@ -219,7 +219,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                         placeholder="Masalan: 15/04/2004"
                         value={formData.birthDate}
                         onChange={(e) => handleChange('birthDate', e.target.value)}
-                        className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                        className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                       />
                     </div>
                     <div>
@@ -229,7 +229,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                         placeholder="Masalan: 22 yosh"
                         value={formData.age}
                         onChange={(e) => handleChange('age', e.target.value)}
-                        className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                        className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                       />
                     </div>
                   </div>
@@ -245,7 +245,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                         placeholder="+998 (90) 123-45-67"
                         value={formData.phone}
                         onChange={(e) => handleChange('phone', e.target.value)}
-                        className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                        className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                       />
                     </div>
                     <div>
@@ -257,7 +257,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                         placeholder="@username"
                         value={formData.socialHandle}
                         onChange={(e) => handleChange('socialHandle', e.target.value)}
-                        className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                        className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                       />
                     </div>
                   </div>
@@ -271,7 +271,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                       placeholder="Masalan: Farg'ona viloyati, Qo'qon shahar"
                       value={formData.address}
                       onChange={(e) => handleChange('address', e.target.value)}
-                      className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                      className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                     />
                   </div>
                 </div>
@@ -317,7 +317,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                       placeholder="Masalan: 4.5 yoki 85%"
                       value={formData.gpa}
                       onChange={(e) => handleChange('gpa', e.target.value)}
-                      className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                      className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                     />
                   </div>
 
@@ -370,7 +370,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                       placeholder="Til balingiz (masalan: IELTS 6.0)"
                       value={formData.englishScore}
                       onChange={(e) => handleChange('englishScore', e.target.value)}
-                      className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                      className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                     />
                   </div>
                 </div>
@@ -416,7 +416,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                       placeholder="Masalan: Biznes Boshqaruvi, IT, Dizayn..."
                       value={formData.fieldOfStudy}
                       onChange={(e) => handleChange('fieldOfStudy', e.target.value)}
-                      className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                      className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                     />
                   </div>
 
@@ -429,7 +429,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                       placeholder="Masalan: Seul Milliy Universiteti, Inha, Kookmin..."
                       value={formData.targetUniversity}
                       onChange={(e) => handleChange('targetUniversity', e.target.value)}
-                      className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                      className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                     />
                   </div>
 
@@ -481,7 +481,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                         placeholder="2026"
                         value={formData.startYear}
                         onChange={(e) => handleChange('startYear', e.target.value)}
-                        className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                        className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                       />
                     </div>
                   </div>
@@ -528,7 +528,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                       placeholder="Masalan: Rasmiy daromad bor / $5,000+"
                       value={formData.parentAnnualIncome}
                       onChange={(e) => handleChange('parentAnnualIncome', e.target.value)}
-                      className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                      className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                     />
                   </div>
 
@@ -606,7 +606,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                       placeholder="Savolingiz yoki takliflaringizni yozing..."
                       value={formData.additionalNotes}
                       onChange={(e) => handleChange('additionalNotes', e.target.value)}
-                      className="w-full px-4 py-3 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
+                      className="w-full px-4 py-3 text-xs sm:text-sm bg-white text-slate-900 font-semibold placeholder:text-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-xs"
                     />
                   </div>
                 </div>

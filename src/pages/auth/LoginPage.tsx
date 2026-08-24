@@ -80,7 +80,7 @@ export const LoginPage: React.FC = () => {
         <div className="md:col-span-5 lg:col-span-5 relative z-30 w-full rounded-2xl border border-slate-700/60 bg-slate-900/95 p-5 sm:p-6 shadow-2xl backdrop-blur-xl animate-card-neon my-auto space-y-4">
           {/* Header with Icon Emblem Logo */}
           <div className="flex flex-col items-center text-center select-none cursor-default">
-            <div className="relative mb-2 flex h-20 w-20 items-center justify-center rounded-full bg-slate-950 p-1.5 border-2 border-sky-400/80 shadow-2xl overflow-hidden animate-emblem-float cursor-default">
+            <div className="relative mb-2 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-sky-600 via-dongeun-royal to-blue-900 p-1.5 border-2 border-sky-300/90 shadow-2xl overflow-hidden animate-emblem-float cursor-default">
               <img
                 src="/dong_eun_logo_transparent.png"
                 alt="DONG-EUN Emblem Logo"
