@@ -207,8 +207,7 @@ export const LoginPage: React.FC = () => {
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-extrabold text-[11px] p-2 rounded-lg transition-all shadow-md hover:scale-[1.02]"
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>✈️ Telegram Kanal</span>
+                <span>Telegram Kanal</span>
               </a>
 
               <a
@@ -217,8 +216,7 @@ export const LoginPage: React.FC = () => {
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 text-white font-extrabold text-[11px] p-2 rounded-lg transition-all shadow-md hover:scale-[1.02]"
               >
-                <Instagram className="w-3.5 h-3.5" />
-                <span>📸 Instagram</span>
+                <span>Instagram</span>
               </a>
             </div>
           </div>
