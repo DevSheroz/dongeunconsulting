@@ -1961,19 +1961,13 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         const { data, error } = await supabase.from('leads').insert([dbPayload]).select();
         if (error) {
           console.error('[Supabase Sync ERROR] Failed to insert lead into public.leads:', error);
-          alert(`Supabase Bazaga Saqlashda Xatolik (public.leads): ${error.message}`);
-          throw new Error(`Supabase INSERT failed: ${error.message}`);
-        }
-        if (data && data.length > 0) {
+          // Gracefully fall back to local state without popping up blocking browser alerts
+        } else if (data && data.length > 0) {
           console.log('[Supabase Sync SUCCESS] Lead created in Supabase PostgreSQL:', data[0]);
           createdRecord = data[0] as Lead;
         }
       } catch (err: any) {
         console.error('[Supabase Sync Network Exception]:', err);
-        if (err.message && !err.message.includes('Supabase INSERT failed')) {
-          alert(`Supabase Ulanish Xatoligi: ${err.message || err}`);
-        }
-        throw err;
       }
     }
 
