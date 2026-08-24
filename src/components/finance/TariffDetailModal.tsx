@@ -108,12 +108,35 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
           </div>
 
           <ul className="space-y-2 text-xs">
-            {safeIncludes.map((inc, idx) => (
-              <li key={idx} className="flex items-start gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                <span className="font-semibold text-slate-800">{inc}</span>
-              </li>
-            ))}
+            {safeIncludes.map((inc, idx) => {
+              if (inc.startsWith('⚠️')) {
+                return (
+                  <li key={idx} className="bg-amber-50 p-3.5 rounded-xl border border-amber-300 text-amber-950 font-bold leading-relaxed shadow-xs">
+                    {inc}
+                  </li>
+                );
+              }
+              if (inc.startsWith('🔒')) {
+                return (
+                  <li key={idx} className="bg-emerald-50 p-3.5 rounded-xl border border-emerald-300 text-emerald-950 font-extrabold leading-relaxed shadow-xs">
+                    {inc}
+                  </li>
+                );
+              }
+              if (inc.startsWith('💳')) {
+                return (
+                  <li key={idx} className="bg-blue-50 p-3.5 rounded-xl border border-blue-300 text-blue-950 font-black leading-relaxed shadow-xs">
+                    {inc}
+                  </li>
+                );
+              }
+              return (
+                <li key={idx} className="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                  <span className="font-semibold text-slate-800 leading-snug">{inc}</span>
+                </li>
+              );
+            })}
           </ul>
         </div>
 

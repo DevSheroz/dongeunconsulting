@@ -102,14 +102,14 @@ export const UniversitiesPage: React.FC = () => {
           {canEdit && (
             <button
               onClick={() => setIsAddingUni(true)}
-              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all cursor-pointer border border-emerald-300/30"
+              className="flex items-center gap-2 px-5 py-2.5 bg-dongeun-royal hover:bg-blue-600 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all cursor-pointer border border-sky-300/40"
             >
-              <Plus className="w-4.5 h-4.5" />
+              <Plus className="w-4.5 h-4.5 text-white" />
               <span>Yangi Universitet Qo'shish</span>
             </button>
           )}
 
-          <div className="flex items-center gap-2 bg-sky-400/20 text-sky-300 px-3.5 py-2.5 rounded-xl border border-sky-400/30 font-extrabold text-xs">
+          <div className="flex items-center gap-2 bg-dongeun-royal/40 text-sky-200 px-4 py-2.5 rounded-xl border border-sky-300/40 font-extrabold text-xs">
             <span>{safeUnis.length} Ta Universitet Baza Bilan Bog‘langan</span>
           </div>
         </div>

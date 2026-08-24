@@ -24,18 +24,51 @@ const INITIAL_TARIFFS: TariffCategory[] = [
       {
         name: 'Premium Paket',
         price: '$10,500',
-        badge: 'Top Paket',
+        badge: 'Top VIP Paket',
         includes: [
-          '1-year contract (1 yillik shartnoma)',
-          '4-month KDB bank shot',
-          'Air ticket (Aviachipta)',
-          '6-month dormitory (6 oylik yotoqxona)',
+          '⚠️ DIQQAT: Faqat biz ko‘rsatgan darajangizga mos universitetlar va yo‘nalishlarga hujjat topshiriladi (Universitetni o‘zingiz tanlash imkoniyati yo‘q).',
+          'Barcha hujjatlarni apostil va tarjima qilish;',
+          'Suhbatga tayyorgarlik – universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
+          'Study plan (o‘qish rejasi) yozib berish;',
+          'Application fee (ariza to‘lovi) – universitetga ariza topshirish to‘lovi kiritilgan;',
+          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
+          'Ota-ona yillik daromadini shakllantirish;',
+          'Universitet uchun 1 kunlik bank hisob raqamingizga $13,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
+          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
+          '1 yillik (4 ta semestr) kontrakt to‘lovini to‘lab berish;',
+          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
+          '4 oylik KDB bank hisob raqamiga pul qo‘yib berish ($6,500 - $8,000 miqdorida);',
+          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
+          'Toshkent shahriga birga borib Vizaga topshirish;',
+          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
+          'Dong – Eun Consulting tomonidan belgilangan sanaga Aviabilet sotib olib berish;',
+          'Toshkent shahridan kuzatib yuborish;',
+          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga joylashtirish (belgilangan sanada uchilsa);',
+          '🔒 KAFOLAT: VIZA chiqmagan taqdirda $10,500 to‘lov 100% to‘liqligicha qaytarib beriladi.'
         ],
       },
       {
         name: 'Standard Paket',
         price: '$1,800',
-        includes: ['1 yillik konsultatsiya va hujjatlar tayyorlash', 'Universitetga ariza va viza ko‘magi'],
+        badge: 'Mashhur Paket',
+        includes: [
+          '⚠️ DIQQAT: Faqat biz ko‘rsatgan darajangizga mos universitetlar va yo‘nalishlarga hujjat topshiriladi (Universitetni o‘zingiz tanlash imkoniyati yo‘q).',
+          'Barcha hujjatlarni apostil va tarjima qilish;',
+          'Suhbatga tayyorgarlik – universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
+          'Study plan (o‘qish rejasi) yozib berish;',
+          'Application fee (ariza to‘lovi) – universitetga ariza topshirish to‘lovi kiritilgan;',
+          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
+          'Universitet uchun 1 kunlik bank hisob raqamingizga $13,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
+          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
+          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
+          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
+          'Toshkent shahriga birga borib Vizaga topshirish;',
+          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
+          'Toshkent shahridan kuzatib yuborish;',
+          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga joylashtirish (belgilangan sanada uchilsa);',
+          '💳 TO‘LOV TARTIBI: $400 – to‘lov oldindan, $1,400 – Viza chiqqanidan keyin.',
+          '🔒 SHART: Viza chiqmasa $1,400 to‘lov amalga oshirilmaydi, $400 oldindan to‘lov va boshqa shaxsiy xarajatlar qaytarilmaydi.'
+        ],
       },
     ],
   },
@@ -46,13 +79,51 @@ const INITIAL_TARIFFS: TariffCategory[] = [
       {
         name: 'Premium Paket',
         price: '$10,500',
-        badge: 'Top Paket',
-        includes: ['1-year contract', '4-month KDB bank shot', 'Air ticket', '6-month dormitory'],
+        badge: 'Top VIP Paket',
+        includes: [
+          '⚠️ DIQQAT: Faqat biz ko‘rsatgan darajangizga mos universitetlar va yo‘nalishlarga hujjat topshiriladi (Universitetni o‘zingiz tanlash imkoniyati yo‘q).',
+          'Barcha hujjatlarni apostil va tarjima qilish;',
+          'Suhbatga tayyorgarlik – universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
+          'Study plan (o‘qish rejasi) yozib berish;',
+          'Application fee (ariza to‘lovi) – universitetga ariza topshirish to‘lovi kiritilgan;',
+          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
+          'Ota-ona yillik daromadini shakllantirish;',
+          'Universitet uchun 1 kunlik bank hisob raqamingizga $13,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
+          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
+          '1 yillik (4 ta semestr) kontrakt to‘lovini to‘lab berish;',
+          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
+          '4 oylik KDB bank hisob raqamiga pul qo‘yib berish ($6,500 - $8,000 miqdorida);',
+          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
+          'Toshkent shahriga birga borib Vizaga topshirish;',
+          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
+          'Dong – Eun Consulting tomonidan belgilangan sanaga Aviabilet sotib olib berish;',
+          'Toshkent shahridan kuzatib yuborish;',
+          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga joylashtirish (belgilangan sanada uchilsa);',
+          '🔒 KAFOLAT: VIZA chiqmagan taqdirda $10,500 to‘lov 100% to‘liqligicha qaytarib beriladi.'
+        ],
       },
       {
         name: 'Standard Paket',
         price: '$1,800',
-        includes: ['Konsultatsiya va hujjat yig‘ish', 'Viza ko‘magi'],
+        badge: 'Mashhur Paket',
+        includes: [
+          '⚠️ DIQQAT: Faqat biz ko‘rsatgan darajangizga mos universitetlar va yo‘nalishlarga hujjat topshiriladi (Universitetni o‘zingiz tanlash imkoniyati yo‘q).',
+          'Barcha hujjatlarni apostil va tarjima qilish;',
+          'Suhbatga tayyorgarlik – universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
+          'Study plan (o‘qish rejasi) yozib berish;',
+          'Application fee (ariza to‘lovi) – universitetga ariza topshirish to‘lovi kiritilgan;',
+          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
+          'Universitet uchun 1 kunlik bank hisob raqamingizga $13,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
+          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
+          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
+          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
+          'Toshkent shahriga birga borib Vizaga topshirish;',
+          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
+          'Toshkent shahridan kuzatib yuborish;',
+          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga joylashtirish (belgilangan sanada uchilsa);',
+          '💳 TO‘LOV TARTIBI: $400 – to‘lov oldindan, $1,400 – Viza chiqqanidan keyin.',
+          '🔒 SHART: Viza chiqmasa $1,400 to‘lov amalga oshirilmaydi, $400 oldindan to‘lov va boshqa shaxsiy xarajatlar qaytarilmaydi.'
+        ],
       },
     ],
   },
@@ -156,20 +227,37 @@ export const TariffMatrix: React.FC = () => {
       if (saved && saved !== 'undefined') {
         const parsed: TariffCategory[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Restore strictly 'Kelishiladi' for Bakalavr and Magistratura Premium packages as ordered
-          const sanitized = parsed.map((cat) => ({
-            ...cat,
-            items: (cat.items || []).map((it) => {
-              if ((cat.title.includes('BAKALAVR') || cat.title.includes('MAGISTRATURA')) && it.name.includes('Premium')) {
-                return { ...it, price: 'Kelishiladi', name: 'Premium Paket' };
-              }
-              return it;
-            }),
-          }));
+          // Enforce official DONG-EUN exact prices
+          const sanitized = parsed.map((cat) => {
+            if (cat.title.includes('BAKALAVR')) {
+              return {
+                ...cat,
+                items: (cat.items || []).map((it) => {
+                  if (it.name.includes('Premium')) return { ...it, price: 'Kelishiladi', badge: 'Individual' };
+                  if (it.name.includes('Standard')) return { ...it, price: '$1,200' };
+                  if (it.name.includes('Econom')) return { ...it, price: '$400' };
+                  return it;
+                }),
+              };
+            }
+            if (cat.title.includes('MAGISTRATURA')) {
+              return {
+                ...cat,
+                items: (cat.items || []).map((it) => {
+                  if (it.name.includes('Premium')) return { ...it, price: 'Kelishiladi', badge: 'Individual' };
+                  if (it.name.includes('Standard')) return { ...it, price: '$1,200' };
+                  if (it.name.includes('Econom')) return { ...it, price: '$400' };
+                  return it;
+                }),
+              };
+            }
+            return cat;
+          });
           localStorage.setItem('dongeun_tariffs', JSON.stringify(sanitized));
           return sanitized;
         }
       }
+      localStorage.setItem('dongeun_tariffs', JSON.stringify(INITIAL_TARIFFS));
       return INITIAL_TARIFFS;
     } catch {
       return INITIAL_TARIFFS;
