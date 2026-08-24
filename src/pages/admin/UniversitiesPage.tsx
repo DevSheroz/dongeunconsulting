@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { DONG_EUN_UNIVERSITIES, UniversityItem } from '../../data/universitiesData';
-import { Search, Building2, MapPin, Sparkles, Filter, CheckCircle2, GraduationCap, DollarSign, Award, Edit3 } from 'lucide-react';
+import { Search, Building2, MapPin, Sparkles, Filter, CheckCircle2, GraduationCap, DollarSign, Award, Edit3, Plus } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { EditUniversityModal } from '../../components/admin/EditUniversityModal';
 import { useAuth } from '../../contexts/AuthContext';
@@ -8,7 +8,7 @@ import { Button } from '../../components/common/Button';
 
 export const UniversitiesPage: React.FC = () => {
   const { role } = useAuth();
-  const canEdit = role === 'DIRECTOR' || role === 'ADMIN';
+  const canEdit = role === 'DIRECTOR' || role === 'ADMIN' || role === 'CONSULTANT';
 
   const [universities, setUniversities] = useState<UniversityItem[]>(() => {
     try {
@@ -31,6 +31,7 @@ export const UniversitiesPage: React.FC = () => {
   const [eVisaOnly, setEVisaOnly] = useState(false);
   const [selectedUni, setSelectedUni] = useState<UniversityItem | null>(null);
   const [editingUni, setEditingUni] = useState<UniversityItem | null>(null);
+  const [isAddingUni, setIsAddingUni] = useState(false);
 
   // Sync state to localStorage
   useEffect(() => {
@@ -64,7 +65,14 @@ export const UniversitiesPage: React.FC = () => {
   });
 
   const handleSaveUniversity = (updated: UniversityItem) => {
-    setUniversities((prev) => (Array.isArray(prev) ? prev : DONG_EUN_UNIVERSITIES).map((u) => (u.id === updated.id ? updated : u)));
+    setUniversities((prev) => {
+      const safe = Array.isArray(prev) ? prev : DONG_EUN_UNIVERSITIES;
+      const exists = safe.some((u) => u.id === updated.id);
+      if (exists) {
+        return safe.map((u) => (u.id === updated.id ? updated : u));
+      }
+      return [updated, ...safe];
+    });
   };
 
   const bakCount = safeUnis.filter((u) => u && u.category === 'BAKALAVRIAT').length;
@@ -85,13 +93,25 @@ export const UniversitiesPage: React.FC = () => {
           </h2>
           <p className="text-xs text-slate-300 mt-0.5">
             {canEdit
-              ? 'Kontrakt narxlari va shartlarini tahrirlashingiz mumkin (Faqat Rahbar va Admin)'
+              ? 'Kontrakt narxlari, E-Visa va shartlarini tahrirlashingiz hamda yangi universitet qo‘shishingiz mumkin'
               : 'Kontrakt narxlari, chegirmalar, E-VISA imkoniyatlari va qabul shartlari'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-sky-400/20 text-sky-300 px-3.5 py-1.5 rounded-full border border-sky-400/30 font-extrabold text-xs">
-          <span>{safeUnis.length} Ta Universitet Baza Bilan Bog‘langan</span>
+        <div className="flex flex-wrap items-center gap-3">
+          {canEdit && (
+            <button
+              onClick={() => setIsAddingUni(true)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all cursor-pointer border border-emerald-300/30"
+            >
+              <Plus className="w-4.5 h-4.5" />
+              <span>Yangi Universitet Qo'shish</span>
+            </button>
+          )}
+
+          <div className="flex items-center gap-2 bg-sky-400/20 text-sky-300 px-3.5 py-2.5 rounded-xl border border-sky-400/30 font-extrabold text-xs">
+            <span>{safeUnis.length} Ta Universitet Baza Bilan Bog‘langan</span>
+          </div>
         </div>
       </div>
 
@@ -339,11 +359,14 @@ export const UniversitiesPage: React.FC = () => {
         </Modal>
       )}
 
-      {/* Edit University Modal (DIRECTOR & ADMIN ONLY) */}
-      {editingUni && (
+      {/* Add / Edit University Modal */}
+      {(editingUni || isAddingUni) && (
         <EditUniversityModal
-          isOpen={!!editingUni}
-          onClose={() => setEditingUni(null)}
+          isOpen={!!editingUni || isAddingUni}
+          onClose={() => {
+            setEditingUni(null);
+            setIsAddingUni(false);
+          }}
           university={editingUni}
           onSave={handleSaveUniversity}
         />

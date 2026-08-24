@@ -49,10 +49,20 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
       setMajors(Array.isArray(university.majors) ? [...university.majors] : []);
       setRequirements(Array.isArray(university.requirements) ? [...university.requirements] : []);
       setDiscounts(Array.isArray(university.discounts) ? [...university.discounts] : []);
+    } else {
+      setName('');
+      setKoreanName('');
+      setCategory('BAKALAVRIAT');
+      setLocation('');
+      setTuitionDisplay('');
+      setApplicationFeeDisplay('$100');
+      setAgeLimitDisplay('18-30 yosh');
+      setEVisaAvailable(true);
+      setMajors([]);
+      setRequirements([]);
+      setDiscounts([]);
     }
-  }, [university]);
-
-  if (!university) return null;
+  }, [university, isOpen]);
 
   const handleAddMajor = () => {
     if (newMajor.trim()) {
@@ -82,8 +92,9 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
       return;
     }
 
-    onSave({
-      ...university,
+    const payload: UniversityItem = {
+      id: university?.id || 'u_' + Date.now(),
+      number: university?.number || Math.floor(Math.random() * 900) + 100,
       name: name.trim(),
       koreanName: koreanName.trim() || undefined,
       category,
@@ -92,10 +103,12 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
       applicationFeeDisplay: applicationFeeDisplay.trim() || '$100',
       ageLimitDisplay: ageLimitDisplay.trim() || '18-30 yosh',
       eVisaAvailable,
-      majors,
-      requirements,
+      majors: majors.length > 0 ? majors : ['Biznes Boshqaruvi', 'IT & Dasturlash', 'Kasbiy Ta\'lim'],
+      requirements: requirements.length > 0 ? requirements : ['Zagran Pasport', 'Diplom / Attestat'],
       discounts: discounts.length > 0 ? discounts : undefined,
-    });
+    };
+
+    onSave(payload);
     onClose();
   };
 
@@ -103,7 +116,7 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`✏️ UNIVERSITET MA’LUMOTLARINI TAHRIRLASH (#${university.number})`}
+      title={university ? `✏️ UNIVERSITET TAHRIRLASH (#${university.number})` : '➕ YANGI KOREYA UNIVERSITETINI QO‘SHISH'}
       maxWidth="xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
@@ -127,17 +140,17 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
           />
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-              Kategoriya:
+            <label className="block text-[11px] font-black text-slate-800 uppercase tracking-wider mb-1">
+              Universitet Toifasi (Kategoriya):
             </label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as 'KOLLEJ' | 'MAGISTRATURA' | 'BAKALAVRIAT')}
-              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2.5 font-bold text-slate-900 focus:outline-none focus:border-dongeun-royal"
+              className="w-full text-xs rounded-xl border-2 border-slate-300 bg-white p-3 font-black text-slate-900 focus:outline-none focus:border-sky-500 shadow-xs"
             >
-              <option value="BAKALAVRIAT">🎓 BAKALAVRIAT (D-2-2)</option>
-              <option value="KOLLEJ">🏛️ KOLLEJ (Kasbiy Ta’lim / D-2-1)</option>
-              <option value="MAGISTRATURA">📜 MAGISTRATURA (D-2-3 / D-2-4)</option>
+              <option value="KOLLEJ">🛠️ Kasbiy ta'lim (Kollej / D-2-1)</option>
+              <option value="BAKALAVRIAT">🎓 Bakalavr (Bakalavriat / D-2-2)</option>
+              <option value="MAGISTRATURA">📜 Magistratura (D-2-3 / D-2-4)</option>
             </select>
           </div>
 
@@ -145,46 +158,64 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
             label="Joylashuvi (Shahar / Viloyat)"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
-            placeholder="Masalan: Seul shahri"
+            placeholder="Masalan: Seul shahri / Pusan"
             required
-            className="bg-white font-medium text-slate-900"
+            className="bg-white font-bold text-slate-900"
           />
 
           <Input
-            label="Kontrakt Narxi (Tuition)"
+            label="Kontrakt Narxi (Tuition Fee)"
             value={tuitionDisplay}
             onChange={(e) => setTuitionDisplay(e.target.value)}
-            placeholder="Masalan: $1,800 ~ $3,800"
+            placeholder="Masalan: $1,400 ~ $2,800 / Semestr"
             required
             className="bg-white font-extrabold text-emerald-700"
           />
 
           <Input
-            label="Application Fee"
+            label="Application Fee (Hujjat Badali)"
             value={applicationFeeDisplay}
             onChange={(e) => setApplicationFeeDisplay(e.target.value)}
-            placeholder="Masalan: 70 000 von ($50)"
-            className="bg-white font-medium text-slate-900"
+            placeholder="Masalan: $100 (70,000 KRW)"
+            className="bg-white font-bold text-slate-900"
           />
 
           <Input
             label="Yosh Chegarasi"
             value={ageLimitDisplay}
             onChange={(e) => setAgeLimitDisplay(e.target.value)}
-            placeholder="Masalan: 18-25 yosh"
-            className="bg-white font-medium text-slate-900"
+            placeholder="Masalan: 18-28 yosh"
+            className="bg-white font-bold text-slate-900"
           />
 
-          <div className="flex items-center pt-5">
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-900 bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-200 w-full">
-              <input
-                type="checkbox"
-                checked={eVisaAvailable}
-                onChange={(e) => setEVisaAvailable(e.target.checked)}
-                className="rounded text-emerald-600 focus:ring-emerald-500"
-              />
-              <span>E-VISA (Elektron Viza) Mavjud</span>
+          {/* E-VISA Belgilash Radiolari */}
+          <div className="col-span-1 sm:col-span-2 bg-emerald-50/80 p-3.5 rounded-2xl border-2 border-emerald-200">
+            <label className="block text-xs font-black text-emerald-950 uppercase tracking-wider mb-2">
+              ⚡ ELEKTRON VIZA (E-VISA) SUPPORT STATUSI:
             </label>
+            <div className="flex items-center gap-6">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-black text-emerald-900">
+                <input
+                  type="radio"
+                  name="eVisaStatus"
+                  checked={eVisaAvailable === true}
+                  onChange={() => setEVisaAvailable(true)}
+                  className="w-4 h-4 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span>🟢 Ha, E-VISA (Elektron Viza) Mavjud</span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-black text-slate-700">
+                <input
+                  type="radio"
+                  name="eVisaStatus"
+                  checked={eVisaAvailable === false}
+                  onChange={() => setEVisaAvailable(false)}
+                  className="w-4 h-4 text-slate-500 focus:ring-slate-400"
+                />
+                <span>🔴 Yo'q, Oddiy Viza</span>
+              </label>
+            </div>
           </div>
         </div>
 

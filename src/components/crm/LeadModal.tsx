@@ -114,7 +114,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={initialLead ? 'Lid Ma’lumotlarini Tahrirlash' : 'Yangi Lid Qo‘shish (CRM)'}
-      maxWidth="xl"
+      maxWidth="1028px"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -151,21 +151,21 @@ export const LeadModal: React.FC<LeadModalProps> = ({
         </div>
 
         {/* 📞 1-5 Qo'ng'iroqlar Boshqaruvi va Nazorati */}
-        <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 space-y-3">
+        <div className="bg-slate-50 text-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <PhoneCall className="w-4 h-4 text-amber-400" />
-              <h4 className="text-xs font-extrabold text-amber-400 uppercase tracking-wider">
+              <PhoneCall className="w-4 h-4 text-amber-600" />
+              <h4 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider">
                 Qo‘ng‘iroqlar Tarixi va Natijasi (1-5 Qo‘ng‘iroq)
               </h4>
             </div>
-            <span className="text-[10px] text-slate-400 italic">
+            <span className="text-xs text-slate-500 italic">
               Rahbar va Konsultant nazorati uchun
             </span>
           </div>
 
           {/* 5 Attempt Tabs */}
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-5 gap-2">
             {[1, 2, 3, 4, 5].map((num) => {
               const existing = callAttempts.find((c) => c.attempt_number === num);
               const isSelected = activeCallAttemptNum === num;
@@ -175,21 +175,21 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                   key={num}
                   type="button"
                   onClick={() => setActiveCallAttemptNum(num)}
-                  className={`py-2 px-1 rounded-lg text-[11px] font-extrabold transition-all text-center border ${
+                  className={`py-2.5 px-1.5 rounded-xl text-xs font-extrabold transition-all text-center border cursor-pointer ${
                     isSelected
-                      ? 'bg-dongeun-royal text-white border-blue-400 shadow-md ring-2 ring-blue-400/40'
+                      ? 'bg-dongeun-royal text-white border-blue-600 shadow-md ring-2 ring-blue-400/40 font-black'
                       : existing
                       ? existing.call_status === 'Javob Berdi'
-                        ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700'
+                        ? 'bg-emerald-50 text-emerald-900 border-emerald-300 font-bold'
                         : existing.call_status === 'Gushakni ko‘tarmadi'
-                        ? 'bg-red-950/80 text-red-300 border-red-700'
-                        : 'bg-amber-950/80 text-amber-300 border-amber-700'
-                      : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-750'
+                        ? 'bg-red-50 text-red-900 border-red-300 font-bold'
+                        : 'bg-amber-50 text-amber-900 border-amber-300 font-bold'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 font-semibold'
                   }`}
                 >
                   <div>{num}-Qo‘ng‘iroq</div>
                   {existing && (
-                    <span className="block text-[8px] font-bold truncate mt-0.5 opacity-90">
+                    <span className="block text-[10px] font-bold truncate mt-0.5 opacity-90">
                       {existing.call_status === 'Javob Berdi' ? '🟢 Javob Berdi' : existing.call_status === 'Gushakni ko‘tarmadi' ? '🔴 Ko‘tarmadi' : '🟡 ' + existing.call_status}
                     </span>
                   )}
@@ -225,25 +225,25 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             };
 
             return (
-              <div className="bg-slate-950/80 p-3 rounded-lg border border-slate-800 space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+              <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                   <span>{activeCallAttemptNum}-Qo‘ng‘iroq Ma’lumotlarini Kiritish:</span>
                   {currentAttempt.called_at && (
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-xs text-slate-500 font-mono">
                       Yozgan: {currentAttempt.called_by}
                     </span>
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                    <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
                       Qo‘ng‘iroq Natijasi
                     </label>
                     <select
                       value={currentAttempt.call_status}
                       onChange={(e) => updateCurrentAttempt({ call_status: e.target.value as any })}
-                      className="w-full text-xs rounded-lg border border-slate-700 bg-slate-900 text-white p-2 focus:outline-none focus:border-amber-400 font-bold"
+                      className="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white text-slate-900 p-2.5 focus:outline-none focus:border-sky-500 font-bold"
                     >
                       <option value="Javob Berdi">🟢 Javob Berdi (Gaplashildi)</option>
                       <option value="Gushakni ko‘tarmadi">🔴 Gushakni ko‘tarmadi / Band</option>
@@ -253,7 +253,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                    <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
                       Mijoz Nima Dedi / Qo‘ng‘iroq Izohi
                     </label>
                     <input
@@ -261,7 +261,8 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                       value={currentAttempt.notes}
                       onChange={(e) => updateCurrentAttempt({ notes: e.target.value })}
                       placeholder="Masalan: Telni ko'tarmadi / Ertaga soat 10:00 da tel qiling"
-                      className="w-full text-xs rounded-lg border border-slate-700 bg-slate-900 text-white p-2 focus:outline-none focus:border-amber-400 font-medium"
+                      style={{ color: '#0f172a', backgroundColor: '#ffffff' }}
+                      className="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white text-slate-900 p-2.5 focus:outline-none focus:border-sky-500 font-semibold placeholder:text-slate-400"
                     />
                   </div>
                 </div>
