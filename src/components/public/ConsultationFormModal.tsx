@@ -76,12 +76,27 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
       return;
     }
 
+    const nameParts = formData.fullName.trim().split(/\s+/);
+    const lastName = nameParts[0] || 'Arizachi';
+    const firstName = nameParts.slice(1).join(' ') || nameParts[0] || 'Talaba';
+
     try {
       await addLead({
+        first_name: firstName,
+        last_name: lastName,
         full_name: formData.fullName,
         phone: formData.phone,
+        telegram: formData.socialHandle || '',
+        interested_program: `${formData.programTarget} (${formData.fieldOfStudy || 'Yo\'nalish belgilanmagan'})`,
+        topik_level: formData.topikLevel,
+        ielts_score: formData.englishScore || formData.englishLevel,
+        desired_university: formData.targetUniversity || '',
+        desired_major: formData.fieldOfStudy || '',
         lead_source: 'So\'rovnoma',
+        status: 'Yangi Murojaat',
         notes: `[📝 Bepul Maslahat So'rovnomasi]\n` +
+          `• F.I.Sh: ${formData.fullName}\n` +
+          `• Telefon: ${formData.phone}\n` +
           `• Manzil: ${formData.address || 'Kiritilmadi'}\n` +
           `• Ta'lim: ${formData.educationLevel} (GPA: ${formData.gpa || 'N/A'})\n` +
           `• TOPIK: ${formData.topikLevel} | Ingliz: ${formData.englishLevel} (${formData.englishScore || 'N/A'})\n` +
@@ -93,7 +108,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
           `• Pasport: ${formData.foreignPassport} | Chet el safari: ${formData.travelHistory}\n` +
           `• Qo'shimcha Izoh: ${formData.additionalNotes || 'Yo\'q'}`,
         consultation_form_data: formData
-      });
+      } as any);
       setIsSubmitted(true);
     } catch (err) {
       console.error('Error submitting form:', err);
