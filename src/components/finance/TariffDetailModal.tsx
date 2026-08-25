@@ -66,8 +66,7 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
                 {tariff.categoryTitle}
               </span>
               {tariff.badge && (
-                <span className="text-[9px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded border border-emerald-500/30 flex items-center gap-1">
-                  <Sparkles className="w-2.5 h-2.5" />
+                <span className="text-[9px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded border border-emerald-500/30">
                   {tariff.badge}
                 </span>
               )}
@@ -85,8 +84,7 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
         {/* Included Services List */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
               <span>Paketga Kiritilgan Barcha Xizmat va Imkoniyatlar:</span>
             </h4>
 
@@ -99,7 +97,6 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
                   onClose();
                   onOpenEditModal(tariff);
                 }}
-                icon={<Edit3 className="w-3.5 h-3.5 text-dongeun-royal" />}
                 className="text-xs border-dongeun-royal/30 text-dongeun-royal hover:bg-blue-50 font-bold"
               >
                 ✏️ Paketni Tahrirlash
@@ -141,8 +138,7 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
 
         {/* Consultant Sales Guide */}
         <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-200 space-y-2 text-blue-900">
-          <div className="flex items-center gap-2 font-extrabold text-xs text-blue-950 uppercase tracking-wider">
-            <Info className="w-4 h-4 text-dongeun-royal" />
+          <div className="font-extrabold text-xs text-blue-950 uppercase tracking-wider">
             <span>Konsultant va Sotuvchi Uchun Maslahat:</span>
           </div>
           <p className="text-xs font-normal leading-relaxed text-blue-900">

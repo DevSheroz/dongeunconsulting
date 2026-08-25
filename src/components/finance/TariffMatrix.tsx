@@ -148,7 +148,17 @@ const INITIAL_TARIFFS: TariffCategory[] = [
       {
         name: 'Econom Paket',
         price: '$400',
-        includes: ['Hujjatlar tekshiruvi va konsultatsiya'],
+        includes: [
+          'Barcha hujjatlarni apostil va tarjima qilish;',
+          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
+          'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
+          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
+          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
+          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
+          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
+          'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
+          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi).'
+        ],
       },
       {
         name: 'Standard Paket',
@@ -263,7 +273,17 @@ const INITIAL_TARIFFS: TariffCategory[] = [
       {
         name: 'Econom Paket',
         price: '$400',
-        includes: ['Boshlang‘ich ariza topshirish'],
+        includes: [
+          'Barcha hujjatlarni apostil va tarjima qilish;',
+          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
+          'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
+          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
+          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
+          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
+          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
+          'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
+          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi).'
+        ],
       },
       {
         name: 'Standard Paket',
@@ -306,7 +326,17 @@ const INITIAL_TARIFFS: TariffCategory[] = [
       {
         name: 'Econom Paket',
         price: '$400',
-        includes: ['Professorlar bilan bog‘lanish'],
+        includes: [
+          'Barcha hujjatlarni apostil va tarjima qilish;',
+          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
+          'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
+          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
+          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
+          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
+          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
+          'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
+          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi).'
+        ],
       },
       {
         name: 'Standard Paket',
@@ -350,14 +380,14 @@ export const TariffMatrix: React.FC = () => {
 
   const [tariffs, setTariffs] = useState<TariffCategory[]>(() => {
     try {
-      const saved = localStorage.getItem('dongeun_tariffs_v12');
+      const saved = localStorage.getItem('dongeun_tariffs_v13');
       if (saved && saved !== 'undefined') {
         const parsed: TariffCategory[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed;
         }
       }
-      localStorage.setItem('dongeun_tariffs_v12', JSON.stringify(INITIAL_TARIFFS));
+      localStorage.setItem('dongeun_tariffs_v13', JSON.stringify(INITIAL_TARIFFS));
       return INITIAL_TARIFFS;
     } catch {
       return INITIAL_TARIFFS;
@@ -366,7 +396,7 @@ export const TariffMatrix: React.FC = () => {
 
   // Sync state to localStorage
   useEffect(() => {
-    localStorage.setItem('dongeun_tariffs_v12', JSON.stringify(tariffs));
+    localStorage.setItem('dongeun_tariffs_v13', JSON.stringify(tariffs));
   }, [tariffs]);
 
   const [selectedTariff, setSelectedTariff] = useState<TariffItemDetail | null>(null);
@@ -375,7 +405,7 @@ export const TariffMatrix: React.FC = () => {
   // Sync tariffs across tabs via localStorage
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'dongeun_tariffs_v12' && e.newValue) {
+      if (e.key === 'dongeun_tariffs_v13' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) setTariffs(parsed);
@@ -441,8 +471,7 @@ export const TariffMatrix: React.FC = () => {
     <div className="space-y-6">
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
         <div>
-          <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-            <Award className="w-5 h-5 text-dongeun-royal" />
+          <h3 className="text-base font-extrabold text-slate-900">
             <span>RASMIY TARIFLAR MATRITSASI (DONG-EUN CONSULTING)</span>
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -472,8 +501,7 @@ export const TariffMatrix: React.FC = () => {
                   className="group relative rounded-xl bg-slate-50 p-4 border border-slate-200 flex flex-col justify-between hover:border-dongeun-royal hover:shadow-md transition-all cursor-pointer"
                 >
                   {item.badge && (
-                    <span className="absolute -top-2.5 right-3 bg-dongeun-royal text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-xs flex items-center gap-1">
-                      <Sparkles className="w-2.5 h-2.5" />
+                    <span className="absolute -top-2.5 right-3 bg-dongeun-royal text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
                       {item.badge}
                     </span>
                   )}
@@ -507,9 +535,8 @@ export const TariffMatrix: React.FC = () => {
                           e.stopPropagation();
                           handleOpenEditModal(catIdx, itemIdx, cat.title, item);
                         }}
-                        className="text-slate-500 hover:text-dongeun-royal font-bold flex items-center gap-1 bg-white px-2 py-0.5 rounded border border-slate-200 shadow-2xs hover:border-dongeun-royal"
+                        className="text-slate-500 hover:text-dongeun-royal font-bold bg-white px-2 py-0.5 rounded border border-slate-200 shadow-2xs hover:border-dongeun-royal"
                       >
-                        <Edit3 className="w-3 h-3" />
                         <span>Tahrirlash</span>
                       </button>
                     )}
