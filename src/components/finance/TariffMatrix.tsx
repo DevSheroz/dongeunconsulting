@@ -223,27 +223,14 @@ export const TariffMatrix: React.FC = () => {
 
   const [tariffs, setTariffs] = useState<TariffCategory[]>(() => {
     try {
-      const saved = localStorage.getItem('dongeun_tariffs_v5');
+      const saved = localStorage.getItem('dongeun_tariffs_v7');
       if (saved && saved !== 'undefined') {
         const parsed: TariffCategory[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Enforce clean separation for Electron Viza from INITIAL_TARIFFS
-          const sanitized = parsed.map((cat, idx) => {
-            if (cat.title.includes('ELECTRON VIZA') || cat.title.includes('Electron')) {
-              // Always ensure Electron Viza uses its true independent default if contaminated
-              const initialEVisa = INITIAL_TARIFFS[3];
-              if (initialEVisa && Array.isArray(cat.items)) {
-                const hasContaminatedStandard = cat.items.some((it) => it.name.includes('Standard') && it.price === '$1,200');
-                if (hasContaminatedStandard) return initialEVisa;
-              }
-            }
-            return cat;
-          });
-          localStorage.setItem('dongeun_tariffs_v5', JSON.stringify(sanitized));
-          return sanitized;
+          return parsed;
         }
       }
-      localStorage.setItem('dongeun_tariffs_v5', JSON.stringify(INITIAL_TARIFFS));
+      localStorage.setItem('dongeun_tariffs_v7', JSON.stringify(INITIAL_TARIFFS));
       return INITIAL_TARIFFS;
     } catch {
       return INITIAL_TARIFFS;
@@ -252,7 +239,7 @@ export const TariffMatrix: React.FC = () => {
 
   // Sync state to localStorage
   useEffect(() => {
-    localStorage.setItem('dongeun_tariffs_v5', JSON.stringify(tariffs));
+    localStorage.setItem('dongeun_tariffs_v7', JSON.stringify(tariffs));
   }, [tariffs]);
 
   const [selectedTariff, setSelectedTariff] = useState<TariffItemDetail | null>(null);
@@ -261,7 +248,7 @@ export const TariffMatrix: React.FC = () => {
   // Sync tariffs across tabs via localStorage
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'dongeun_tariffs_v5' && e.newValue) {
+      if (e.key === 'dongeun_tariffs_v7' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) setTariffs(parsed);
@@ -306,54 +293,19 @@ export const TariffMatrix: React.FC = () => {
   ) => {
     setTariffs((prev) => {
       const safePrev = Array.isArray(prev) ? prev : INITIAL_TARIFFS;
-      const targetCategoryTitle = safePrev[catIdx]?.title || '';
-      const isTargetEVisa = targetCategoryTitle.includes('ELECTRON VIZA') || targetCategoryTitle.includes('Electron');
-      const targetName = updated.name.trim().toLowerCase();
 
+      // 100% Independent Category Logic: Editing a tariff ONLY updates that exact slot!
       const next = safePrev.map((cat, cIdx) => {
-        const isCurrentCatEVisa = cat.title.includes('ELECTRON VIZA') || cat.title.includes('Electron');
-
-        // CASE 1: Editing inside Electron Viza category
-        if (isTargetEVisa) {
-          if (cIdx === catIdx) {
-            return {
-              ...cat,
-              items: (cat.items || []).map((it, iIdx) => (iIdx === itemIdx ? { ...it, ...updated } : it)),
-            };
-          }
-          // Do NOT touch any other category!
-          return cat;
+        if (cIdx === catIdx) {
+          return {
+            ...cat,
+            items: (cat.items || []).map((it, iIdx) => (iIdx === itemIdx ? { ...it, ...updated } : it)),
+          };
         }
-
-        // CASE 2: Editing a regular category -> NEVER touch Electron Viza categories!
-        if (isCurrentCatEVisa) {
-          return cat;
-        }
-
-        // Regular global template sync across non-Electron categories only
-        return {
-          ...cat,
-          items: (cat.items || []).map((it) => {
-            const currentName = it.name.trim().toLowerCase();
-            if (
-              currentName === targetName ||
-              (targetName.includes('econom') && currentName.includes('econom')) ||
-              (targetName.includes('standart+') && currentName.includes('standart+')) ||
-              (targetName.includes('standard') && !targetName.includes('standart+') && currentName.includes('standard') && !currentName.includes('standart+'))
-            ) {
-              return {
-                ...it,
-                price: updated.price,
-                badge: updated.badge,
-                includes: [...updated.includes],
-              };
-            }
-            return it;
-          }),
-        };
+        return cat;
       });
 
-      localStorage.setItem('dongeun_tariffs_v5', JSON.stringify(next));
+      localStorage.setItem('dongeun_tariffs_v7', JSON.stringify(next));
       return next;
     });
   };
