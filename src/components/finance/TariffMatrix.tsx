@@ -231,7 +231,23 @@ const INITIAL_TARIFFS: TariffCategory[] = [
       {
         name: 'Standart+ Paket',
         price: '$3,000',
-        includes: ['To‘liq konsultatsiya va viza topshirish'],
+        badge: 'Kengaytirilgan',
+        includes: [
+          'Barcha hujjatlarni apostil va tarjima qilish;',
+          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
+          'Study plan (o‘qish rejasi) yozib berish;',
+          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
+          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
+          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
+          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
+          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
+          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
+          '1 oylik KDB bank hisob raqamiga pul qo‘yib berish, yo‘lkira xarajatlarini qoplash (1 oylik bank shot);',
+          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
+          'Toshkent shahriga birga borib Vizaga topshirish va yo‘lkira xarajatlarini qoplash;',
+          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
+          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
+        ],
       },
       {
         name: 'Standard Paket',
@@ -334,14 +350,14 @@ export const TariffMatrix: React.FC = () => {
 
   const [tariffs, setTariffs] = useState<TariffCategory[]>(() => {
     try {
-      const saved = localStorage.getItem('dongeun_tariffs_v11');
+      const saved = localStorage.getItem('dongeun_tariffs_v12');
       if (saved && saved !== 'undefined') {
         const parsed: TariffCategory[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed;
         }
       }
-      localStorage.setItem('dongeun_tariffs_v11', JSON.stringify(INITIAL_TARIFFS));
+      localStorage.setItem('dongeun_tariffs_v12', JSON.stringify(INITIAL_TARIFFS));
       return INITIAL_TARIFFS;
     } catch {
       return INITIAL_TARIFFS;
@@ -350,7 +366,7 @@ export const TariffMatrix: React.FC = () => {
 
   // Sync state to localStorage
   useEffect(() => {
-    localStorage.setItem('dongeun_tariffs_v11', JSON.stringify(tariffs));
+    localStorage.setItem('dongeun_tariffs_v12', JSON.stringify(tariffs));
   }, [tariffs]);
 
   const [selectedTariff, setSelectedTariff] = useState<TariffItemDetail | null>(null);
@@ -359,7 +375,7 @@ export const TariffMatrix: React.FC = () => {
   // Sync tariffs across tabs via localStorage
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'dongeun_tariffs_v11' && e.newValue) {
+      if (e.key === 'dongeun_tariffs_v12' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) setTariffs(parsed);
