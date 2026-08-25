@@ -183,8 +183,14 @@ export const DirectorDashboard: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pt-1">
           {[
+            {
+              name: '📝 Bepul Maslahat So‘rovnomasi',
+              count: leads.filter((l) => l?.lead_source === 'So\'rovnoma' || (l?.notes && l.notes.includes('So\'rovnoma'))).length,
+              barColor: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600',
+              badge: '🟢 Vebsayt So‘rovnomasi'
+            },
             {
               name: 'Instagram',
               count: leads.filter((l) => l?.lead_source === 'Instagram').length,
@@ -203,7 +209,7 @@ export const DirectorDashboard: React.FC = () => {
             {
               name: 'Call Center Qo‘ng‘iroq',
               count: leads.filter((l) => l?.lead_source === 'Call Center').length,
-              barColor: 'bg-amber-500'
+              barColor: 'bg-indigo-600'
             },
             {
               name: 'Do‘st / Referral Tavsiya',
@@ -218,18 +224,30 @@ export const DirectorDashboard: React.FC = () => {
           ].map((item) => {
             const total = Math.max(leads.length, 1);
             const pct = Math.round((item.count / total) * 100);
+            const isSorovnoma = item.name.includes('So‘rovnoma');
             return (
-              <div key={item.name} className="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-2.5 hover:border-slate-300 transition-all">
+              <div
+                key={item.name}
+                className={`p-4 rounded-xl border space-y-2.5 transition-all ${
+                  isSorovnoma
+                    ? 'bg-amber-50/90 border-amber-300 shadow-md ring-2 ring-amber-400/30'
+                    : 'bg-slate-50 border-slate-200/80 hover:border-slate-300'
+                }`}
+              >
                 <div className="flex items-center justify-between text-xs font-bold text-slate-900">
-                  <span>{item.name}</span>
-                  <span className="font-black text-dongeun-royal">{pct}%</span>
+                  <span className={isSorovnoma ? 'text-amber-950 font-black' : 'text-slate-900'}>{item.name}</span>
+                  <span className={isSorovnoma ? 'font-black text-amber-700 bg-amber-200/80 px-2 py-0.5 rounded' : 'font-black text-dongeun-royal'}>
+                    {pct}%
+                  </span>
                 </div>
-                <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
                   <div className={`h-full ${item.barColor} transition-all duration-500`} style={{ width: `${Math.max(pct, 5)}%` }} />
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono">
-                  <span>Kelib tushgan lidlar:</span>
-                  <span className="font-extrabold text-slate-900">{item.count} ta</span>
+                <div className="flex items-center justify-between text-[11px] text-slate-600 font-mono">
+                  <span>Topshirganlar:</span>
+                  <span className={`font-extrabold ${isSorovnoma ? 'text-amber-950 text-xs font-black' : 'text-slate-900'}`}>
+                    {item.count} ta murojaat
+                  </span>
                 </div>
               </div>
             );
