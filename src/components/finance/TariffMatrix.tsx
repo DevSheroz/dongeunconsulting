@@ -297,30 +297,51 @@ export const TariffMatrix: React.FC = () => {
   ) => {
     setTariffs((prev) => {
       const safePrev = Array.isArray(prev) ? prev : INITIAL_TARIFFS;
+      const targetCategoryTitle = safePrev[catIdx]?.title || '';
+      const isEditingEVisa = targetCategoryTitle.includes('ELECTRON VIZA') || targetCategoryTitle.includes('Electron');
       const targetName = updated.name.trim().toLowerCase();
 
-      // Global Master Template Sync: Updating one tariff name (e.g. Econom, Standard, Standart+, Premium)
-      // automatically syncs all tariffs sharing that name across all categories!
-      const next = safePrev.map((cat) => ({
-        ...cat,
-        items: (cat.items || []).map((it) => {
-          const currentName = it.name.trim().toLowerCase();
-          if (
-            currentName === targetName ||
-            (targetName.includes('econom') && currentName.includes('econom')) ||
-            (targetName.includes('standart+') && currentName.includes('standart+')) ||
-            (targetName.includes('standard') && !targetName.includes('standart+') && currentName.includes('standard') && !currentName.includes('standart+'))
-          ) {
+      const next = safePrev.map((cat, cIdx) => {
+        const isCatEVisa = cat.title.includes('ELECTRON VIZA') || cat.title.includes('Electron');
+
+        // Rule: Electron Viza tariffs are strictly independent exceptions!
+        if (isEditingEVisa) {
+          // If editing an Electron Viza category, only update this exact item inside Electron Viza category
+          if (cIdx === catIdx) {
             return {
-              ...it,
-              price: updated.price,
-              badge: updated.badge,
-              includes: [...updated.includes],
+              ...cat,
+              items: (cat.items || []).map((it, iIdx) => (iIdx === itemIdx ? { ...it, ...updated } : it)),
             };
           }
-          return it;
-        }),
-      }));
+          return cat;
+        }
+
+        // If editing a regular non-Electron Viza category, skip Electron Viza categories during global sync!
+        if (isCatEVisa) {
+          return cat;
+        }
+
+        return {
+          ...cat,
+          items: (cat.items || []).map((it) => {
+            const currentName = it.name.trim().toLowerCase();
+            if (
+              currentName === targetName ||
+              (targetName.includes('econom') && currentName.includes('econom')) ||
+              (targetName.includes('standart+') && currentName.includes('standart+')) ||
+              (targetName.includes('standard') && !targetName.includes('standart+') && currentName.includes('standard') && !currentName.includes('standart+'))
+            ) {
+              return {
+                ...it,
+                price: updated.price,
+                badge: updated.badge,
+                includes: [...updated.includes],
+              };
+            }
+            return it;
+          }),
+        };
+      });
 
       localStorage.setItem('dongeun_tariffs_v3', JSON.stringify(next));
       return next;

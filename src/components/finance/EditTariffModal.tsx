@@ -79,9 +79,15 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
-        <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-950 font-bold leading-relaxed text-xs shadow-xs">
-          ⚡ <strong>NOM BO'YICHA GLOBAL QOLIP TAHRIRLASH:</strong> Ushbu <u>"{name}"</u> tarifining narxi yoki xizmatlarini o'zgartirishingiz bilan barcha bo'limlardagi shu nomli tariflar bir lahzada o'zgaradi!
-        </div>
+        {tariff.categoryTitle.includes('ELECTRON VIZA') || tariff.categoryTitle.includes('Electron') ? (
+          <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 text-purple-950 font-bold leading-relaxed text-xs shadow-xs">
+            ⚡ <strong>ELECTRON VIZA MUSTASNO TARIF:</strong> Ushbu <u>"{name}"</u> tarifi alohida mustaqil paket bo‘lib, o‘zgartirishlar faqat Electron Viza bo‘limida saqlanadi!
+          </div>
+        ) : (
+          <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-950 font-bold leading-relaxed text-xs shadow-xs">
+            ⚡ <strong>NOM BO‘YICHA GLOBAL QOLIP:</strong> Ushbu <u>"{name}"</u> tarifini o‘zgartirishingiz bilan barcha oddiy bo‘limlardagi shu nomli tariflar bir lahzada o‘zgaradi (Electron Viza bundan mustasno).
+          </div>
+        )}
 
         {/* Form Inputs Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
