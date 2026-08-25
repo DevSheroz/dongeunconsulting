@@ -134,20 +134,6 @@ const INITIAL_TARIFFS: TariffCategory[] = [
       {
         name: 'Econom Paket',
         price: '$400',
-        includes: ['Hujjatlar tekshiruvi va konsultatsiya'],
-      },
-      {
-        name: 'Standard Paket',
-        price: '$1,200',
-        includes: ['To‘liq hujjat tayyorlash', 'Universitet arizasi'],
-      },
-  {
-    title: '3. KASBIY TA’LIM — TOPIK 2 / IELTS 5.5',
-    subtitle: 'Kasbiy ta’lim va kollej dasturlari',
-    items: [
-      {
-        name: 'Econom Paket',
-        price: '$400',
         includes: [
           'Barcha hujjatlarni apostil va tarjima qilish;',
           'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
@@ -374,20 +360,47 @@ const INITIAL_TARIFFS: TariffCategory[] = [
   },
 ];
 
+const OFFICIAL_ECONOM_INCLUDES = [
+  'Barcha hujjatlarni apostil va tarjima qilish;',
+  'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
+  'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
+  'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
+  'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
+  'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
+  'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
+  'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
+  'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi).'
+];
+
 export const TariffMatrix: React.FC = () => {
   const { role } = useAuth();
   const isEmployee = role !== 'STUDENT';
 
   const [tariffs, setTariffs] = useState<TariffCategory[]>(() => {
     try {
-      const saved = localStorage.getItem('dongeun_tariffs_v13');
+      const saved = localStorage.getItem('dongeun_tariffs_v30');
       if (saved && saved !== 'undefined') {
         const parsed: TariffCategory[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
+          // Force migration: ensure all Standart+ packages are $3,000 and Econom packages have 9-point includes!
+          return parsed.map((cat) => ({
+            ...cat,
+            items: cat.items.map((it) => {
+              const lowerName = it.name.toLowerCase();
+              if (lowerName.includes('standart+') || lowerName.includes('standard+')) {
+                return { ...it, price: '$3,000' };
+              }
+              if (lowerName.includes('econom') || lowerName.includes('ekonom')) {
+                if (!Array.isArray(it.includes) || it.includes.length < 5) {
+                  return { ...it, includes: OFFICIAL_ECONOM_INCLUDES };
+                }
+              }
+              return it;
+            }),
+          }));
         }
       }
-      localStorage.setItem('dongeun_tariffs_v13', JSON.stringify(INITIAL_TARIFFS));
+      localStorage.setItem('dongeun_tariffs_v30', JSON.stringify(INITIAL_TARIFFS));
       return INITIAL_TARIFFS;
     } catch {
       return INITIAL_TARIFFS;
@@ -396,7 +409,7 @@ export const TariffMatrix: React.FC = () => {
 
   // Sync state to localStorage
   useEffect(() => {
-    localStorage.setItem('dongeun_tariffs_v13', JSON.stringify(tariffs));
+    localStorage.setItem('dongeun_tariffs_v30', JSON.stringify(tariffs));
   }, [tariffs]);
 
   const [selectedTariff, setSelectedTariff] = useState<TariffItemDetail | null>(null);
@@ -405,7 +418,7 @@ export const TariffMatrix: React.FC = () => {
   // Sync tariffs across tabs via localStorage
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'dongeun_tariffs_v13' && e.newValue) {
+      if (e.key === 'dongeun_tariffs_v30' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) setTariffs(parsed);
