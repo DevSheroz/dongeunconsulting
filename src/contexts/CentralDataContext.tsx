@@ -1800,12 +1800,25 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           setLogs(dbLogs as ActivityLog[]);
         }
 
-        // 6. Fetch Follow-Ups
+        // 6. Fetch Follow-Ups (Merge with local backup for 100% data retention)
+        const localBackupRaw = localStorage.getItem('dongeun_follow_ups_backup');
+        let localBackup: FollowUp[] = [];
+        try {
+          if (localBackupRaw) localBackup = JSON.parse(localBackupRaw);
+        } catch (e) {}
+
         const { data: dbFollowUps, error: fuErr } = await supabase.from('follow_ups').select('*').order('created_at', { ascending: false });
         if (fuErr) {
           console.error('[Supabase Sync ERROR] Fetching follow_ups failed:', fuErr);
+          if (localBackup.length > 0) setFollowUps(localBackup);
         } else if (dbFollowUps) {
-          setFollowUps(dbFollowUps as FollowUp[]);
+          const dbIds = new Set(dbFollowUps.map((f: any) => f.id));
+          const unsyncedLocal = localBackup.filter((f) => !dbIds.has(f.id));
+          const merged = [...dbFollowUps, ...unsyncedLocal] as FollowUp[];
+          setFollowUps(merged);
+          localStorage.setItem('dongeun_follow_ups_backup', JSON.stringify(merged));
+        } else if (localBackup.length > 0) {
+          setFollowUps(localBackup);
         }
 
         // 7. Audit & Update Consultant record (Sardor Rahimov -> Botirali Kholikov) specifically in public.consultants
@@ -2569,12 +2582,23 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
     }
 
-    setFollowUps((prev) => [created, ...(Array.isArray(prev) ? prev.filter((f) => f.id !== created.id) : [])]);
+    setFollowUps((prev) => {
+      const safe = Array.isArray(prev) ? prev.filter((f) => f.id !== created.id) : [];
+      const updated = [created, ...safe];
+      localStorage.setItem('dongeun_follow_ups_backup', JSON.stringify(updated));
+      return updated;
+    });
     return created;
   };
 
   const updateFollowUp = async (id: string, updates: Partial<FollowUp>) => {
-    setFollowUps((prev) => (Array.isArray(prev) ? prev : []).map((f) => (f.id === id ? { ...f, ...updates } : f)));
+    setFollowUps((prev) => {
+      const safe = Array.isArray(prev) ? prev : [];
+      const updated = safe.map((f) => (f.id === id ? { ...f, ...updates } : f));
+      localStorage.setItem('dongeun_follow_ups_backup', JSON.stringify(updated));
+      return updated;
+    });
+
     if (isSupabaseConfigured() && supabase && !id.startsWith('f_')) {
       try {
         const { error } = await supabase.from('follow_ups').update(updates).eq('id', id);
@@ -2586,7 +2610,13 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const deleteFollowUp = async (id: string) => {
-    setFollowUps((prev) => (Array.isArray(prev) ? prev : []).filter((f) => f.id !== id));
+    setFollowUps((prev) => {
+      const safe = Array.isArray(prev) ? prev : [];
+      const updated = safe.filter((f) => f.id !== id);
+      localStorage.setItem('dongeun_follow_ups_backup', JSON.stringify(updated));
+      return updated;
+    });
+
     if (isSupabaseConfigured() && supabase && !id.startsWith('f_')) {
       try {
         const { error } = await supabase.from('follow_ups').delete().eq('id', id);
