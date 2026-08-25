@@ -186,6 +186,12 @@ const INITIAL_TARIFFS: TariffCategory[] = [
         includes: ['Universitet va grant arizalari'],
       },
       {
+        name: 'Standart+ Paket',
+        price: '$2,500',
+        badge: 'Kengaytirilgan',
+        includes: ['Kengaytirilgan akademiya va grant ko‘magi', 'Viza va barcha hujjatlar topshirig‘i'],
+      },
+      {
         name: 'Premium Paket',
         price: 'Kelishiladi',
         badge: 'Individual',
@@ -208,6 +214,12 @@ const INITIAL_TARIFFS: TariffCategory[] = [
         includes: ['To‘liq akademik va grant konsultatsiyasi'],
       },
       {
+        name: 'Standart+ Paket',
+        price: '$3,000',
+        badge: 'Kengaytirilgan',
+        includes: ['Magistratura ilmiy izlanish va grant topshirish', 'To‘liq viza va universitet ko‘magi'],
+      },
+      {
         name: 'Premium Paket',
         price: 'Kelishiladi',
         badge: 'Individual',
@@ -223,14 +235,14 @@ export const TariffMatrix: React.FC = () => {
 
   const [tariffs, setTariffs] = useState<TariffCategory[]>(() => {
     try {
-      const saved = localStorage.getItem('dongeun_tariffs_v7');
+      const saved = localStorage.getItem('dongeun_tariffs_v8');
       if (saved && saved !== 'undefined') {
         const parsed: TariffCategory[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed;
         }
       }
-      localStorage.setItem('dongeun_tariffs_v7', JSON.stringify(INITIAL_TARIFFS));
+      localStorage.setItem('dongeun_tariffs_v8', JSON.stringify(INITIAL_TARIFFS));
       return INITIAL_TARIFFS;
     } catch {
       return INITIAL_TARIFFS;
@@ -239,7 +251,7 @@ export const TariffMatrix: React.FC = () => {
 
   // Sync state to localStorage
   useEffect(() => {
-    localStorage.setItem('dongeun_tariffs_v7', JSON.stringify(tariffs));
+    localStorage.setItem('dongeun_tariffs_v8', JSON.stringify(tariffs));
   }, [tariffs]);
 
   const [selectedTariff, setSelectedTariff] = useState<TariffItemDetail | null>(null);
@@ -248,7 +260,7 @@ export const TariffMatrix: React.FC = () => {
   // Sync tariffs across tabs via localStorage
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'dongeun_tariffs_v7' && e.newValue) {
+      if (e.key === 'dongeun_tariffs_v8' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) setTariffs(parsed);
