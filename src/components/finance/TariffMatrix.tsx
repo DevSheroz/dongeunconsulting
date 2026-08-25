@@ -297,13 +297,32 @@ export const TariffMatrix: React.FC = () => {
   ) => {
     setTariffs((prev) => {
       const safePrev = Array.isArray(prev) ? prev : INITIAL_TARIFFS;
-      const next = [...safePrev];
-      if (next[catIdx] && Array.isArray(next[catIdx].items)) {
-        next[catIdx] = {
-          ...next[catIdx],
-          items: next[catIdx].items.map((it, i) => (i === itemIdx ? { ...it, ...updated } : it)),
-        };
-      }
+      const targetName = updated.name.trim().toLowerCase();
+
+      // Global Master Template Sync: Updating one tariff name (e.g. Econom, Standard, Standart+, Premium)
+      // automatically syncs all tariffs sharing that name across all categories!
+      const next = safePrev.map((cat) => ({
+        ...cat,
+        items: (cat.items || []).map((it) => {
+          const currentName = it.name.trim().toLowerCase();
+          if (
+            currentName === targetName ||
+            (targetName.includes('econom') && currentName.includes('econom')) ||
+            (targetName.includes('standart+') && currentName.includes('standart+')) ||
+            (targetName.includes('standard') && !targetName.includes('standart+') && currentName.includes('standard') && !currentName.includes('standart+'))
+          ) {
+            return {
+              ...it,
+              price: updated.price,
+              badge: updated.badge,
+              includes: [...updated.includes],
+            };
+          }
+          return it;
+        }),
+      }));
+
+      localStorage.setItem('dongeun_tariffs_v3', JSON.stringify(next));
       return next;
     });
   };
