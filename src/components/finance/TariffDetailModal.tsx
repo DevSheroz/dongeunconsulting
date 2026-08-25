@@ -131,9 +131,8 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
                 );
               }
               return (
-                <li key={idx} className="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                  <span className="font-semibold text-slate-800 leading-snug">{inc}</span>
+                <li key={idx} className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  <span className="font-semibold text-slate-800 leading-snug">• {inc}</span>
                 </li>
               );
             })}
