@@ -5,39 +5,28 @@ import { Button } from '../../components/common/Button';
 import { Eye, EyeOff, Lock, User, ArrowRight, Headphones, Phone, Sparkles, FileText } from 'lucide-react';
 import { ConsultationFormModal } from '../../components/public/ConsultationFormModal';
 
-/* ─── Official Logo Component with Royal Blue Neon Glow ─── */
+/* ─── Official Logo Component using uploaded image ─── */
 const DongEunLogo = ({ badge = false }: { badge?: boolean }) => {
   if (badge) {
-    // Tizimga kirish kartasi tepasidagi Qirollik Ko'k (Royal Blue) neon porlovchi belgi
+    // Tizimga kirish kartasi tepasidagi belgi (main logo)
     return (
-      <div className="relative h-18 flex items-center justify-center select-none mb-1 group">
-        {/* Qirollik Ko'k Neon Fon Nuri */}
-        <div className="absolute inset-0 bg-blue-600/20 rounded-full filter blur-xl animate-pulse" />
+      <div className="h-16 flex items-center justify-center select-none mb-1">
         <img
           src="/main logo 2026년 8월 26일 오후 08_39_18.png"
           alt="Dong-Eun Shield Logo"
-          className="relative h-full w-auto object-contain transition-all duration-300"
-          style={{
-            filter: 'drop-shadow(0 0 12px rgba(29, 78, 216, 0.8)) drop-shadow(0 0 24px rgba(29, 78, 216, 0.45))',
-          }}
+          className="h-full w-auto object-contain drop-shadow-xs"
         />
       </div>
     );
   }
 
-  // Chap tomondagi Qirollik Ko'k neon nur taratuvchi asosiy logotip
+  // Chap tomondagi asosiy to'liq logotip (dongeunconsulting)
   return (
-    <div className="relative w-full flex justify-center md:justify-start select-none group">
-      {/* Qirollik Ko'k Neon Ambient Glow Halo */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4/5 h-4/5 bg-blue-600/20 rounded-full filter blur-3xl pointer-events-none animate-pulse" />
+    <div className="w-full flex justify-center md:justify-start select-none">
       <img
         src="/dong_eun_consulting_logo_darkerblue_red (1).png"
         alt="Dong-Eun Consulting Main Logo"
-        className="relative w-full max-w-xl h-auto object-contain transition-all duration-500 hover:scale-[1.01]"
-        style={{
-          filter:
-            'drop-shadow(0 0 15px rgba(29, 78, 216, 0.8)) drop-shadow(0 0 35px rgba(29, 78, 216, 0.45)) drop-shadow(0 0 55px rgba(29, 78, 216, 0.25))',
-        }}
+        className="w-full max-w-xl h-auto object-contain drop-shadow-sm"
       />
     </div>
   );
