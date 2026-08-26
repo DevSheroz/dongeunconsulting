@@ -8,24 +8,24 @@ import { ConsultationFormModal } from '../../components/public/ConsultationFormM
 /* ─── Official Logo Component using uploaded image ─── */
 const DongEunLogo = ({ badge = false }: { badge?: boolean }) => {
   if (badge) {
-    // Login kartasi tepasidagi toza belgi
+    // Tizimga kirish kartasi tepasidagi belgi (main logo)
     return (
-      <div className="h-14 flex items-center justify-center select-none mb-1">
+      <div className="h-16 flex items-center justify-center select-none mb-1">
         <img
-          src="/dong_eun_consulting_logo_darkerblue_red (1).png"
-          alt="Dong-Eun Consulting Logo"
-          className="h-full w-auto object-contain"
+          src="/main logo 2026년 8월 26일 오후 08_39_18.png"
+          alt="Dong-Eun Shield Logo"
+          className="h-full w-auto object-contain drop-shadow-xs"
         />
       </div>
     );
   }
 
-  // Chap tomondagi asosiy to'liq logotip
+  // Chap tomondagi asosiy to'liq logotip (dongeunconsulting)
   return (
     <div className="w-full flex justify-center md:justify-start select-none">
       <img
         src="/dong_eun_consulting_logo_darkerblue_red (1).png"
-        alt="Dong-Eun Consulting"
+        alt="Dong-Eun Consulting Main Logo"
         className="w-full max-w-xl h-auto object-contain drop-shadow-sm"
       />
     </div>
