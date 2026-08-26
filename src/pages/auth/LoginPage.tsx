@@ -5,28 +5,39 @@ import { Button } from '../../components/common/Button';
 import { Eye, EyeOff, Lock, User, ArrowRight, Headphones, Phone, Sparkles, FileText } from 'lucide-react';
 import { ConsultationFormModal } from '../../components/public/ConsultationFormModal';
 
-/* ─── Official Logo Component using uploaded image ─── */
+/* ─── Official Logo Component with Royal Blue Neon Glow ─── */
 const DongEunLogo = ({ badge = false }: { badge?: boolean }) => {
   if (badge) {
-    // Tizimga kirish kartasi tepasidagi belgi (main logo)
+    // Tizimga kirish kartasi tepasidagi Qirollik Ko'k (Royal Blue) neon porlovchi belgi
     return (
-      <div className="h-16 flex items-center justify-center select-none mb-1">
+      <div className="relative h-18 flex items-center justify-center select-none mb-1 group">
+        {/* Qirollik Ko'k Neon Fon Nuri */}
+        <div className="absolute inset-0 bg-blue-600/20 rounded-full filter blur-xl animate-pulse" />
         <img
           src="/main logo 2026년 8월 26일 오후 08_39_18.png"
           alt="Dong-Eun Shield Logo"
-          className="h-full w-auto object-contain drop-shadow-xs"
+          className="relative h-full w-auto object-contain transition-all duration-300"
+          style={{
+            filter: 'drop-shadow(0 0 12px rgba(29, 78, 216, 0.8)) drop-shadow(0 0 24px rgba(29, 78, 216, 0.45))',
+          }}
         />
       </div>
     );
   }
 
-  // Chap tomondagi asosiy to'liq logotip (dongeunconsulting)
+  // Chap tomondagi Qirollik Ko'k neon nur taratuvchi asosiy logotip
   return (
-    <div className="w-full flex justify-center md:justify-start select-none">
+    <div className="relative w-full flex justify-center md:justify-start select-none group">
+      {/* Qirollik Ko'k Neon Ambient Glow Halo */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4/5 h-4/5 bg-blue-600/20 rounded-full filter blur-3xl pointer-events-none animate-pulse" />
       <img
         src="/dong_eun_consulting_logo_darkerblue_red (1).png"
         alt="Dong-Eun Consulting Main Logo"
-        className="w-full max-w-xl h-auto object-contain drop-shadow-sm"
+        className="relative w-full max-w-xl h-auto object-contain transition-all duration-500 hover:scale-[1.01]"
+        style={{
+          filter:
+            'drop-shadow(0 0 15px rgba(29, 78, 216, 0.8)) drop-shadow(0 0 35px rgba(29, 78, 216, 0.45)) drop-shadow(0 0 55px rgba(29, 78, 216, 0.25))',
+        }}
       />
     </div>
   );
@@ -79,9 +90,6 @@ export const LoginPage: React.FC = () => {
             <h2 className="mt-2 text-xl sm:text-2xl font-black tracking-widest text-[#1B2A4A] uppercase text-center">
               TIZIMGA KIRISH
             </h2>
-            <p className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-widest mt-1 text-center">
-              ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA
-            </p>
           </div>
 
           {/* Xato xabari */}
@@ -97,18 +105,14 @@ export const LoginPage: React.FC = () => {
               <label className="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
                 Foydalanuvchi Nomi / Email:
               </label>
-              <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
-                <input
-                  type="text"
-                  name="username"
-                  autoComplete="username"
-                  placeholder="Masalan: talaba, konsultant, admin..."
-                  value={username}
-                  onChange={(e) => { setUsername(e.target.value); if (errorMsg) setErrorMsg(''); }}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 text-slate-900 pl-10 pr-3 py-3 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all"
-                />
-              </div>
+              <input
+                type="text"
+                name="username"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => { setUsername(e.target.value); if (errorMsg) setErrorMsg(''); }}
+                className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 text-slate-900 px-3.5 py-3 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all shadow-2xs"
+              />
             </div>
 
             <div>
@@ -116,15 +120,13 @@ export const LoginPage: React.FC = () => {
                 Parol:
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   name="password"
                   autoComplete="current-password"
-                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); if (errorMsg) setErrorMsg(''); }}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 text-slate-900 pl-10 pr-10 py-3 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all"
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 text-slate-900 pl-3.5 pr-10 py-3 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all shadow-2xs"
                 />
                 <button
                   type="button"
