@@ -19,6 +19,7 @@ import { KdbBankInfoPage } from './pages/kdb/KdbBankInfoPage';
 import { GroupsPage } from './pages/groups/GroupsPage';
 import { UserProfilePage } from './pages/profile/UserProfilePage';
 import { RemindersPage } from './pages/crm/RemindersPage';
+import { SalesScriptsAndQuizWidget } from './components/crm/SalesScriptsAndQuizWidget';
 
 export const App: React.FC = () => {
   return (
@@ -40,6 +41,16 @@ export const App: React.FC = () => {
               >
                 {/* Shared User Profile Page across all roles */}
                 <Route path="/profile" element={<UserProfilePage />} />
+
+                {/* Sales Scripts, University Knowledge Base & Assessment Quiz */}
+                <Route
+                  path="/sales-scripts"
+                  element={
+                    <ProtectedRoute allowedRoles={['CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'BOSH_RAHBAR', 'RAHBAR', 'ADMIN']}>
+                      <SalesScriptsAndQuizWidget />
+                    </ProtectedRoute>
+                  }
+                />
 
                 {/* Top-Level Convenience Alias Routes */}
                 <Route path="/dashboard" element={<Navigate to="/call-center" replace />} />

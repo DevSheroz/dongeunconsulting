@@ -33,6 +33,64 @@ export interface Expense {
   created_at: string;
 }
 
+export type SalesScriptCategory =
+  | 'E’TIROZLAR_BILAN_ISH'
+  | 'TILLAR_VA_VIZA'
+  | 'NARX_VA_DISCOUNT'
+  | 'UNIVERSITETLAR'
+  | 'BOG‘LANISH_SSENARIYSI';
+
+export interface SalesScript {
+  id: string;
+  title: string;
+  category: SalesScriptCategory;
+  customer_objection: string;
+  recommended_answer: string;
+  tips: string;
+  key_selling_points: string[];
+}
+
+export interface UniversityFlashcard {
+  id: string;
+  name: string;
+  city: string;
+  tuition_per_year: string;
+  grants_info: string;
+  top_majors: string[];
+  visa_type: string;
+  key_highlights: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  module_type: 'SCRIPT' | 'UNIVERSITY';
+  related_id: string;
+  question: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+}
+
+export interface QuizResult {
+  id: string;
+  user_id: string;
+  user_name: string;
+  score: number;
+  total_questions: number;
+  percentage: number;
+  passed_question_ids: string[];
+  completed_at: string;
+}
+
+export interface EmployeeLearningProgress {
+  user_id: string;
+  passed_quiz_ids: string[];
+  total_available_quizzes: number;
+  progress_percentage: number;
+  rank_title: string;
+  last_test_date?: string;
+}
+
 export type LeadStatus =
   | 'Yangi Murojaat'
   | 'Aloqaga Chiqildi'

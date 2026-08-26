@@ -20,7 +20,8 @@ import {
   Landmark,
   UserCheck,
   User as UserIcon,
-  Bell
+  Bell,
+  BrainCircuit
 } from 'lucide-react';
 import { Button } from '../common/Button';
 
@@ -43,6 +44,7 @@ export const Sidebar: React.FC = () => {
         return [
           { to: '/consultant', label: 'Konsultant Paneli', icon: LayoutDashboard },
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
+          { to: '/sales-scripts', label: 'Sotuv Skriptlari & Test', icon: BrainCircuit },
           { to: '/consultant/students', label: 'Biriktirilgan Talabalar', icon: Users },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
           { to: '/consultant/leads', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
@@ -56,6 +58,7 @@ export const Sidebar: React.FC = () => {
         return [
           { to: '/call-center', label: 'Call Center Paneli', icon: LayoutDashboard },
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
+          { to: '/sales-scripts', label: 'Sotuv Skriptlari & Test', icon: BrainCircuit },
           { to: '/call-center/crm', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
           { to: '/call-center/followups', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
@@ -64,9 +67,12 @@ export const Sidebar: React.FC = () => {
           { to: '/call-center/universities', label: 'Universitetlar Katalogi', icon: Building2 },
         ];
       case 'DIRECTOR':
+      case 'BOSH_RAHBAR':
+      case 'RAHBAR':
         return [
           { to: '/director', label: 'Rahbar Paneli', icon: LayoutDashboard },
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
+          { to: '/sales-scripts', label: 'Sotuv Skriptlari & Test', icon: BrainCircuit },
           { to: '/director/employees', label: 'Xodimlar Boshqaruvi', icon: Users },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
           { to: '/director/reminders', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
@@ -81,6 +87,7 @@ export const Sidebar: React.FC = () => {
         return [
           { to: '/admin', label: 'Admin Paneli', icon: LayoutDashboard },
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
+          { to: '/sales-scripts', label: 'Sotuv Skriptlari & Test', icon: BrainCircuit },
           { to: '/admin/employees', label: 'Xodimlar Boshqaruvi', icon: Users },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
           { to: '/admin/reminders', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },

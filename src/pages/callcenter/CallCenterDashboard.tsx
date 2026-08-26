@@ -4,10 +4,12 @@ import { useCentralData } from '../../hooks/useCentralData';
 import { KanbanBoard } from '../../components/crm/KanbanBoard';
 import { LeadModal } from '../../components/crm/LeadModal';
 import { Lead } from '../../types';
-import { PhoneCall, UserPlus, CheckCircle2, TrendingUp, CalendarCheck, LogOut } from 'lucide-react';
+import { PhoneCall, UserPlus, CheckCircle2, TrendingUp, CalendarCheck, LogOut, BrainCircuit } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/common/Button';
 
 export const CallCenterDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
   const centralData = useCentralData();
 
@@ -149,6 +151,30 @@ export const CallCenterDashboard: React.FC = () => {
             );
           })()}
         </div>
+      </div>
+
+      {/* 📚 Sotuv Skriptlari & Bilim Testi (Dachchik) Banner */}
+      <div className="bg-gradient-to-r from-[#1B2A4A] via-slate-900 to-dongeun-navy p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col sm:flex-row items-center justify-between gap-3 text-white">
+        <div className="flex items-center gap-3">
+          <div className="p-3 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-400/30 flex-shrink-0">
+            <BrainCircuit className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-sm font-black text-white uppercase tracking-wider">Sotuv Skriptlari & Bilim Testi (Dachchik)</h3>
+            <p className="text-xs text-slate-300">
+              Mijoz e’tirozlariga javoblar, universitet ma’lumotnomalari va real-vaqt test dachchiki
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate('/sales-scripts')}
+          className="w-full sm:w-auto flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl uppercase tracking-wider transition-all shadow-md cursor-pointer border border-amber-300 whitespace-nowrap"
+        >
+          <BrainCircuit className="w-4 h-4" />
+          <span>Skriptlar & Testni Ochish 🚀</span>
+        </button>
       </div>
 
       {/* 10-Column Uzbek CRM Kanban Board */}

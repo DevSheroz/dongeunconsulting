@@ -10,16 +10,24 @@ const DongEunLogo = ({ badge = false, isDark = false }: { badge?: boolean; isDar
   if (badge) {
     return (
       <div className="h-16 flex items-center justify-center select-none mb-1">
-        <img
-          src="/main logo 2026년 8월 26일 오후 08_39_18.png"
-          alt="Dong-Eun Shield Logo"
-          className="h-full w-auto object-contain transition-all duration-300"
-          style={
+        <div
+          className={`p-2.5 rounded-2xl flex items-center justify-center border transition-all duration-300 ${
             isDark
-              ? { filter: 'drop-shadow(0 0 12px rgba(29, 78, 216, 0.9)) drop-shadow(0 0 25px rgba(29, 78, 216, 0.5))' }
-              : { filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.1))' }
-          }
-        />
+              ? 'bg-slate-900 border-slate-700/80 shadow-lg shadow-blue-900/40'
+              : 'bg-[#1B2A4A] border-slate-800 shadow-md'
+          }`}
+        >
+          <img
+            src="/dong_eun_logo_transparent.png"
+            alt="Dong-Eun Shield Logo"
+            className="h-11 w-auto object-contain transition-all duration-300"
+            style={
+              isDark
+                ? { filter: 'drop-shadow(0 0 12px rgba(29, 78, 216, 0.95))' }
+                : { filter: 'drop-shadow(0 1px 3px rgba(255, 255, 255, 0.4))' }
+            }
+          />
+        </div>
       </div>
     );
   }
@@ -95,28 +103,22 @@ export const LoginPage: React.FC = () => {
         isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'
       }`}
     >
-      {/* Top-Right Theme Toggle Button (Kunduzgi / Kechqurungi rejim) */}
+      {/* Top-Right Theme Toggle Button (Icon Only) */}
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50">
         <button
           type="button"
           onClick={toggleTheme}
-          title={isDark ? "Kunduzgi rejimga o'tish" : "Kechqurungi rejimga o'tish"}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-2xl border font-bold text-xs shadow-md transition-all cursor-pointer ${
+          title={isDark ? "Kunduzgi rejim" : "Kechqurungi rejim"}
+          className={`p-2.5 rounded-2xl border shadow-md transition-all cursor-pointer flex items-center justify-center ${
             isDark
               ? 'bg-slate-900/90 border-slate-700 text-amber-400 hover:bg-slate-800 hover:border-amber-400/50'
               : 'bg-white/90 border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
           }`}
         >
           {isDark ? (
-            <>
-              <Sun className="w-4 h-4 text-amber-400 animate-spin-slow" />
-              <span className="hidden sm:inline">Kunduzgi rejim</span>
-            </>
+            <Sun className="w-5 h-5 text-amber-400" />
           ) : (
-            <>
-              <Moon className="w-4 h-4 text-slate-600" />
-              <span className="hidden sm:inline">Kechqurungi rejim</span>
-            </>
+            <Moon className="w-5 h-5 text-slate-600" />
           )}
         </button>
       </div>
