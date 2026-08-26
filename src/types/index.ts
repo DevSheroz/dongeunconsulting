@@ -1,4 +1,4 @@
-export type UserRole = 'STUDENT' | 'CONSULTANT' | 'CALL_CENTER' | 'DIRECTOR' | 'ADMIN';
+export type UserRole = 'STUDENT' | 'CONSULTANT' | 'CALL_CENTER' | 'DIRECTOR' | 'BOSH_RAHBAR' | 'RAHBAR' | 'ADMIN';
 
 export interface User {
   id: string;
@@ -8,6 +8,29 @@ export interface User {
   role: UserRole;
   phone?: string;
   avatar_url?: string;
+}
+
+export type ExpenseCategory =
+  | 'Ofis Ijarasi'
+  | 'Reklama & Marketing'
+  | 'Oylik Maoshlar'
+  | 'Kommunal To‘lovlar'
+  | 'Transport & Viza'
+  | 'Kantselyariya'
+  | 'Boshqalar';
+
+export type ExpensePeriod = 'PERIOD_1_MAR_AUG' | 'PERIOD_2_SEP_FEB';
+
+export interface Expense {
+  id: string;
+  title: string;
+  amount: number;
+  category: ExpenseCategory;
+  date: string;
+  period: ExpensePeriod;
+  logged_by: string;
+  notes?: string;
+  created_at: string;
 }
 
 export type LeadStatus =

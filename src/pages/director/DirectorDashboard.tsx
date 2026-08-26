@@ -1,23 +1,27 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCentralData } from '../../hooks/useCentralData';
 import { KdbAndVisaDisclaimer } from '../../components/finance/KdbAndVisaDisclaimer';
 import { PendingTariffRequestsWidget } from '../../components/crm/PendingTariffRequestsWidget';
-import { Activity, Users, DollarSign, TrendingUp, Shield, Award, ArrowUpRight, Phone, FileText, PieChart, BarChart3, Layers, CheckCircle2, Instagram, Send, Globe, Megaphone } from 'lucide-react';
+import { ExpensesManagerWidget } from '../../components/finance/ExpensesManagerWidget';
+import { Activity, Users, DollarSign, TrendingUp, Shield, Award, ArrowUpRight, Phone, FileText, PieChart, BarChart3, Layers, CheckCircle2, Instagram, Send, Globe, Megaphone, CreditCard } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 export const DirectorDashboard: React.FC = () => {
   const { user } = useAuth();
   const centralData = useCentralData();
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'EXPENSES'>('OVERVIEW');
 
   const leads = centralData?.leads || [];
   const students = centralData?.students || [];
   const contracts = centralData?.contracts || [];
   const payments = centralData?.payments || [];
   const logs = centralData?.logs || [];
+  const expenses = centralData?.expenses || [];
 
   const totalRevenue = (contracts || []).reduce((acc, c) => acc + (c?.paid_amount || 0), 0);
   const totalContractAmount = (contracts || []).reduce((acc, c) => acc + (c?.contract_amount || 0), 0);
+  const totalExpenses = (expenses || []).reduce((acc, e) => acc + (e?.amount || 0), 0);
   const conversionRate = leads.length > 0 ? Math.round((students.length / leads.length) * 100) : 0;
 
   // Monthly Revenue Chart Data
@@ -34,30 +38,65 @@ export const DirectorDashboard: React.FC = () => {
     { category: 'Kasbiy Ta’lim & Electron Viza', amount: totalRevenue * 0.20, percent: '20%', color: 'bg-purple-600' },
   ];
 
+  const roleTitle = user?.role === 'BOSH_RAHBAR' ? 'BOSH RAHBAR' : user?.role === 'RAHBAR' ? 'RAHBAR' : 'RAHBAR';
+
   return (
     <div className="space-y-6">
       {/* Executive Header Banner */}
-      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 rounded-3xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest">
-            <Shield className="w-4 h-4 text-sky-400" />
-            <span>Koreya Ta’lim Konsalting Rahbari Paneli</span>
+          <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-widest">
+            <Shield className="w-4 h-4 text-amber-400" />
+            <span>Koreya Ta’lim Konsalting — {roleTitle} Paneli</span>
           </div>
-          <h2 className="text-xl font-black mt-1 text-white">Moliya & Jamlovchi Tushum Analitikasi</h2>
+          <h2 className="text-2xl font-black mt-1 text-white">Moliya, Tushumlar & Xarajatlar Boshqaruvi</h2>
           <p className="text-xs text-slate-300 mt-0.5">
-            Barcha shartnomalar, kassa tushumlari va real-vaqt statistikasi
+            Barcha shartnomalar, kassa tushumlari, 6 oylik xarajatlar va real-vaqt statistikasi (Teng dostup)
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-sky-400/20 text-sky-300 px-3.5 py-1.5 rounded-full border border-sky-400/30 font-extrabold text-xs">
-          <span>Kompaniya Moliya Analitikasi Faol</span>
+        <div className="flex items-center gap-2 bg-amber-400/20 text-amber-300 px-4 py-2 rounded-2xl border border-amber-400/30 font-extrabold text-xs">
+          <span>● Teng Huquqli Boshqaruv Faol</span>
         </div>
       </div>
 
-      {/* Pending Student Tariff Requests Widget */}
-      <PendingTariffRequestsWidget />
+      {/* Main Tab Navigation Buttons */}
+      <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab('OVERVIEW')}
+          className={`flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
+            activeTab === 'OVERVIEW'
+              ? 'bg-[#1B2A4A] text-white shadow-md'
+              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <BarChart3 className="w-4 h-4" />
+          <span>MOLIYA & TUSHUMLAR ANALITIKASI</span>
+        </button>
 
-      {/* Financial Overview Metrics */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('EXPENSES')}
+          className={`flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
+            activeTab === 'EXPENSES'
+              ? 'bg-[#1B2A4A] text-white shadow-md'
+              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <CreditCard className="w-4 h-4 text-amber-400" />
+          <span>XARAJATLAR & 6 OYLIK ANALITIKA</span>
+        </button>
+      </div>
+
+      {activeTab === 'EXPENSES' ? (
+        <ExpensesManagerWidget />
+      ) : (
+        <>
+          {/* Pending Student Tariff Requests Widget */}
+          <PendingTariffRequestsWidget />
+
+          {/* Financial Overview Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
@@ -298,6 +337,8 @@ export const DirectorDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

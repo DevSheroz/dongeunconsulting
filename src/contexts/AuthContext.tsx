@@ -137,6 +137,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       case 'CALL_CENTER':
         return '/call-center';
       case 'DIRECTOR':
+      case 'BOSH_RAHBAR':
+      case 'RAHBAR':
         return '/director';
       case 'ADMIN':
         return '/admin';

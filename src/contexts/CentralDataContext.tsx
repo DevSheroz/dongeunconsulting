@@ -14,6 +14,7 @@ import {
   FollowUp,
   University,
   Consultant,
+  Expense,
 } from '../types';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
@@ -1334,6 +1335,144 @@ const SEED_LOGS: ActivityLog[] = [
   },
 ];
 
+const SEED_EXPENSES: Expense[] = [
+  // 1-Olti Oylik (Mart - Avgust)
+  {
+    id: 'exp-101',
+    title: 'Ofis Oylik Ijarasi (Farg‘ona filiali)',
+    amount: 800,
+    category: 'Ofis Ijarasi',
+    date: '2026-03-05',
+    period: 'PERIOD_1_MAR_AUG',
+    logged_by: 'Kholikov Botirali (Bosh Rahbar)',
+    notes: 'Filial ijara to‘lovi o‘tkazildi.',
+    created_at: '2026-03-05T10:00:00Z',
+  },
+  {
+    id: 'exp-102',
+    title: 'Target Reklama & Targetolog Maoshi',
+    amount: 650,
+    category: 'Reklama & Marketing',
+    date: '2026-04-10',
+    period: 'PERIOD_1_MAR_AUG',
+    logged_by: 'Donyor Qodirov (Rahbar)',
+    notes: 'Instagram va Telegram 1-bosqich target reklama kampaniyasi.',
+    created_at: '2026-04-10T14:30:00Z',
+  },
+  {
+    id: 'exp-103',
+    title: 'Xodimlar Oylik Maoshi va Bonuslar',
+    amount: 1400,
+    category: 'Oylik Maoshlar',
+    date: '2026-05-01',
+    period: 'PERIOD_1_MAR_AUG',
+    logged_by: 'Kholikov Botirali (Bosh Rahbar)',
+    notes: 'Konsultantlar va Call center xodimlari maoshi.',
+    created_at: '2026-05-01T09:00:00Z',
+  },
+  {
+    id: 'exp-104',
+    title: 'Kommunal, Internet va Elektr energiya',
+    amount: 150,
+    category: 'Kommunal To‘lovlar',
+    date: '2026-06-15',
+    period: 'PERIOD_1_MAR_AUG',
+    logged_by: 'Donyor Qodirov (Rahbar)',
+    notes: 'Uztelecom svet va optik internet to‘lovi.',
+    created_at: '2026-06-15T11:20:00Z',
+  },
+  {
+    id: 'exp-105',
+    title: 'Seul Universitetlari Viza & Apostil Xarajatlari',
+    amount: 950,
+    category: 'Transport & Viza',
+    date: '2026-07-20',
+    period: 'PERIOD_1_MAR_AUG',
+    logged_by: 'Kholikov Botirali (Bosh Rahbar)',
+    notes: 'Talabalar hujjatlarini elchixona apostil va tarjimasi.',
+    created_at: '2026-07-20T16:00:00Z',
+  },
+  {
+    id: 'exp-106',
+    title: 'A4 Qog‘oz va Ofis Kantselyariya Buyumlari',
+    amount: 90,
+    category: 'Kantselyariya',
+    date: '2026-08-05',
+    period: 'PERIOD_1_MAR_AUG',
+    logged_by: 'Donyor Qodirov (Rahbar)',
+    notes: 'Shartnomalar bosib chiqarish uchun kantselyariya.',
+    created_at: '2026-08-05T12:00:00Z',
+  },
+
+  // 2-Olti Oylik (Sentabr - Fevral)
+  {
+    id: 'exp-201',
+    title: 'Ofis Ijarasi va Ta’mirlash Xarajatlari',
+    amount: 850,
+    category: 'Ofis Ijarasi',
+    date: '2026-09-02',
+    period: 'PERIOD_2_SEP_FEB',
+    logged_by: 'Kholikov Botirali (Bosh Rahbar)',
+    notes: 'Kuzgi mavsum ijara to‘lovi.',
+    created_at: '2026-09-02T10:00:00Z',
+  },
+  {
+    id: 'exp-202',
+    title: 'Toshkent va Farg‘ona SMM Banner Reklamasi',
+    amount: 720,
+    category: 'Reklama & Marketing',
+    date: '2026-10-12',
+    period: 'PERIOD_2_SEP_FEB',
+    logged_by: 'Donyor Qodirov (Rahbar)',
+    notes: 'Koreya universitetlari qabul bannerlari.',
+    created_at: '2026-10-12T15:00:00Z',
+  },
+  {
+    id: 'exp-203',
+    title: 'Jamoa Maoshi va Yillik Bonuslar',
+    amount: 1550,
+    category: 'Oylik Maoshlar',
+    date: '2026-11-05',
+    period: 'PERIOD_2_SEP_FEB',
+    logged_by: 'Kholikov Botirali (Bosh Rahbar)',
+    notes: 'Kuzgi qabul yakunlari bo‘yicha bonuslar.',
+    created_at: '2026-11-05T11:00:00Z',
+  },
+  {
+    id: 'exp-204',
+    title: 'Toshkent Elchixona Safar Xarajatlari',
+    amount: 320,
+    category: 'Transport & Viza',
+    date: '2026-12-18',
+    period: 'PERIOD_2_SEP_FEB',
+    logged_by: 'Donyor Qodirov (Rahbar)',
+    notes: 'Talabalar viza hujjatlarini elchixonaga topshirish safari.',
+    created_at: '2026-12-18T14:00:00Z',
+  },
+  {
+    id: 'exp-205',
+    title: 'Yangi Yil Aksiyasi va Promo Bukletlar',
+    amount: 400,
+    category: 'Reklama & Marketing',
+    date: '2027-01-10',
+    period: 'PERIOD_2_SEP_FEB',
+    logged_by: 'Kholikov Botirali (Bosh Rahbar)',
+    notes: 'Yanvar aksiyasi flayer va taklifnomalari.',
+    created_at: '2027-01-10T13:00:00Z',
+  },
+  {
+    id: 'exp-206',
+    title: 'Elektr, Gaz va Ofis Kommunal To‘lovlar',
+    amount: 180,
+    category: 'Kommunal To‘lovlar',
+    date: '2027-02-15',
+    period: 'PERIOD_2_SEP_FEB',
+    logged_by: 'Donyor Qodirov (Rahbar)',
+    notes: 'Qishki mavsum kommunal harajatlari.',
+    created_at: '2027-02-15T10:00:00Z',
+  },
+];
+
 interface CentralDataContextType {
   employees: EmployeeRecord[];
   leads: Lead[];
@@ -1345,6 +1484,7 @@ interface CentralDataContextType {
   universities: University[];
   consultants: Consultant[];
   followUps: FollowUp[];
+  expenses: Expense[];
   loading: boolean;
   saveEmployee: (empData: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }) => void;
   deleteEmployee: (id: string) => void;
@@ -1365,6 +1505,8 @@ interface CentralDataContextType {
   addFollowUp: (followUp: Omit<FollowUp, 'id' | 'created_at'>) => Promise<FollowUp>;
   updateFollowUp: (id: string, updates: Partial<FollowUp>) => Promise<void>;
   deleteFollowUp: (id: string) => Promise<void>;
+  addExpense: (expenseData: Omit<Expense, 'id' | 'created_at'>) => void;
+  deleteExpense: (id: string) => void;
   submitTariffChangeRequest: (studentId: string, studentName: string, oldPackage: string, newPackage: string, newPriceDisplay: string, numericPrice: number, reason?: string) => void;
   approveTariffChangeRequest: (requestId: string, reviewerName?: string) => void;
   rejectTariffChangeRequest: (requestId: string, reviewerName?: string) => void;
@@ -1505,9 +1647,25 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   });
 
+  const [expenses, setExpenses] = useState<Expense[]>(() => {
+    try {
+      const saved = localStorage.getItem('dongeun_expenses');
+      if (saved && saved !== 'undefined') {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+      return SEED_EXPENSES;
+    } catch {
+      return SEED_EXPENSES;
+    }
+  });
+
   const [loading, setLoading] = useState(false);
 
   // Sync to localStorage
+  useEffect(() => {
+    localStorage.setItem('dongeun_expenses', JSON.stringify(expenses));
+  }, [expenses]);
   useEffect(() => {
     localStorage.setItem('dongeun_employees', JSON.stringify(employees));
   }, [employees]);
@@ -2809,12 +2967,33 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   };
 
+  const addExpense = useCallback((expenseData: Omit<Expense, 'id' | 'created_at'>) => {
+    const newExpense: Expense = {
+      ...expenseData,
+      id: `exp-${Date.now()}`,
+      created_at: new Date().toISOString(),
+    };
+    setExpenses((prev) => [newExpense, ...prev]);
+    logActivity(expenseData.logged_by, 'Xarajat Kiritildi', 'Expenses', newExpense.id, null, newExpense);
+    addNotification({
+      target_role: 'DIRECTOR',
+      title: '💳 YANGI XARAJAT KIRITILDI',
+      message: `${expenseData.logged_by} tomonidan "${expenseData.title}" ($${expenseData.amount}) xarajati kiritildi.`,
+      type: 'info',
+    });
+  }, [addNotification]);
+
+  const deleteExpense = useCallback((id: string) => {
+    setExpenses((prev) => prev.filter((exp) => exp.id !== id));
+  }, []);
+
   const safeEmployees = Array.isArray(employees) ? employees : SEED_EMPLOYEES;
   const safeLeads = Array.isArray(leads) ? leads : SEED_LEADS;
   const safeStudents = Array.isArray(students) ? students : SEED_STUDENTS;
   const safeContracts = Array.isArray(contracts) ? contracts : SEED_CONTRACTS;
   const safePayments = Array.isArray(payments) ? payments : SEED_PAYMENTS;
   const safeLogs = Array.isArray(logs) ? logs : SEED_LOGS;
+  const safeExpenses = Array.isArray(expenses) ? expenses : SEED_EXPENSES;
 
   return (
     <CentralDataContext.Provider
@@ -2825,6 +3004,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         contracts: safeContracts,
         payments: safePayments,
         logs: safeLogs,
+        expenses: safeExpenses,
         tariffRequests: Array.isArray(tariffRequests) ? tariffRequests : [],
         universities,
         consultants,
@@ -2845,6 +3025,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         addFollowUp,
         updateFollowUp,
         deleteFollowUp,
+        addExpense,
+        deleteExpense,
         submitTariffChangeRequest,
         approveTariffChangeRequest,
         rejectTariffChangeRequest,

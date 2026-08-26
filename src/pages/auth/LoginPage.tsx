@@ -5,7 +5,7 @@ import { Button } from '../../components/common/Button';
 import { Eye, EyeOff, Lock, User, ArrowRight, Headphones, Phone, Sun, Moon } from 'lucide-react';
 import { ConsultationFormModal } from '../../components/public/ConsultationFormModal';
 
-/* ─── Official Logo Component ─── */
+/* ─── Official Logo Component (Light / Dark Mode aware) ─── */
 const DongEunLogo = ({ badge = false, isDark = false }: { badge?: boolean; isDark?: boolean }) => {
   if (badge) {
     return (
@@ -13,20 +13,39 @@ const DongEunLogo = ({ badge = false, isDark = false }: { badge?: boolean; isDar
         <img
           src="/main logo 2026년 8월 26일 오후 08_39_18.png"
           alt="Dong-Eun Shield Logo"
-          className="h-full w-auto object-contain drop-shadow-sm"
+          className="h-full w-auto object-contain transition-all duration-300"
+          style={
+            isDark
+              ? { filter: 'drop-shadow(0 0 12px rgba(29, 78, 216, 0.9)) drop-shadow(0 0 25px rgba(29, 78, 216, 0.5))' }
+              : { filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.1))' }
+          }
         />
       </div>
     );
   }
 
+  // Chap tomondagi logotip: Tungi rejimda (dong_eun_consulting_transparent.png) + Qirollik Ko'k Neon Nur!
   return (
-    <div className="w-full flex justify-center md:justify-start select-none">
+    <div className="relative w-full flex justify-center md:justify-start select-none">
+      {isDark && (
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4/5 h-4/5 bg-blue-600/25 rounded-full filter blur-3xl pointer-events-none animate-pulse" />
+      )}
       <img
-        src="/dong_eun_consulting_logo_darkerblue_red (1).png"
-        alt="Dong-Eun Consulting Main Logo"
-        className={`w-full max-w-xl h-auto object-contain transition-all duration-300 ${
-          isDark ? 'drop-shadow-[0_0_20px_rgba(255,255,255,0.95)]' : 'drop-shadow-sm'
-        }`}
+        src={
+          isDark
+            ? '/dong_eun_consulting_transparent.png'
+            : '/dong_eun_consulting_logo_darkerblue_red (1).png'
+        }
+        alt="Dong-Eun Consulting Logo"
+        className="relative w-full max-w-xl h-auto object-contain transition-all duration-500"
+        style={
+          isDark
+            ? {
+                filter:
+                  'drop-shadow(0 0 16px rgba(29, 78, 216, 0.95)) drop-shadow(0 0 35px rgba(29, 78, 216, 0.75)) drop-shadow(0 0 60px rgba(29, 78, 216, 0.45))',
+              }
+            : { filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.08))' }
+        }
       />
     </div>
   );
