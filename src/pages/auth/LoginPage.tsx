@@ -11,20 +11,24 @@ const DongEunLogo = ({ badge = false, isDark = false }: { badge?: boolean; isDar
     return (
       <div className="h-16 flex items-center justify-center select-none mb-1">
         <div
-          className={`p-2.5 rounded-2xl flex items-center justify-center border transition-all duration-300 ${
+          className={`p-2.5 rounded-2xl flex items-center justify-center transition-all duration-300 ${
             isDark
-              ? 'bg-slate-900 border-slate-700/80 shadow-lg shadow-blue-900/40'
-              : 'bg-[#1B2A4A] border-slate-800 shadow-md'
+              ? 'bg-slate-900 border border-slate-700/80 shadow-lg shadow-blue-900/40'
+              : 'bg-transparent border-none'
           }`}
         >
           <img
-            src="/dong_eun_logo_transparent.png"
+            src={
+              isDark
+                ? '/dong_eun_logo_transparent.png'
+                : '/main logo 2026년 8월 26일 오후 08_39_18.png'
+            }
             alt="Dong-Eun Shield Logo"
-            className="h-11 w-auto object-contain transition-all duration-300"
+            className="h-14 w-auto object-contain transition-all duration-300"
             style={
               isDark
                 ? { filter: 'drop-shadow(0 0 12px rgba(29, 78, 216, 0.95))' }
-                : { filter: 'drop-shadow(0 1px 3px rgba(255, 255, 255, 0.4))' }
+                : { filter: 'drop-shadow(0 1px 3px rgba(0, 0, 0, 0.1))' }
             }
           />
         </div>
@@ -32,7 +36,7 @@ const DongEunLogo = ({ badge = false, isDark = false }: { badge?: boolean; isDar
     );
   }
 
-  // Chap tomondagi logotip: Tungi rejimda (dong_eun_consulting_transparent.png) + Qirollik Ko'k Neon Nur!
+  // Chap tomondagi logotip: Tungi rejimda (dong_eun_consulting_transparent.png), Kunduzgi rejimda (main logo 2026년 8월 26일 오후 08_39_18.png)
   return (
     <div className="relative w-full flex justify-center md:justify-start select-none">
       {isDark && (
@@ -42,7 +46,7 @@ const DongEunLogo = ({ badge = false, isDark = false }: { badge?: boolean; isDar
         src={
           isDark
             ? '/dong_eun_consulting_transparent.png'
-            : '/dong_eun_consulting_logo_darkerblue_red (1).png'
+            : '/main logo 2026년 8월 26일 오후 08_39_18.png'
         }
         alt="Dong-Eun Consulting Logo"
         className="relative w-full max-w-xl h-auto object-contain transition-all duration-500"
