@@ -5,71 +5,31 @@ import { Button } from '../../components/common/Button';
 import { Eye, EyeOff, Lock, User, ArrowRight, Headphones, Phone, Sparkles, FileText } from 'lucide-react';
 import { ConsultationFormModal } from '../../components/public/ConsultationFormModal';
 
-/**
- * DongEunLogo — Bitta yaxlit SVG logotip
- * D: Ko'k (#1D4ED8) | E: Qizil (#DC2626)
- * Tik chiziq: Oltin (#D97706)
- * Qalqon + yozuv: To'q vay ko'k (#1B2A4A)
- */
-const DongEunLogo = ({ size = 420, badge = false }: { size?: number; badge?: boolean }) => {
+/* ─── Official Logo Component using uploaded image ─── */
+const DongEunLogo = ({ badge = false }: { badge?: boolean }) => {
   if (badge) {
-    // Faqat qalqon — login kartasi tepasi uchun
+    // Login kartasi tepasidagi belgi (qalqon kismi)
     return (
-      <svg width={size} height={size * 1.15} viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg">
-        {/* Minoralar */}
-        <rect x="15" y="0"  width="20" height="26" rx="3" fill="#1B2A4A"/>
-        <rect x="40" y="0"  width="20" height="26" rx="3" fill="#1B2A4A"/>
-        <rect x="65" y="0"  width="20" height="26" rx="3" fill="#1B2A4A"/>
-        {/* Qalqon tanasi */}
-        <path d="M 8 24 L 92 24 L 92 68 Q 92 105 50 114 Q 8 105 8 68 Z" fill="#1B2A4A"/>
-        {/* Ichki oq maydon */}
-        <ellipse cx="50" cy="70" rx="33" ry="36" fill="#FFFFFF"/>
-        {/* D — Ko'k */}
-        <text x="34" y="89" textAnchor="middle" fill="#1D4ED8" fontSize="36" fontWeight="bold" fontFamily="Georgia,serif">D</text>
-        {/* E — Qizil */}
-        <text x="66" y="89" textAnchor="middle" fill="#DC2626" fontSize="36" fontWeight="bold" fontFamily="Georgia,serif">E</text>
-        {/* 동은 */}
-        <text x="50" y="106" textAnchor="middle" fill="#1B2A4A" fontSize="9" fontWeight="500" fontFamily="sans-serif" letterSpacing="3">동은</text>
-      </svg>
+      <div className="w-24 h-20 overflow-hidden flex items-center justify-start select-none">
+        <img
+          src="/media__1787740966437.png"
+          alt="Dong-Eun Shield"
+          className="h-full w-auto object-contain object-left max-w-none"
+          style={{ transform: 'scale(1.35)', transformOrigin: 'left center' }}
+        />
+      </div>
     );
   }
 
-  // To'liq logotip: qalqon + oltin chiziq + matn
+  // Chap tomondagi asosiy to'liq logotip
   return (
-    <svg width={size} height={size * 0.38} viewBox="0 0 520 198" xmlns="http://www.w3.org/2000/svg">
-      {/* ── QALQON ── */}
-      {/* Minoralar */}
-      <rect x="10" y="4"  width="34" height="42" rx="4" fill="#1B2A4A"/>
-      <rect x="52" y="4"  width="34" height="42" rx="4" fill="#1B2A4A"/>
-      <rect x="94" y="4"  width="34" height="42" rx="4" fill="#1B2A4A"/>
-      {/* Qalqon tanasi */}
-      <path d="M 4 44 L 142 44 L 142 118 Q 142 178 73 194 Q 4 178 4 118 Z" fill="#1B2A4A"/>
-      {/* Ichki oq oval */}
-      <ellipse cx="73" cy="122" rx="52" ry="58" fill="#FFFFFF"/>
-      {/* D — Ko'k #1D4ED8 */}
-      <text x="47" y="152" textAnchor="middle" fill="#1D4ED8" fontSize="58" fontWeight="bold" fontFamily="Georgia,serif">D</text>
-      {/* E — Qizil #DC2626 */}
-      <text x="99" y="152" textAnchor="middle" fill="#DC2626" fontSize="58" fontWeight="bold" fontFamily="Georgia,serif">E</text>
-      {/* 동은 */}
-      <text x="73" y="176" textAnchor="middle" fill="#1B2A4A" fontSize="13" fontWeight="500" fontFamily="sans-serif" letterSpacing="5">동은</text>
-
-      {/* ── OLTIN TIK CHIZIQ ── */}
-      <defs>
-        <linearGradient id="goldLine" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%"   stopColor="#FCD34D"/>
-          <stop offset="100%" stopColor="#D97706"/>
-        </linearGradient>
-      </defs>
-      <rect x="162" y="30" width="3" height="138" rx="2" fill="url(#goldLine)"/>
-
-      {/* ── MATN ── */}
-      {/* DONG - EUN — To'q vay ko'k #1B2A4A, qalin */}
-      <text x="184" y="108" fill="#1B2A4A" fontSize="72" fontWeight="900" fontFamily="'Segoe UI',Arial,sans-serif" letterSpacing="-1">DONG - EUN</text>
-      {/* CONSULTING — yengil */}
-      <text x="186" y="158" fill="#1B2A4A" fontSize="52" fontWeight="300" fontFamily="'Segoe UI',Arial,sans-serif" letterSpacing="10">CONSULTING</text>
-      {/* Shior */}
-      <text x="186" y="185" fill="#9CA3AF" fontSize="14" fontWeight="400" fontFamily="'Segoe UI',Arial,sans-serif" letterSpacing="3">ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA</text>
-    </svg>
+    <div className="w-full flex justify-center md:justify-start select-none">
+      <img
+        src="/media__1787740966437.png"
+        alt="Dong-Eun Consulting"
+        className="w-full max-w-xl h-auto object-contain drop-shadow-sm"
+      />
+    </div>
   );
 };
 
@@ -110,7 +70,7 @@ export const LoginPage: React.FC = () => {
         <div className="md:col-span-7 flex items-center justify-center md:justify-start px-4">
 
           {/* ─── Logotip: qalqon + chiziq + yozuv ─── */}
-          <DongEunLogo size={520} />
+          <DongEunLogo />
 
         </div>
 
@@ -119,7 +79,7 @@ export const LoginPage: React.FC = () => {
 
           {/* Kartadagi logotip tepasida */}
           <div className="flex flex-col items-center mb-5">
-            <DongEunLogo size={80} badge={true} />
+            <DongEunLogo badge={true} />
             <h2 className="mt-3 text-xl font-black tracking-widest text-[#1B2A4A] uppercase flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-amber-500 animate-pulse" />
               TIZIMGA KIRISH
