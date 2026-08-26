@@ -51,71 +51,91 @@ export const LoginPage: React.FC = () => {
 
       {/* 12-Column Responsive Container */}
       <div className="relative z-20 w-full max-w-7xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-center justify-center my-auto py-6">
-        {/* Left Column (7 Cols): Ultra-Large Stylized Branding Logo (D - Blue, E - Red, Rest - Royal Blue) */}
-        <div className="md:col-span-7 lg:col-span-7 flex flex-col items-center md:items-start text-center md:text-left space-y-5 px-2 my-auto animate-drop-1">
-          {/* Logo Header Container */}
-          <div className="flex flex-col md:flex-row items-center gap-5 md:gap-6">
-            {/* Emblem Badge */}
-            <div className="relative flex h-24 w-24 sm:h-32 sm:w-32 shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br from-blue-600 via-dongeun-royal to-blue-950 p-2 shadow-2xl border-2 border-blue-400/40">
-              <img
-                src="/dong_eun_logo_transparent.png"
-                alt="DONG-EUN Emblem Logo"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/IMG_2109.PNG';
-                }}
-                className="h-full w-full object-contain select-none"
-              />
+        {/* Left Column (7 Cols): Official Brand Logo (Matching uploaded reference image 100%) */}
+        <div className="md:col-span-7 lg:col-span-7 flex flex-col items-center md:items-start text-center md:text-left my-auto animate-drop-1 px-2">
+          {/* Main Logo Card Layout */}
+          <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8 select-none py-4">
+            {/* Left Side: Castle / Shield Emblem with DE */}
+            <div className="relative flex flex-col items-center justify-center shrink-0">
+              <div className="relative w-32 h-40 sm:w-40 sm:h-48 flex items-center justify-center">
+                {/* SVG Castle Shield Outline in To'q Navy Ko'k (#1B2A4A) */}
+                <svg viewBox="0 0 200 250" className="w-full h-full drop-shadow-md">
+                  {/* Castle Crown Towers + Shield Body */}
+                  <path
+                    d="M 25 55 L 45 55 L 45 75 L 65 75 L 65 55 L 85 55 L 85 75 L 115 75 L 115 45 L 135 45 L 135 70 L 155 70 L 155 45 L 175 45 L 175 75 L 185 75 C 185 150 145 210 100 240 C 55 210 15 150 15 75 Z"
+                    fill="none"
+                    stroke="#1B2A4A"
+                    strokeWidth="11"
+                    strokeLinejoin="miter"
+                  />
+                  {/* Inner Arch Line */}
+                  <path
+                    d="M 28 85 C 28 145 60 195 100 222 C 140 195 172 145 172 85"
+                    fill="none"
+                    stroke="#1B2A4A"
+                    strokeWidth="4"
+                    opacity="0.3"
+                  />
+                </svg>
+
+                {/* Inner Content: Blue 'D', Red 'E', Korean '동은' */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center pt-5">
+                  <div className="flex items-center text-4xl sm:text-5xl font-serif font-black tracking-tighter drop-shadow-xs">
+                    <span className="text-[#1D4ED8]">D</span>
+                    <span className="text-[#DC2626]">E</span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#1B2A4A] tracking-wider mt-1">동 은</span>
+                </div>
+              </div>
             </div>
 
-            {/* Custom Colorized Brand Name Typography */}
-            <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-1">
-              <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-wider leading-none flex items-center justify-center md:justify-start select-none">
-                {/* D - KO'K RANG */}
-                <span className="text-blue-600 drop-shadow-xs">D</span>
-                {/* ONG- - TO'Q / ROYAL KO'K */}
-                <span className="text-blue-950">ONG-</span>
-                {/* E - QIZIL RANG */}
-                <span className="text-red-600 drop-shadow-xs">E</span>
-                {/* UN - TO'Q / ROYAL KO'K */}
-                <span className="text-blue-950">UN</span>
-              </h1>
+            {/* Middle Golden Vertical Line */}
+            <div className="hidden sm:block h-36 sm:h-44 w-[2.5px] bg-gradient-to-b from-amber-400 via-amber-500 to-yellow-600 rounded-full shrink-0 shadow-xs" />
 
-              <h2 className="text-2xl sm:text-4xl font-extrabold uppercase tracking-widest text-blue-900 select-none">
+            {/* Right Side: Typography */}
+            <div className="flex flex-col items-center sm:items-start text-center sm:text-left space-y-1">
+              <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-[#1B2A4A] uppercase font-sans leading-none">
+                DONG - EUN
+              </h1>
+              <h2 className="text-3xl sm:text-5xl font-normal tracking-widest text-[#1B2A4A] uppercase font-sans leading-tight">
                 CONSULTING
               </h2>
+              <p className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest pt-2">
+                ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA
+              </p>
             </div>
           </div>
-
-          <p className="text-xs sm:text-base font-extrabold text-blue-900 uppercase tracking-widest pt-2 border-t border-blue-100/80 w-full text-center md:text-left">
-            "ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA"
-          </p>
         </div>
 
         {/* Right Column (5 Cols): Sleek Pure White High-Contrast Login Card */}
         <div className="md:col-span-5 lg:col-span-5 relative z-30 w-full rounded-3xl border border-slate-200 bg-white/95 p-6 sm:p-8 shadow-2xl backdrop-blur-xl my-auto space-y-5">
           {/* Header with Icon Emblem Logo */}
           <div className="flex flex-col items-center text-center select-none cursor-default">
-            <div className="relative mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 via-dongeun-royal to-blue-900 p-1.5 border-2 border-sky-200 shadow-xl overflow-hidden cursor-default">
-              <img
-                src="/dong_eun_logo_transparent.png"
-                alt="DONG-EUN Emblem Logo"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/IMG_2109.PNG';
-                }}
-                className="h-full w-full object-contain select-none cursor-default"
-              />
+            {/* Castle Shield Badge Header */}
+            <div className="relative mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-white p-1 border-2 border-[#1B2A4A]/20 shadow-lg overflow-hidden cursor-default">
+              <svg viewBox="0 0 200 250" className="w-full h-full">
+                <path
+                  d="M 25 55 L 45 55 L 45 75 L 65 75 L 65 55 L 85 55 L 85 75 L 115 75 L 115 45 L 135 45 L 135 70 L 155 70 L 155 45 L 175 45 L 175 75 L 185 75 C 185 150 145 210 100 240 C 55 210 15 150 15 75 Z"
+                  fill="none"
+                  stroke="#1B2A4A"
+                  strokeWidth="14"
+                  strokeLinejoin="miter"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
+                <div className="flex items-center text-2xl font-serif font-black tracking-tighter">
+                  <span className="text-[#1D4ED8]">D</span>
+                  <span className="text-[#DC2626]">E</span>
+                </div>
+                <span className="text-[8px] font-semibold text-[#1B2A4A]">동은</span>
+              </div>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-black tracking-widest text-slate-900 uppercase flex items-center gap-2 justify-center select-none cursor-default">
-              <Sparkles className="w-5 h-5 text-dongeun-royal animate-pulse" />
-              <span>
-                <span className="text-blue-600">D</span>
-                <span className="text-blue-950">ONG-</span>
-                <span className="text-red-600">E</span>
-                <span className="text-blue-950">UN</span> KIRISH
-              </span>
+            <h2 className="text-xl sm:text-2xl font-black tracking-widest text-[#1B2A4A] uppercase flex items-center gap-2 justify-center select-none cursor-default">
+              <Sparkles className="w-5 h-5 text-amber-500 animate-pulse" />
+              <span>TIZIMGA KIRISH</span>
             </h2>
-            <p className="text-[10px] sm:text-xs font-bold text-dongeun-royal uppercase tracking-widest mt-1 select-none cursor-default">
+            <p className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest mt-1 select-none cursor-default">
               "ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA"
             </p>
           </div>
