@@ -170,7 +170,7 @@ export const Sidebar: React.FC = () => {
 
       {/* Sidebar Footer — Clean Logo + DONG-EUN CRM */}
       <div className="p-3 border-t border-slate-800 bg-slate-950/90 flex items-center justify-center gap-2">
-        <div className="h-6 w-6 rounded-full bg-gradient-to-br from-sky-600 to-blue-900 p-0.5 border border-sky-300/60 shadow-xs flex items-center justify-center overflow-hidden">
+        <div className="h-7 w-7 rounded-full bg-gradient-to-br from-sky-500 via-dongeun-royal to-blue-900 p-0.5 border-2 border-sky-300/90 shadow-[0_0_12px_rgba(56,189,248,0.7)] flex items-center justify-center overflow-hidden flex-shrink-0">
           <img
             src="/dong_eun_logo_transparent.png"
             alt="DONG-EUN Emblem"

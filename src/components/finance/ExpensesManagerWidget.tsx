@@ -9,7 +9,7 @@ import {
   Calendar,
   Filter,
   Search,
-  Trash2,
+  Pencil,
   PieChart,
   BarChart3,
   DollarSign,
@@ -74,12 +74,13 @@ const PERIOD_2_MONTHS = ['Sentabr', 'Oktyabr', 'Noyabr', 'Dekabr', 'Yanvar', 'Fe
 
 export const ExpensesManagerWidget: React.FC = () => {
   const { user } = useAuth();
-  const { expenses = [], addExpense, deleteExpense } = useCentralDataContext();
+  const { expenses = [], addExpense, updateExpense } = useCentralDataContext();
 
   const [activePeriod, setActivePeriod] = useState<ExpensePeriod>('PERIOD_1_MAR_AUG');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
   // New Expense Form State
   const [newTitle, setNewTitle] = useState('');
@@ -131,6 +132,28 @@ export const ExpensesManagerWidget: React.FC = () => {
     return { category: cat as ExpenseCategory, amount, percentage };
   });
 
+  const handleOpenAddModal = () => {
+    setEditingExpense(null);
+    setNewTitle('');
+    setNewAmount('');
+    setNewCategory('Reklama & Marketing');
+    setNewDate(new Date().toISOString().split('T')[0]);
+    setNewNotes('');
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEditModal = (exp: Expense) => {
+    setEditingExpense(exp);
+    setNewTitle(exp.title);
+    setNewAmount(exp.amount.toString());
+    setNewCategory(exp.category);
+    setNewDate(exp.date);
+    setNewNotes(exp.notes || '');
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
   const handleAddExpenseSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
@@ -147,17 +170,33 @@ export const ExpensesManagerWidget: React.FC = () => {
 
     const actorName = user?.full_name ? `${user.full_name} (${user.role === 'BOSH_RAHBAR' ? 'Bosh Rahbar' : 'Rahbar'})` : 'Rahbar';
 
-    addExpense({
-      title: newTitle.trim(),
-      amount: parseFloat(newAmount),
-      category: newCategory,
-      date: newDate,
-      period: calculatedPeriod,
-      logged_by: actorName,
-      notes: newNotes.trim() || undefined,
-    });
+    if (editingExpense) {
+      updateExpense(
+        editingExpense.id,
+        {
+          title: newTitle.trim(),
+          amount: parseFloat(newAmount),
+          category: newCategory,
+          date: newDate,
+          period: calculatedPeriod,
+          notes: newNotes.trim() || undefined,
+        },
+        actorName
+      );
+    } else {
+      addExpense({
+        title: newTitle.trim(),
+        amount: parseFloat(newAmount),
+        category: newCategory,
+        date: newDate,
+        period: calculatedPeriod,
+        logged_by: actorName,
+        notes: newNotes.trim() || undefined,
+      });
+    }
 
     // Reset Form & Close Modal
+    setEditingExpense(null);
     setNewTitle('');
     setNewAmount('');
     setNewNotes('');
@@ -184,7 +223,7 @@ export const ExpensesManagerWidget: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setIsModalOpen(true)}
+            onClick={handleOpenAddModal}
             className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-3 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg transition-all border border-amber-300 cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
@@ -372,11 +411,11 @@ export const ExpensesManagerWidget: React.FC = () => {
                       <td className="p-3.5 text-center">
                         <button
                           type="button"
-                          onClick={() => deleteExpense(exp.id)}
-                          title="Xarajatni o‘chirish"
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all cursor-pointer"
+                          onClick={() => handleOpenEditModal(exp)}
+                          title="Xarajatni tahrirlash / o‘zgartirish"
+                          className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer border border-slate-200"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Pencil className="w-4 h-4 text-blue-600" />
                         </button>
                       </td>
                     </tr>
@@ -394,7 +433,7 @@ export const ExpensesManagerWidget: React.FC = () => {
         </div>
       </div>
 
-      {/* Add New Expense Modal */}
+      {/* Add / Edit Expense Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
@@ -402,10 +441,10 @@ export const ExpensesManagerWidget: React.FC = () => {
             <div className="bg-gradient-to-r from-[#1B2A4A] to-slate-900 text-white p-5 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-black uppercase tracking-wider flex items-center gap-2">
-                  <Plus className="w-5 h-5 text-amber-400" />
-                  <span>Yangi Xarajat Yozish</span>
+                  <Pencil className="w-5 h-5 text-amber-400" />
+                  <span>{editingExpense ? 'Xarajatni Tahrirlash / O‘zgartirish' : 'Yangi Xarajat Yozish'}</span>
                 </h3>
-                <p className="text-xs text-slate-300 mt-0.5">Kompaniya xarajatini kiritish paneli</p>
+                <p className="text-xs text-slate-300 mt-0.5">Kompaniya xarajatlarini boshqarish paneli</p>
               </div>
               <button
                 type="button"

@@ -153,16 +153,16 @@ export const CallCenterDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* 📚 Sotuv Skriptlari & Bilim Testi (Dachchik) Banner */}
+      {/* 📚 Sotuv Skriptlari & Bilim Testi (Ko‘rsatkich) Banner */}
       <div className="bg-gradient-to-r from-[#1B2A4A] via-slate-900 to-dongeun-navy p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col sm:flex-row items-center justify-between gap-3 text-white">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-400/30 flex-shrink-0">
             <BrainCircuit className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-white uppercase tracking-wider">Sotuv Skriptlari & Bilim Testi (Dachchik)</h3>
+            <h3 className="text-sm font-black text-white uppercase tracking-wider">Sotuv Skriptlari & Bilim Testi (Ko‘rsatkich)</h3>
             <p className="text-xs text-slate-300">
-              Mijoz e’tirozlariga javoblar, universitet ma’lumotnomalari va real-vaqt test dachchiki
+              Mijoz e’tirozlariga javoblar, universitet ma’lumotnomalari va real-vaqt test ko‘rsatkichi
             </p>
           </div>
         </div>

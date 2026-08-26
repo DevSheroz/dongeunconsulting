@@ -1,11 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import {
-  SALES_SCRIPTS_DATA,
-  UNIVERSITY_FLASHCARDS_DATA,
-  QUIZ_QUESTIONS_DATA,
-} from '../../data/salesScriptsData';
-import { SalesScriptCategory } from '../../types';
+import { useCentralDataContext } from '../../contexts/CentralDataContext';
+import { UNIVERSITY_FLASHCARDS_DATA } from '../../data/salesScriptsData';
+import { SalesScriptCategory, SalesScript, QuizQuestion } from '../../types';
 import {
   BookOpen,
   GraduationCap,
@@ -24,16 +21,50 @@ import {
   Building2,
   FileCheck,
   RotateCcw,
+  Plus,
+  X,
+  PlusCircle,
 } from 'lucide-react';
 
 export const SalesScriptsAndQuizWidget: React.FC = () => {
   const { user } = useAuth();
+  const { salesScripts = [], quizQuestions = [], addSalesScript, addQuizQuestion } = useCentralDataContext();
   const userId = user?.id || 'demo_user';
+
+  const isExecutive =
+    user?.role === 'BOSH_RAHBAR' ||
+    user?.role === 'RAHBAR' ||
+    user?.role === 'DIRECTOR' ||
+    user?.role === 'ADMIN';
 
   // Navigation tab state
   const [activeTab, setActiveTab] = useState<'SCRIPTS' | 'UNIVERSITIES' | 'QUIZ'>('SCRIPTS');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedScriptCategory, setSelectedScriptCategory] = useState<string>('ALL');
+
+  // Modals state
+  const [isAddScriptModalOpen, setIsAddScriptModalOpen] = useState(false);
+  const [isAddQuizModalOpen, setIsAddQuizModalOpen] = useState(false);
+
+  // New Script Form State
+  const [scriptTitle, setScriptTitle] = useState('');
+  const [scriptCategory, setScriptCategory] = useState<SalesScriptCategory>('NARX_VA_DISCOUNT');
+  const [scriptObjection, setScriptObjection] = useState('');
+  const [scriptAnswer, setScriptAnswer] = useState('');
+  const [scriptTips, setScriptTips] = useState('');
+  const [scriptPoint1, setScriptPoint1] = useState('');
+  const [scriptPoint2, setScriptPoint2] = useState('');
+  const [scriptPoint3, setScriptPoint3] = useState('');
+
+  // New Quiz Question Form State
+  const [quizQuestionText, setQuizQuestionText] = useState('');
+  const [quizModuleType, setQuizModuleType] = useState<'SCRIPT' | 'UNIVERSITY'>('SCRIPT');
+  const [quizOpt0, setQuizOpt0] = useState('');
+  const [quizOpt1, setQuizOpt1] = useState('');
+  const [quizOpt2, setQuizOpt2] = useState('');
+  const [quizOpt3, setQuizOpt3] = useState('');
+  const [quizCorrectIndex, setQuizCorrectIndex] = useState(0);
+  const [quizExplanation, setQuizExplanation] = useState('');
 
   // Completed Quizzes State (persisted in localStorage)
   const [passedQuizIds, setPassedQuizIds] = useState<string[]>(() => {
@@ -46,7 +77,6 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
   });
 
   // Quiz active state
-  const [activeQuizQuestionIndex, setActiveQuizQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
@@ -55,7 +85,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
   }, [passedQuizIds, userId]);
 
   // Dachchik (Progress Percentage) Calculation
-  const totalQuestionsCount = QUIZ_QUESTIONS_DATA.length;
+  const totalQuestionsCount = quizQuestions.length;
   const passedQuestionsCount = passedQuizIds.length;
   const progressPercentage =
     totalQuestionsCount > 0 ? Math.min(100, Math.round((passedQuestionsCount / totalQuestionsCount) * 100)) : 0;
@@ -72,7 +102,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
   const rankInfo = getRankBadge(progressPercentage);
 
   // Filter scripts
-  const filteredScripts = SALES_SCRIPTS_DATA.filter((s) => {
+  const filteredScripts = salesScripts.filter((s) => {
     const matchesCategory = selectedScriptCategory === 'ALL' || s.category === selectedScriptCategory;
     const matchesSearch =
       s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -80,6 +110,69 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
       s.recommended_answer.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
+
+  // Add Sales Script Submit
+  const handleCreateScript = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scriptTitle.trim() || !scriptObjection.trim() || !scriptAnswer.trim()) {
+      alert('Iltimos, skript sarlavhasi, mijoz e’tirozi va javobini kiriting!');
+      return;
+    }
+
+    const sellingPoints = [scriptPoint1, scriptPoint2, scriptPoint3].filter((p) => p.trim() !== '');
+
+    addSalesScript(
+      {
+        title: scriptTitle.trim(),
+        category: scriptCategory,
+        customer_objection: scriptObjection.trim(),
+        recommended_answer: scriptAnswer.trim(),
+        tips: scriptTips.trim() || 'Professional va muloyim tonda tushuntiring.',
+        key_selling_points: sellingPoints.length > 0 ? sellingPoints : ['Kafolatlangan natija va professional xizmat.'],
+      },
+      user?.full_name
+    );
+
+    // Reset Form
+    setScriptTitle('');
+    setScriptObjection('');
+    setScriptAnswer('');
+    setScriptTips('');
+    setScriptPoint1('');
+    setScriptPoint2('');
+    setScriptPoint3('');
+    setIsAddScriptModalOpen(false);
+  };
+
+  // Add Quiz Question Submit
+  const handleCreateQuiz = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quizQuestionText.trim() || !quizOpt0.trim() || !quizOpt1.trim()) {
+      alert('Iltimos, savol matni va kamida 2 ta variantni kiriting!');
+      return;
+    }
+
+    addQuizQuestion(
+      {
+        module_type: quizModuleType,
+        related_id: `custom_${Date.now()}`,
+        question: quizQuestionText.trim(),
+        options: [quizOpt0.trim(), quizOpt1.trim(), quizOpt2.trim() || 'Boshqa variant', quizOpt3.trim() || 'Boshqa variant'],
+        correct_index: quizCorrectIndex,
+        explanation: quizExplanation.trim() || 'To‘g‘ri javob muvaffaqiyatli tanlandi.',
+      },
+      user?.full_name
+    );
+
+    // Reset Form
+    setQuizQuestionText('');
+    setQuizOpt0('');
+    setQuizOpt1('');
+    setQuizOpt2('');
+    setQuizOpt3('');
+    setQuizExplanation('');
+    setIsAddQuizModalOpen(false);
+  };
 
   // Handle quiz option selection
   const handleOptionSelect = (questionId: string, optionIndex: number) => {
@@ -94,7 +187,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
 
     // Identify newly passed questions
     const newlyPassed: string[] = [];
-    QUIZ_QUESTIONS_DATA.forEach((q) => {
+    quizQuestions.forEach((q) => {
       if (selectedAnswers[q.id] === q.correct_index) {
         newlyPassed.push(q.id);
       }
@@ -107,24 +200,23 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
   const handleResetQuiz = () => {
     setSelectedAnswers({});
     setQuizSubmitted(false);
-    setActiveQuizQuestionIndex(0);
   };
 
   return (
     <div className="space-y-6">
-      {/* ════════════════ O'ZLASHTIRISH DACHCHIKI (PROGRESS GAUGE BANNER) ════════════════ */}
+      {/* ════════════════ O'ZLASHTIRISH KO'RSATKICHI (PROGRESS GAUGE BANNER) ════════════════ */}
       <div className="bg-gradient-to-r from-[#1B2A4A] via-slate-900 to-dongeun-navy text-white p-6 rounded-3xl shadow-xl border border-slate-800 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-widest">
               <BrainCircuit className="w-4 h-4 text-amber-400" />
-              <span>Call Center Malaka Oshirish Akademiya Dachchiki</span>
+              <span>Call Center Malaka Oshirish Akademiya Ko‘rsatkichi</span>
             </div>
             <h2 className="text-2xl font-black mt-1 text-white flex items-center gap-3">
-              <span>Sotuv Skriptlari va Bilim Testi Dachchiki</span>
+              <span>Sotuv Skriptlari va Bilim Testi Ko‘rsatkichi</span>
             </h2>
             <p className="text-xs text-slate-300 mt-0.5">
-              Skript va universitetlarni o‘rganib test topshiring — Dachchik foizingiz (0% ➔ 50% ➔ 100%) test natijasiga qarab o‘sadi!
+              Skript va universitetlarni o‘rganib test topshiring — Ko‘rsatkich foizingiz (0% ➔ 50% ➔ 100%) test natijasiga qarab o‘sadi!
             </p>
           </div>
 
@@ -145,7 +237,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
           <div className="flex items-center justify-between text-xs font-black uppercase">
             <span className="text-slate-300 flex items-center gap-1.5">
               <TrendingUp className="w-4 h-4 text-emerald-400" />
-              <span>O‘zlashtirish Dachchiki Ko‘rsatkichi:</span>
+              <span>O‘zlashtirish Ko‘rsatkichi:</span>
             </span>
             <span className="text-amber-400 text-sm font-mono tracking-wider">{progressPercentage}% O‘ZLASHTIRILDI</span>
           </div>
@@ -168,46 +260,71 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
         </div>
       </div>
 
-      {/* ════════════════ MAIN TABS ════════════════ */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('SCRIPTS')}
-          className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
-            activeTab === 'SCRIPTS'
-              ? 'bg-[#1B2A4A] text-white shadow-md'
-              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <MessageSquare className="w-4 h-4 text-amber-400" />
-          <span>SOTUV SKRIPTLARI & E’TIROZLAR</span>
-        </button>
+      {/* ════════════════ MAIN TABS & EXECUTIVE ACTION BUTTONS ════════════════ */}
+      <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab('SCRIPTS')}
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
+              activeTab === 'SCRIPTS'
+                ? 'bg-[#1B2A4A] text-white shadow-md'
+                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4 text-amber-400" />
+            <span>SOTUV SKRIPTLARI ({salesScripts.length})</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('UNIVERSITIES')}
-          className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
-            activeTab === 'UNIVERSITIES'
-              ? 'bg-[#1B2A4A] text-white shadow-md'
-              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Building2 className="w-4 h-4 text-sky-400" />
-          <span>UNIVERSITETLAR BILIM BAZASI</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('UNIVERSITIES')}
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
+              activeTab === 'UNIVERSITIES'
+                ? 'bg-[#1B2A4A] text-white shadow-md'
+                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Building2 className="w-4 h-4 text-sky-400" />
+            <span>UNIVERSITETLAR KANSOB</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('QUIZ')}
-          className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
-            activeTab === 'QUIZ'
-              ? 'bg-[#1B2A4A] text-white shadow-md'
-              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <FileCheck className="w-4 h-4 text-emerald-400" />
-          <span>✍️ BILIM TESTI (QUIZ)</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('QUIZ')}
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
+              activeTab === 'QUIZ'
+                ? 'bg-[#1B2A4A] text-white shadow-md'
+                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <FileCheck className="w-4 h-4 text-emerald-400" />
+            <span>✍️ BILIM TESTI ({quizQuestions.length})</span>
+          </button>
+        </div>
+
+        {/* Executive Action Controls for Rahbar and Admin */}
+        {isExecutive && (
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <button
+              type="button"
+              onClick={() => setIsAddScriptModalOpen(true)}
+              className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-sm transition-all border border-amber-400 cursor-pointer"
+            >
+              <Plus className="w-4 h-4 stroke-[3]" />
+              <span>+ Skript Qo‘shish</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAddQuizModalOpen(true)}
+              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-sm transition-all border border-emerald-400 cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>+ Test Qo‘shish</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ════════════════ TAB 1: SOTUV SKRIPTLARI ════════════════ */}
@@ -381,7 +498,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                 <span>Call Center Xodimlari Bilim Testi</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Har bir to‘g‘ri javob berilgan test uchun Dachchik foizingiz (0% ➔ 50% ➔ 100%) darhol oshadi!
+                Har bir to‘g‘ri javob berilgan test uchun Ko‘rsatkich foizingiz (0% ➔ 50% ➔ 100%) test natijasiga qarab o‘sadi!
               </p>
             </div>
 
@@ -398,7 +515,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
           </div>
 
           <form onSubmit={handleQuizSubmit} className="space-y-6">
-            {QUIZ_QUESTIONS_DATA.map((q, qIdx) => {
+            {quizQuestions.map((q, qIdx) => {
               const isPassed = passedQuizIds.includes(q.id);
               const userSelected = selectedAnswers[q.id];
 
@@ -465,18 +582,280 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                   type="submit"
                   className="bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg border border-emerald-400 transition-all cursor-pointer"
                 >
-                  Test Natijasini Saqlash va Dachchikni Yangilash 🚀
+                  Test Natijasini Saqlash va Ko‘rsatkichni Yangilash 🚀
                 </button>
               </div>
             ) : (
               <div className="p-4 rounded-2xl bg-emerald-500 text-white text-center space-y-1 shadow-lg">
                 <h4 className="text-base font-black uppercase">🎉 Test Yakunlandi!</h4>
                 <p className="text-xs font-bold">
-                  Dachchik foizingiz real-vaqtda yangilandi: <span className="font-black text-amber-300 font-mono text-sm">{progressPercentage}%</span> O‘zlashtirildi!
+                  Ko‘rsatkich foizingiz real-vaqtda yangilandi: <span className="font-black text-amber-300 font-mono text-sm">{progressPercentage}%</span> O‘zlashtirildi!
                 </p>
               </div>
             )}
           </form>
+        </div>
+      )}
+
+      {/* ════════════════ MODAL 1: ADD NEW SALES SCRIPT (RAHBAR / ADMIN) ════════════════ */}
+      {isAddScriptModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-gradient-to-r from-[#1B2A4A] to-slate-900 text-white p-5 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-black uppercase tracking-wider flex items-center gap-2">
+                  <Plus className="w-5 h-5 text-amber-400" />
+                  <span>Yangi Sotuv Skripti Qo‘shish</span>
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">Xodimlarga mijoz e’tirozi bilan ishlash ssenariysi</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddScriptModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-white rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateScript} className="p-6 space-y-3.5">
+              <div>
+                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                  Skript Sarlavhasi / Mavzusi *
+                </label>
+                <input
+                  type="text"
+                  placeholder="Masalan: E’tiroz: 'Shartnoma tuzishga ikkilanmoqdaman'..."
+                  value={scriptTitle}
+                  onChange={(e) => setScriptTitle(e.target.value)}
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                  Kategoriya *
+                </label>
+                <select
+                  value={scriptCategory}
+                  onChange={(e) => setScriptCategory(e.target.value as SalesScriptCategory)}
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-semibold focus:outline-none focus:border-blue-600 cursor-pointer"
+                >
+                  <option value="NARX_VA_DISCOUNT">Narx va Chegirmalar</option>
+                  <option value="TILLAR_VA_VIZA">Tillar va Viza</option>
+                  <option value="E’TIROZLAR_BILAN_ISH">Ota-ona va Xavfsizlik</option>
+                  <option value="UNIVERSITETLAR">Ishlash va Oylik Daromad</option>
+                  <option value="BOG‘LANISH_SSENARIYSI">Bog‘lanish Ssenariysi</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                  🔴 Mijoz E’tirozi / Savoli *
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Mijoz nima deydi? (Masalan: 'Narxi qimmat ekan, nega arzonroq emas?')..."
+                  value={scriptObjection}
+                  onChange={(e) => setScriptObjection(e.target.value)}
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-medium focus:outline-none focus:border-blue-600 focus:bg-white"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                  🟢 Tavsiya Etilgan Professional Javob *
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Sotuvchi mijozga qanday javob berishi kerak?..."
+                  value={scriptAnswer}
+                  onChange={(e) => setScriptAnswer(e.target.value)}
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-medium focus:outline-none focus:border-blue-600 focus:bg-white"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                <input
+                  type="text"
+                  placeholder="Kalit argument 1"
+                  value={scriptPoint1}
+                  onChange={(e) => setScriptPoint1(e.target.value)}
+                  className="text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
+                />
+                <input
+                  type="text"
+                  placeholder="Kalit argument 2"
+                  value={scriptPoint2}
+                  onChange={(e) => setScriptPoint2(e.target.value)}
+                  className="text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
+                />
+                <input
+                  type="text"
+                  placeholder="Kalit argument 3"
+                  value={scriptPoint3}
+                  onChange={(e) => setScriptPoint3(e.target.value)}
+                  className="text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
+                />
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsAddScriptModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Bekor qilish
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-md border border-amber-400 cursor-pointer"
+                >
+                  Skriptni Saqlash
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════ MODAL 2: ADD NEW QUIZ QUESTION (RAHBAR / ADMIN) ════════════════ */}
+      {isAddQuizModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-gradient-to-r from-[#1B2A4A] to-slate-900 text-white p-5 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-black uppercase tracking-wider flex items-center gap-2">
+                  <PlusCircle className="w-5 h-5 text-emerald-400" />
+                  <span>Yangi Test Savoli Qo‘shish</span>
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">Xodimlar bilimini sinash uchun yangi savol va javoblar</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddQuizModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-white rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateQuiz} className="p-6 space-y-3.5">
+              <div>
+                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                  Savol Matni *
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Masalan: Mijoz 'Ota-onam ruxsat bermayapti' desa, nima qilish kerak?..."
+                  value={quizQuestionText}
+                  onChange={(e) => setQuizQuestionText(e.target.value)}
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                    Modul Turi
+                  </label>
+                  <select
+                    value={quizModuleType}
+                    onChange={(e) => setQuizModuleType(e.target.value as 'SCRIPT' | 'UNIVERSITY')}
+                    className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-semibold focus:outline-none focus:border-blue-600 cursor-pointer"
+                  >
+                    <option value="SCRIPT">Sotuv Skripti Testi</option>
+                    <option value="UNIVERSITY">Universitet Bilim Testi</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                    To‘g‘ri Javob Qaysi *
+                  </label>
+                  <select
+                    value={quizCorrectIndex}
+                    onChange={(e) => setQuizCorrectIndex(parseInt(e.target.value, 10))}
+                    className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-extrabold text-emerald-700 focus:outline-none focus:border-blue-600 cursor-pointer"
+                  >
+                    <option value={0}>Variant 1</option>
+                    <option value={1}>Variant 2</option>
+                    <option value={2}>Variant 3</option>
+                    <option value={3}>Variant 4</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider">
+                  Variantlar (Variant 1 — 4) *
+                </label>
+                <input
+                  type="text"
+                  placeholder="Variant 1"
+                  value={quizOpt0}
+                  onChange={(e) => setQuizOpt0(e.target.value)}
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Variant 2"
+                  value={quizOpt1}
+                  onChange={(e) => setQuizOpt1(e.target.value)}
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Variant 3"
+                  value={quizOpt2}
+                  onChange={(e) => setQuizOpt2(e.target.value)}
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
+                />
+                <input
+                  type="text"
+                  placeholder="Variant 4"
+                  value={quizOpt3}
+                  onChange={(e) => setQuizOpt3(e.target.value)}
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                  To‘g‘ri Javob Tushuntirishi (Izoh)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Nega aynan shu javob to‘g‘ri ekanligi..."
+                  value={quizExplanation}
+                  onChange={(e) => setQuizExplanation(e.target.value)}
+                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-medium"
+                />
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsAddQuizModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Bekor qilish
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wider shadow-md border border-emerald-400 cursor-pointer"
+                >
+                  Test Savolini Saqlash
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

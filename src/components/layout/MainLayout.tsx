@@ -122,7 +122,7 @@ export const MainLayout: React.FC = () => {
         <div className="lg:hidden sticky top-0 z-40 flex items-center justify-between bg-dongeun-navy text-white px-3 py-2 border-b border-slate-800 shadow-md">
           {/* Logo Emblem & Brand */}
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-slate-950 p-1 border border-sky-400/60 shadow-xs flex items-center justify-center overflow-hidden">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-sky-500 via-dongeun-royal to-blue-900 p-1 border-2 border-sky-300/90 shadow-[0_0_12px_rgba(56,189,248,0.7)] flex items-center justify-center overflow-hidden flex-shrink-0">
               <img
                 src="/dong_eun_logo_transparent.png"
                 alt="DONG-EUN emblem"

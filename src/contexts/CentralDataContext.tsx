@@ -15,11 +15,14 @@ import {
   University,
   Consultant,
   Expense,
+  SalesScript,
+  QuizQuestion,
 } from '../types';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { OFFICIAL_ROADMAP_STAGES, OFFICIAL_DOCUMENT_TYPES } from '../utils/formatters';
 import { DONG_EUN_UNIVERSITIES } from '../data/universitiesData';
+import { SALES_SCRIPTS_DATA, QUIZ_QUESTIONS_DATA } from '../data/salesScriptsData';
 import { useNotifications } from './NotificationContext';
 
 export interface EmployeeRecord {
@@ -1485,6 +1488,8 @@ interface CentralDataContextType {
   consultants: Consultant[];
   followUps: FollowUp[];
   expenses: Expense[];
+  salesScripts: SalesScript[];
+  quizQuestions: QuizQuestion[];
   loading: boolean;
   saveEmployee: (empData: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }) => void;
   deleteEmployee: (id: string) => void;
@@ -1506,7 +1511,10 @@ interface CentralDataContextType {
   updateFollowUp: (id: string, updates: Partial<FollowUp>) => Promise<void>;
   deleteFollowUp: (id: string) => Promise<void>;
   addExpense: (expenseData: Omit<Expense, 'id' | 'created_at'>) => void;
+  updateExpense: (id: string, updatedData: Partial<Expense>, actorName?: string) => void;
   deleteExpense: (id: string) => void;
+  addSalesScript: (scriptData: Omit<SalesScript, 'id'>, actorName?: string) => void;
+  addQuizQuestion: (questionData: Omit<QuizQuestion, 'id'>, actorName?: string) => void;
   submitTariffChangeRequest: (studentId: string, studentName: string, oldPackage: string, newPackage: string, newPriceDisplay: string, numericPrice: number, reason?: string) => void;
   approveTariffChangeRequest: (requestId: string, reviewerName?: string) => void;
   rejectTariffChangeRequest: (requestId: string, reviewerName?: string) => void;
@@ -1660,12 +1668,46 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   });
 
+  const [salesScripts, setSalesScripts] = useState<SalesScript[]>(() => {
+    try {
+      const saved = localStorage.getItem('dongeun_sales_scripts');
+      if (saved && saved !== 'undefined') {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+      return SALES_SCRIPTS_DATA;
+    } catch {
+      return SALES_SCRIPTS_DATA;
+    }
+  });
+
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>(() => {
+    try {
+      const saved = localStorage.getItem('dongeun_quiz_questions');
+      if (saved && saved !== 'undefined') {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+      return QUIZ_QUESTIONS_DATA;
+    } catch {
+      return QUIZ_QUESTIONS_DATA;
+    }
+  });
+
   const [loading, setLoading] = useState(false);
 
   // Sync to localStorage
   useEffect(() => {
     localStorage.setItem('dongeun_expenses', JSON.stringify(expenses));
   }, [expenses]);
+
+  useEffect(() => {
+    localStorage.setItem('dongeun_sales_scripts', JSON.stringify(salesScripts));
+  }, [salesScripts]);
+
+  useEffect(() => {
+    localStorage.setItem('dongeun_quiz_questions', JSON.stringify(quizQuestions));
+  }, [quizQuestions]);
   useEffect(() => {
     localStorage.setItem('dongeun_employees', JSON.stringify(employees));
   }, [employees]);
@@ -2983,8 +3025,39 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   }, [addNotification]);
 
+  const updateExpense = useCallback((id: string, updatedData: Partial<Expense>, actorName?: string) => {
+    setExpenses((prev) =>
+      prev.map((exp) => (exp.id === id ? { ...exp, ...updatedData } : exp))
+    );
+    if (actorName) {
+      logActivity(actorName, 'Xarajat Tahrirlandi', 'Expenses', id, null, updatedData);
+    }
+  }, []);
+
   const deleteExpense = useCallback((id: string) => {
     setExpenses((prev) => prev.filter((exp) => exp.id !== id));
+  }, []);
+
+  const addSalesScript = useCallback((scriptData: Omit<SalesScript, 'id'>, actorName?: string) => {
+    const newScript: SalesScript = {
+      ...scriptData,
+      id: `script-${Date.now()}`,
+    };
+    setSalesScripts((prev) => [newScript, ...prev]);
+    if (actorName) {
+      logActivity(actorName, 'Yangi Sotuv Skripti Qo‘shildi', 'SalesScripts', newScript.id, null, newScript);
+    }
+  }, []);
+
+  const addQuizQuestion = useCallback((questionData: Omit<QuizQuestion, 'id'>, actorName?: string) => {
+    const newQuestion: QuizQuestion = {
+      ...questionData,
+      id: `quiz-${Date.now()}`,
+    };
+    setQuizQuestions((prev) => [newQuestion, ...prev]);
+    if (actorName) {
+      logActivity(actorName, 'Yangi Test Savoli Qo‘shildi', 'QuizQuestions', newQuestion.id, null, newQuestion);
+    }
   }, []);
 
   const safeEmployees = Array.isArray(employees) ? employees : SEED_EMPLOYEES;
@@ -2994,6 +3067,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const safePayments = Array.isArray(payments) ? payments : SEED_PAYMENTS;
   const safeLogs = Array.isArray(logs) ? logs : SEED_LOGS;
   const safeExpenses = Array.isArray(expenses) ? expenses : SEED_EXPENSES;
+  const safeSalesScripts = Array.isArray(salesScripts) ? salesScripts : SALES_SCRIPTS_DATA;
+  const safeQuizQuestions = Array.isArray(quizQuestions) ? quizQuestions : QUIZ_QUESTIONS_DATA;
 
   return (
     <CentralDataContext.Provider
@@ -3005,6 +3080,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         payments: safePayments,
         logs: safeLogs,
         expenses: safeExpenses,
+        salesScripts: safeSalesScripts,
+        quizQuestions: safeQuizQuestions,
         tariffRequests: Array.isArray(tariffRequests) ? tariffRequests : [],
         universities,
         consultants,
@@ -3026,7 +3103,10 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         updateFollowUp,
         deleteFollowUp,
         addExpense,
+        updateExpense,
         deleteExpense,
+        addSalesScript,
+        addQuizQuestion,
         submitTariffChangeRequest,
         approveTariffChangeRequest,
         rejectTariffChangeRequest,

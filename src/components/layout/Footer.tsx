@@ -9,7 +9,7 @@ export const Footer: React.FC = () => {
       <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
         <Sparkles className="w-4 h-4 text-sky-400 animate-pulse flex-shrink-0" />
 
-        <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-full bg-slate-950 p-0.5 border border-sky-400/80 shadow-md flex items-center justify-center overflow-hidden flex-shrink-0">
+        <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-gradient-to-br from-sky-500 via-dongeun-royal to-blue-900 p-0.5 border-2 border-sky-300/90 shadow-[0_0_12px_rgba(56,189,248,0.7)] flex items-center justify-center overflow-hidden flex-shrink-0">
           <img
             src="/dong_eun_logo_transparent.png"
             alt="DONG-EUN Emblem"
