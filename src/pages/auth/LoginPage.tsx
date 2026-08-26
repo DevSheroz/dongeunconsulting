@@ -12,7 +12,7 @@ const DongEunLogo = ({ badge = false }: { badge?: boolean }) => {
     return (
       <div className="h-14 flex items-center justify-center select-none mb-1">
         <img
-          src="/media__1787740966437.png"
+          src="/dong_eun_consulting_logo_darkerblue_red (1).png"
           alt="Dong-Eun Consulting Logo"
           className="h-full w-auto object-contain"
         />
@@ -24,7 +24,7 @@ const DongEunLogo = ({ badge = false }: { badge?: boolean }) => {
   return (
     <div className="w-full flex justify-center md:justify-start select-none">
       <img
-        src="/media__1787740966437.png"
+        src="/dong_eun_consulting_logo_darkerblue_red (1).png"
         alt="Dong-Eun Consulting"
         className="w-full max-w-xl h-auto object-contain drop-shadow-sm"
       />
@@ -161,13 +161,10 @@ export const LoginPage: React.FC = () => {
 
           {/* Murojaat uchun telefonlar bloki */}
           <div className="mt-4 bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
-            <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">
+            <div className="flex items-center text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">
               <span className="flex items-center gap-1.5">
                 <Headphones className="w-3.5 h-3.5 text-[#1B2A4A]" />
                 <span>Murojaat Uchun Telefonlar:</span>
-              </span>
-              <span className="text-[9px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300 font-bold">
-                ● 24/7 Aloqa
               </span>
             </div>
 
