@@ -51,23 +51,44 @@ export const LoginPage: React.FC = () => {
 
       {/* 12-Column Responsive Container */}
       <div className="relative z-20 w-full max-w-7xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-center justify-center my-auto py-6">
-        {/* Left Column (7 Cols): Ultra-Large Branding Logo & Headline */}
-        <div className="md:col-span-7 lg:col-span-7 flex flex-col items-center md:items-start text-center md:text-left space-y-4 px-1 my-auto animate-drop-1">
-          {!imgError ? (
-            <img
-              src="/dong_eun_consulting_transparent.png"
-              alt="DONG-EUN CONSULTING Full Logo"
-              onError={() => setImgError(true)}
-              className="w-full h-auto object-contain scale-105 sm:scale-110 cursor-pointer drop-shadow-md"
-            />
-          ) : (
-            <div className="text-left space-y-2">
-              <h1 className="text-4xl sm:text-6xl font-black text-dongeun-navy uppercase tracking-wider">DONG-EUN CONSULTING</h1>
-              <p className="text-base sm:text-lg font-extrabold text-dongeun-royal uppercase tracking-widest">
-                "ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA"
-              </p>
+        {/* Left Column (7 Cols): Ultra-Large Stylized Branding Logo (D - Blue, E - Red, Rest - Royal Blue) */}
+        <div className="md:col-span-7 lg:col-span-7 flex flex-col items-center md:items-start text-center md:text-left space-y-5 px-2 my-auto animate-drop-1">
+          {/* Logo Header Container */}
+          <div className="flex flex-col md:flex-row items-center gap-5 md:gap-6">
+            {/* Emblem Badge */}
+            <div className="relative flex h-24 w-24 sm:h-32 sm:w-32 shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br from-blue-600 via-dongeun-royal to-blue-950 p-2 shadow-2xl border-2 border-blue-400/40">
+              <img
+                src="/dong_eun_logo_transparent.png"
+                alt="DONG-EUN Emblem Logo"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/IMG_2109.PNG';
+                }}
+                className="h-full w-full object-contain select-none"
+              />
             </div>
-          )}
+
+            {/* Custom Colorized Brand Name Typography */}
+            <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-1">
+              <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-wider leading-none flex items-center justify-center md:justify-start select-none">
+                {/* D - KO'K RANG */}
+                <span className="text-blue-600 drop-shadow-xs">D</span>
+                {/* ONG- - TO'Q / ROYAL KO'K */}
+                <span className="text-blue-950">ONG-</span>
+                {/* E - QIZIL RANG */}
+                <span className="text-red-600 drop-shadow-xs">E</span>
+                {/* UN - TO'Q / ROYAL KO'K */}
+                <span className="text-blue-950">UN</span>
+              </h1>
+
+              <h2 className="text-2xl sm:text-4xl font-extrabold uppercase tracking-widest text-blue-900 select-none">
+                CONSULTING
+              </h2>
+            </div>
+          </div>
+
+          <p className="text-xs sm:text-base font-extrabold text-blue-900 uppercase tracking-widest pt-2 border-t border-blue-100/80 w-full text-center md:text-left">
+            "ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA"
+          </p>
         </div>
 
         {/* Right Column (5 Cols): Sleek Pure White High-Contrast Login Card */}
@@ -87,7 +108,12 @@ export const LoginPage: React.FC = () => {
 
             <h2 className="text-xl sm:text-2xl font-black tracking-widest text-slate-900 uppercase flex items-center gap-2 justify-center select-none cursor-default">
               <Sparkles className="w-5 h-5 text-dongeun-royal animate-pulse" />
-              <span>TIZIMGA KIRISH</span>
+              <span>
+                <span className="text-blue-600">D</span>
+                <span className="text-blue-950">ONG-</span>
+                <span className="text-red-600">E</span>
+                <span className="text-blue-950">UN</span> KIRISH
+              </span>
             </h2>
             <p className="text-[10px] sm:text-xs font-bold text-dongeun-royal uppercase tracking-widest mt-1 select-none cursor-default">
               "ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA"
