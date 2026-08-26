@@ -1862,6 +1862,51 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             setUniversities(seeded as University[]);
           }
         }
+
+        // 9. Fetch Consulting Progress (16-Stage Roadmap) for Multi-Device (Phone <-> PC) Sync
+        const { data: dbProgress, error: progErr } = await supabase.from('consulting_progress').select('*');
+        if (progErr) {
+          console.error('[Supabase Sync ERROR] Fetching consulting_progress failed:', progErr);
+        } else if (dbProgress && dbProgress.length > 0) {
+          const grouped: Record<string, RoadmapStage[]> = {};
+          dbProgress.forEach((row: any) => {
+            if (!grouped[row.student_id]) grouped[row.student_id] = [];
+            grouped[row.student_id].push({
+              id: row.id || `rm_${row.student_id}_${row.stage_number}`,
+              student_id: row.student_id,
+              stage_number: Number(row.stage_number),
+              stage_name: row.stage_name || `Bosqich ${row.stage_number}`,
+              status: row.status,
+              percentage: Number(row.percentage || 0),
+              updated_at: row.updated_at || new Date().toISOString(),
+            });
+          });
+
+          setRoadmaps((prev) => {
+            const next = { ...prev };
+            Object.keys(grouped).forEach((sId) => {
+              const stages = grouped[sId];
+              stages.sort((a, b) => a.stage_number - b.stage_number);
+
+              const full16 = OFFICIAL_ROADMAP_STAGES.map((stageName, idx) => {
+                const stageNum = idx + 1;
+                const match = stages.find((st) => st.stage_number === stageNum);
+                if (match) return match;
+                return {
+                  id: `rm_${sId}_${stageNum}`,
+                  student_id: sId,
+                  stage_number: stageNum,
+                  stage_name: stageName,
+                  status: 'Boshlanmagan' as StageStatus,
+                  percentage: 0,
+                  updated_at: new Date().toISOString(),
+                };
+              });
+              next[sId] = full16;
+            });
+            return next;
+          });
+        }
       } catch (err) {
         console.error('[Supabase Sync Exception] Initial load failed:', err);
       } finally {
@@ -1871,7 +1916,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     fetchInitialDataFromSupabase();
 
-    // 9. Realtime Subscriptions for PostgreSQL tables
+    // 10. Realtime Subscriptions for PostgreSQL tables
     const channel = supabase
       .channel('public-db-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, (payload: RealtimePostgresChangesPayload<Lead>) => {
@@ -1923,6 +1968,22 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         } else if (payload.eventType === 'DELETE') {
           const delId = (payload.old as FollowUp).id;
           setFollowUps((prev) => (Array.isArray(prev) ? prev : []).filter((f) => f.id !== delId));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'consulting_progress' }, (payload: RealtimePostgresChangesPayload<any>) => {
+        const row = payload.new as any;
+        if (row && row.student_id) {
+          const sId = row.student_id;
+          const stageNum = Number(row.stage_number);
+          setRoadmaps((prev) => {
+            const current = prev[sId] || [];
+            const updated = current.map((st) =>
+              st.stage_number === stageNum
+                ? { ...st, status: row.status, percentage: Number(row.percentage || 0), updated_at: row.updated_at }
+                : st
+            );
+            return { ...prev, [sId]: updated };
+          });
         }
       })
       .subscribe();
