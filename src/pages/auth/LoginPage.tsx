@@ -51,46 +51,43 @@ export const LoginPage: React.FC = () => {
 
       {/* 12-Column Responsive Container */}
       <div className="relative z-20 w-full max-w-7xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-center justify-center my-auto py-6">
-        {/* Left Column (7 Cols): Official Brand Logo (Matching uploaded reference image 100%) */}
+        {/* Left Column (7 Cols): Official Colorized Logo (Matching monochrome source image 100%) */}
         <div className="md:col-span-7 lg:col-span-7 flex flex-col items-center md:items-start text-center md:text-left my-auto animate-drop-1 px-2">
           {/* Main Logo Card Layout */}
           <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8 select-none py-4">
             {/* Left Side: Castle / Shield Emblem with DE */}
             <div className="relative flex flex-col items-center justify-center shrink-0">
               <div className="relative w-32 h-40 sm:w-40 sm:h-48 flex items-center justify-center">
-                {/* SVG Castle Shield Outline in To'q Navy Ko'k (#1B2A4A) */}
-                <svg viewBox="0 0 200 250" className="w-full h-full drop-shadow-md">
-                  {/* Castle Crown Towers + Shield Body */}
+                {/* SVG Castle Shield Fill & Cutout in To'q Navy Ko'k (#1B2A4A) */}
+                <svg viewBox="0 0 200 250" className="w-full h-full drop-shadow-lg">
+                  {/* Outer Castle Shield Body */}
                   <path
                     d="M 25 55 L 45 55 L 45 75 L 65 75 L 65 55 L 85 55 L 85 75 L 115 75 L 115 45 L 135 45 L 135 70 L 155 70 L 155 45 L 175 45 L 175 75 L 185 75 C 185 150 145 210 100 240 C 55 210 15 150 15 75 Z"
-                    fill="none"
-                    stroke="#1B2A4A"
-                    strokeWidth="11"
-                    strokeLinejoin="miter"
+                    fill="#1B2A4A"
                   />
-                  {/* Inner Arch Line */}
+                  {/* Inner White Cutout Center */}
                   <path
-                    d="M 28 85 C 28 145 60 195 100 222 C 140 195 172 145 172 85"
-                    fill="none"
-                    stroke="#1B2A4A"
-                    strokeWidth="4"
-                    opacity="0.3"
+                    d="M 38 78 C 38 138 68 188 100 216 C 132 188 162 138 162 78 Z"
+                    fill="#FFFFFF"
                   />
+                  {/* Korean Text inside Shield */}
+                  <text x="100" y="196" textAnchor="middle" fill="#1B2A4A" fontSize="17" fontWeight="bold" fontFamily="sans-serif">
+                    동 은
+                  </text>
                 </svg>
 
-                {/* Inner Content: Blue 'D', Red 'E', Korean '동은' */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center pt-5">
+                {/* Inner Content: Blue 'D' & Red 'E' */}
+                <div className="absolute inset-0 flex items-center justify-center pb-6">
                   <div className="flex items-center text-4xl sm:text-5xl font-serif font-black tracking-tighter drop-shadow-xs">
                     <span className="text-[#1D4ED8]">D</span>
                     <span className="text-[#DC2626]">E</span>
                   </div>
-                  <span className="text-[11px] font-semibold text-[#1B2A4A] tracking-wider mt-1">동 은</span>
                 </div>
               </div>
             </div>
 
             {/* Middle Golden Vertical Line */}
-            <div className="hidden sm:block h-36 sm:h-44 w-[2.5px] bg-gradient-to-b from-amber-400 via-amber-500 to-yellow-600 rounded-full shrink-0 shadow-xs" />
+            <div className="hidden sm:block h-36 sm:h-44 w-[3px] bg-gradient-to-b from-amber-400 via-amber-500 to-yellow-600 rounded-full shrink-0 shadow-xs" />
 
             {/* Right Side: Typography */}
             <div className="flex flex-col items-center sm:items-start text-center sm:text-left space-y-1">
@@ -112,22 +109,25 @@ export const LoginPage: React.FC = () => {
           {/* Header with Icon Emblem Logo */}
           <div className="flex flex-col items-center text-center select-none cursor-default">
             {/* Castle Shield Badge Header */}
-            <div className="relative mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-white p-1 border-2 border-[#1B2A4A]/20 shadow-lg overflow-hidden cursor-default">
+            <div className="relative mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-white p-1 border border-[#1B2A4A]/20 shadow-md overflow-hidden cursor-default">
               <svg viewBox="0 0 200 250" className="w-full h-full">
                 <path
                   d="M 25 55 L 45 55 L 45 75 L 65 75 L 65 55 L 85 55 L 85 75 L 115 75 L 115 45 L 135 45 L 135 70 L 155 70 L 155 45 L 175 45 L 175 75 L 185 75 C 185 150 145 210 100 240 C 55 210 15 150 15 75 Z"
-                  fill="none"
-                  stroke="#1B2A4A"
-                  strokeWidth="14"
-                  strokeLinejoin="miter"
+                  fill="#1B2A4A"
                 />
+                <path
+                  d="M 38 78 C 38 138 68 188 100 216 C 132 188 162 138 162 78 Z"
+                  fill="#FFFFFF"
+                />
+                <text x="100" y="196" textAnchor="middle" fill="#1B2A4A" fontSize="17" fontWeight="bold" fontFamily="sans-serif">
+                  동 은
+                </text>
               </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
+              <div className="absolute inset-0 flex items-center justify-center pb-3">
                 <div className="flex items-center text-2xl font-serif font-black tracking-tighter">
                   <span className="text-[#1D4ED8]">D</span>
                   <span className="text-[#DC2626]">E</span>
                 </div>
-                <span className="text-[8px] font-semibold text-[#1B2A4A]">동은</span>
               </div>
             </div>
 
