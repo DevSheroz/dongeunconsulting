@@ -51,92 +51,73 @@ export const LoginPage: React.FC = () => {
 
       {/* 12-Column Responsive Container */}
       <div className="relative z-20 w-full max-w-7xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-center justify-center my-auto py-6">
-        {/* Left Column (7 Cols): Official Colorized Logo (Matching monochrome source image 100%) */}
-        <div className="md:col-span-7 lg:col-span-7 flex flex-col items-center md:items-start text-center md:text-left my-auto animate-drop-1 px-2">
-          {/* Main Logo Card Layout */}
-          <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8 select-none py-4">
-            {/* Left Side: Castle / Shield Emblem with DE */}
-            <div className="relative flex flex-col items-center justify-center shrink-0">
-              <div className="relative w-32 h-40 sm:w-40 sm:h-48 flex items-center justify-center">
-                {/* SVG Castle Shield Fill & Cutout in To'q Navy Ko'k (#1B2A4A) */}
-                <svg viewBox="0 0 200 250" className="w-full h-full drop-shadow-lg">
-                  {/* Outer Castle Shield Body */}
-                  <path
-                    d="M 25 55 L 45 55 L 45 75 L 65 75 L 65 55 L 85 55 L 85 75 L 115 75 L 115 45 L 135 45 L 135 70 L 155 70 L 155 45 L 175 45 L 175 75 L 185 75 C 185 150 145 210 100 240 C 55 210 15 150 15 75 Z"
-                    fill="#1B2A4A"
-                  />
-                  {/* Inner White Cutout Center */}
-                  <path
-                    d="M 38 78 C 38 138 68 188 100 216 C 132 188 162 138 162 78 Z"
-                    fill="#FFFFFF"
-                  />
-                  {/* Korean Text inside Shield */}
-                  <text x="100" y="196" textAnchor="middle" fill="#1B2A4A" fontSize="17" fontWeight="bold" fontFamily="sans-serif">
-                    동 은
-                  </text>
-                </svg>
+        {/* Left Column: Official Logo matching reference image exactly */}
+        <div className="md:col-span-7 lg:col-span-7 flex items-center justify-center md:justify-start my-auto animate-drop-1 px-4 py-4">
+          <div className="flex flex-row items-center gap-0 select-none w-full max-w-xl">
 
-                {/* Inner Content: Blue 'D' & Red 'E' */}
-                <div className="absolute inset-0 flex items-center justify-center pb-6">
-                  <div className="flex items-center text-4xl sm:text-5xl font-serif font-black tracking-tighter drop-shadow-xs">
-                    <span className="text-[#1D4ED8]">D</span>
-                    <span className="text-[#DC2626]">E</span>
-                  </div>
-                </div>
-              </div>
+            {/* SHIELD EMBLEM */}
+            <div className="shrink-0" style={{ width: '110px', height: '130px' }}>
+              <svg viewBox="0 0 110 135" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: '100%' }}>
+                {/* Two castle turrets at top */}
+                <rect x="8"  y="0"  width="20" height="28" rx="2" fill="#1B2A4A"/>
+                <rect x="36" y="0"  width="20" height="28" rx="2" fill="#1B2A4A"/>
+                <rect x="64" y="0"  width="20" height="28" rx="2" fill="#1B2A4A"/>
+                <rect x="92" y="0"  width="10" height="22" rx="2" fill="#1B2A4A"/>
+                {/* Shield body - fills between/below turrets */}
+                <path d="M 5 22 L 105 22 L 105 75 Q 105 120 55 133 Q 5 120 5 75 Z" fill="#1B2A4A"/>
+                {/* Inner white oval */}
+                <ellipse cx="55" cy="82" rx="40" ry="44" fill="#FFFFFF"/>
+                {/* D in blue */}
+                <text x="33" y="100" textAnchor="middle" fill="#1D4ED8" fontSize="42" fontWeight="900" fontFamily="Georgia, serif">D</text>
+                {/* E in red */}
+                <text x="77" y="100" textAnchor="middle" fill="#DC2626" fontSize="42" fontWeight="900" fontFamily="Georgia, serif">E</text>
+                {/* 동은 below */}
+                <text x="55" y="122" textAnchor="middle" fill="#1B2A4A" fontSize="10" fontWeight="500" fontFamily="sans-serif" letterSpacing="3">동은</text>
+              </svg>
             </div>
 
-            {/* Middle Golden Vertical Line */}
-            <div className="hidden sm:block h-36 sm:h-44 w-[3px] bg-gradient-to-b from-amber-400 via-amber-500 to-yellow-600 rounded-full shrink-0 shadow-xs" />
+            {/* Golden vertical divider */}
+            <div style={{ width: '2px', height: '100px', background: 'linear-gradient(to bottom, #F59E0B, #D97706, #B45309)', borderRadius: '2px', margin: '0 20px', flexShrink: 0 }} />
 
-            {/* Right Side: Typography */}
-            <div className="flex flex-col items-center sm:items-start text-center sm:text-left space-y-1">
-              <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-[#1B2A4A] uppercase font-sans leading-none">
-                DONG - EUN
-              </h1>
-              <h2 className="text-3xl sm:text-5xl font-normal tracking-widest text-[#1B2A4A] uppercase font-sans leading-tight">
+            {/* Typography */}
+            <div className="flex flex-col items-start" style={{ lineHeight: 1.1 }}>
+              <span style={{ fontSize: 'clamp(1.8rem, 3.5vw, 3rem)', fontWeight: 900, color: '#1B2A4A', fontFamily: 'sans-serif', letterSpacing: '-0.01em', textTransform: 'uppercase' }}>
+                DONG – EUN
+              </span>
+              <span style={{ fontSize: 'clamp(1.4rem, 2.8vw, 2.4rem)', fontWeight: 300, color: '#1B2A4A', fontFamily: 'sans-serif', letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: '2px' }}>
                 CONSULTING
-              </h2>
-              <p className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest pt-2">
+              </span>
+              <span style={{ fontSize: 'clamp(0.5rem, 0.85vw, 0.72rem)', color: '#9CA3AF', fontFamily: 'sans-serif', letterSpacing: '0.15em', textTransform: 'uppercase', marginTop: '10px', fontWeight: 500 }}>
                 ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA
-              </p>
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Right Column (5 Cols): Sleek Pure White High-Contrast Login Card */}
+        {/* Right Column (5 Cols): Login Card */}
         <div className="md:col-span-5 lg:col-span-5 relative z-30 w-full rounded-3xl border border-slate-200 bg-white/95 p-6 sm:p-8 shadow-2xl backdrop-blur-xl my-auto space-y-5">
-          {/* Header with Icon Emblem Logo */}
+          {/* Header with Shield Badge */}
           <div className="flex flex-col items-center text-center select-none cursor-default">
-            {/* Castle Shield Badge Header */}
-            <div className="relative mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-white p-1 border border-[#1B2A4A]/20 shadow-md overflow-hidden cursor-default">
-              <svg viewBox="0 0 200 250" className="w-full h-full">
-                <path
-                  d="M 25 55 L 45 55 L 45 75 L 65 75 L 65 55 L 85 55 L 85 75 L 115 75 L 115 45 L 135 45 L 135 70 L 155 70 L 155 45 L 175 45 L 175 75 L 185 75 C 185 150 145 210 100 240 C 55 210 15 150 15 75 Z"
-                  fill="#1B2A4A"
-                />
-                <path
-                  d="M 38 78 C 38 138 68 188 100 216 C 132 188 162 138 162 78 Z"
-                  fill="#FFFFFF"
-                />
-                <text x="100" y="196" textAnchor="middle" fill="#1B2A4A" fontSize="17" fontWeight="bold" fontFamily="sans-serif">
-                  동 은
-                </text>
+            <div className="mb-3 w-20 h-24 cursor-default">
+              <svg viewBox="0 0 200 255" className="w-full h-full drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                <rect x="20"  y="30" width="28" height="35" rx="2" fill="#1B2A4A"/>
+                <rect x="58"  y="20" width="28" height="45" rx="2" fill="#1B2A4A"/>
+                <rect x="96"  y="20" width="28" height="45" rx="2" fill="#1B2A4A"/>
+                <rect x="134" y="30" width="28" height="35" rx="2" fill="#1B2A4A"/>
+                <path d="M 18 60 L 182 60 L 182 135 C 182 185 100 230 100 230 C 100 230 18 185 18 135 Z" fill="#1B2A4A"/>
+                <ellipse cx="100" cy="145" rx="62" ry="72" fill="#FFFFFF"/>
+                <text x="72"  y="168" textAnchor="middle" fill="#1D4ED8" fontSize="64" fontWeight="900" fontFamily="Georgia,Times New Roman,serif">D</text>
+                <text x="130" y="168" textAnchor="middle" fill="#DC2626" fontSize="64" fontWeight="900" fontFamily="Georgia,Times New Roman,serif">E</text>
+                <text x="100" y="208" textAnchor="middle" fill="#1B2A4A" fontSize="14" fontWeight="600" fontFamily="sans-serif" letterSpacing="5">동 은</text>
               </svg>
-              <div className="absolute inset-0 flex items-center justify-center pb-3">
-                <div className="flex items-center text-2xl font-serif font-black tracking-tighter">
-                  <span className="text-[#1D4ED8]">D</span>
-                  <span className="text-[#DC2626]">E</span>
-                </div>
-              </div>
             </div>
 
             <h2 className="text-xl sm:text-2xl font-black tracking-widest text-[#1B2A4A] uppercase flex items-center gap-2 justify-center select-none cursor-default">
               <Sparkles className="w-5 h-5 text-amber-500 animate-pulse" />
               <span>TIZIMGA KIRISH</span>
             </h2>
-            <p className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest mt-1 select-none cursor-default">
-              "ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA"
+            <p className="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-widest mt-1 select-none cursor-default">
+              ISHONCHLI XIZMAT VA KAFOLATLANGAN NATIJA
             </p>
           </div>
 
