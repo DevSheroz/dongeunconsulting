@@ -2204,6 +2204,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, []);
 
   const addLead = async (leadData: Omit<Lead, 'id' | 'created_at' | 'updated_at'>, actorName: string = 'Operator'): Promise<Lead> => {
+    const VALID_LEAD_SOURCES = ['Call Center', 'Instagram', 'Telegram', 'Tavsiya', 'Website', 'Boshqa', 'Other', 'Referral', 'Friend', 'Acquaintance', 'Banner', 'Unknown'];
+    const sanitizedLeadSource = leadData.lead_source && VALID_LEAD_SOURCES.includes(leadData.lead_source) ? leadData.lead_source : 'Website';
+
     // 1. Prepare sanitized DB payload
     const dbPayload: any = {
       first_name: leadData.first_name,
@@ -2216,7 +2219,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       ielts_score: leadData.ielts_score || 'Yo‘q',
       desired_university: leadData.desired_university || null,
       desired_major: leadData.desired_major || null,
-      lead_source: leadData.lead_source || 'Call Center',
+      lead_source: sanitizedLeadSource,
       status: leadData.status || 'Yangi Murojaat',
       responsible_name: leadData.responsible_name || actorName,
       notes: leadData.notes || null,

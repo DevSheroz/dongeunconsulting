@@ -92,7 +92,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
         ielts_score: formData.englishScore || formData.englishLevel,
         desired_university: formData.targetUniversity || '',
         desired_major: formData.fieldOfStudy || '',
-        lead_source: 'So\'rovnoma',
+        lead_source: 'Website',
         status: 'Yangi Murojaat',
         notes: `[📝 Bepul Maslahat So'rovnomasi]\n` +
           `• F.I.Sh: ${formData.fullName}\n` +
