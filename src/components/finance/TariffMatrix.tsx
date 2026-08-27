@@ -572,7 +572,7 @@ export const TariffMatrix: React.FC = () => {
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
         <div>
           <h3 className="text-base font-extrabold text-slate-900">
-            <span>RASMIY TARIFLAR MATRITSASI (DONG-EUN CONSULTING)</span>
+            <span>RASMIY TARIFLAR JADVALI (DONG-EUN CONSULTING)</span>
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
             {isEmployee

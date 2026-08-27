@@ -51,7 +51,7 @@ export const Sidebar: React.FC = () => {
           { to: '/consultant/reminders', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
           { to: '/consultant/progress', label: '16-Bosqich Yo‘l Xaritasi', icon: Layers },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/consultant/tariffs', label: 'Tariflar Matritsasi', icon: Award },
+          { to: '/consultant/tariffs', label: 'Tariflar Jadvali', icon: Award },
           { to: '/consultant/universities', label: 'Universitetlar Katalogi', icon: Building2 },
         ];
       case 'CALL_CENTER':
@@ -63,7 +63,7 @@ export const Sidebar: React.FC = () => {
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
           { to: '/call-center/followups', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/call-center/tariffs', label: 'Tariflar Matritsasi', icon: Award },
+          { to: '/call-center/tariffs', label: 'Tariflar Jadvali', icon: Award },
           { to: '/call-center/universities', label: 'Universitetlar Katalogi', icon: Building2 },
         ];
       case 'DIRECTOR':
@@ -80,7 +80,7 @@ export const Sidebar: React.FC = () => {
           { to: '/call-center/crm', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
           { to: '/consultant/students', label: 'Barcha Talabalar', icon: Users },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/director/tariffs', label: 'Tariflar Matritsasi', icon: Award },
+          { to: '/director/tariffs', label: 'Tariflar Jadvali', icon: Award },
           { to: '/director/universities', label: 'Universitetlar Katalogi', icon: Building2 },
         ];
       case 'ADMIN':
@@ -95,7 +95,7 @@ export const Sidebar: React.FC = () => {
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
           { to: '/admin/universities', label: 'Universitetlar Katalogi', icon: Building2 },
           { to: '/call-center/crm', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
-          { to: '/admin/tariffs', label: 'Tariflar Boshqaruvi', icon: Award },
+          { to: '/admin/tariffs', label: 'Tariflar Jadvali', icon: Award },
           { to: '/admin/activity', label: 'Tizim Loglari', icon: Activity },
           { to: '/admin/settings', label: 'Baza & Dynamic Ustunlar', icon: Settings },
         ];

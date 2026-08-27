@@ -108,11 +108,11 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
           `• Pasport: ${formData.foreignPassport} | Chet el safari: ${formData.travelHistory}\n` +
           `• Qo'shimcha Izoh: ${formData.additionalNotes || 'Yo\'q'}`,
         consultation_form_data: formData
-      } as any);
+      } as any, 'So‘rovnoma (Public)');
       setIsSubmitted(true);
-    } catch (err) {
-      console.error('Error submitting form:', err);
-      setIsSubmitted(true);
+    } catch (err: any) {
+      console.error('Error submitting public consultation form:', err);
+      alert(`Arizangizni yuborishda xatolik yuz berdi: ${err?.message || 'Serverga ulanib bo‘lmadi'}. Iltimos, qayta urinib ko‘ring.`);
     }
   };
 

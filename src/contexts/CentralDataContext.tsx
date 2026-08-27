@@ -2231,29 +2231,48 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     if (isSupabaseConfigured() && supabase) {
       console.log('[Supabase Sync] Executing INSERT into public.leads...', dbPayload);
+      let dbInsertError: any = null;
+
       try {
+        // Attempt insert with .select() for authenticated users
         const { data, error } = await supabase.from('leads').insert([dbPayload]).select();
         if (error) {
-          console.error('[Supabase Sync ERROR] Failed to insert lead into public.leads:', error);
-          // Gracefully fall back to local state without popping up blocking browser alerts
+          console.warn('[Supabase Sync Warning] .select() failed on insert (likely RLS SELECT restriction for anon user). Retrying pure insert without .select()...', error);
+          // Retry pure insert without .select() for anonymous users (satisfies anon INSERT policy without requiring SELECT permission)
+          const { error: insertOnlyErr } = await supabase.from('leads').insert([dbPayload]);
+          if (insertOnlyErr) {
+            dbInsertError = insertOnlyErr;
+          } else {
+            console.log('[Supabase Sync SUCCESS] Pure INSERT into public.leads completed successfully for anonymous user.');
+          }
         } else if (data && data.length > 0) {
           console.log('[Supabase Sync SUCCESS] Lead created in Supabase PostgreSQL:', data[0]);
           createdRecord = data[0] as Lead;
         }
       } catch (err: any) {
-        console.error('[Supabase Sync Network Exception]:', err);
+        dbInsertError = err;
+      }
+
+      if (dbInsertError) {
+        console.error('[Supabase Sync ERROR] Failed to insert lead into public.leads:', dbInsertError);
+        throw new Error(dbInsertError.message || dbInsertError.details || 'Supabase lead insert failed');
       }
     }
 
     setLeads((prev) => [createdRecord, ...(Array.isArray(prev) ? prev.filter((l) => l.id !== createdRecord.id) : [])]);
-    logActivity(actorName, 'Yangi Lead Yaratildi', 'Leads', createdRecord.id, null, createdRecord);
+    
+    try {
+      logActivity(actorName, 'Yangi Lead Yaratildi', 'Leads', createdRecord.id, null, createdRecord);
+    } catch {}
 
-    addNotification({
-      target_role: 'CALL_CENTER',
-      title: 'Yangi Lead Qabul Qilindi',
-      message: `${createdRecord.first_name} ${createdRecord.last_name} (${createdRecord.lead_source}) CRM tizimiga qo‘shildi.`,
-      type: 'info',
-    });
+    try {
+      addNotification({
+        target_role: 'CALL_CENTER',
+        title: 'Yangi Lead Qabul Qilindi',
+        message: `${createdRecord.first_name} ${createdRecord.last_name} (${createdRecord.lead_source}) CRM tizimiga qo‘shildi.`,
+        type: 'info',
+      });
+    } catch {}
 
     return createdRecord;
   };
