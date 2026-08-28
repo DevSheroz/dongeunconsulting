@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationContext';
 import { LogOut, Bell, User as UserIcon, Shield, Check, Sparkles, Camera } from 'lucide-react';
@@ -6,6 +7,7 @@ import { Button } from '../common/Button';
 import { ProfileAvatarModal } from '../profile/ProfileAvatarModal';
 
 export const Header: React.FC = () => {
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { notifications, unreadCount, markAsRead } = useNotifications();
   const [showNotifications, setShowNotifications] = useState(false);
@@ -78,9 +80,9 @@ export const Header: React.FC = () => {
 
         {/* User Info & Avatar Upload Badge */}
         <div
-          onClick={() => setIsAvatarModalOpen(true)}
+          onClick={() => navigate('/profile')}
           className="flex items-center gap-2 border-l border-slate-200 pl-3 cursor-pointer group hover:opacity-90 transition-opacity"
-          title="Profil rasmini yuklash va o‘zgartirish"
+          title="Mening profilim sahifasiga o‘tish"
         >
           <div className="relative">
             {user?.avatar_url ? (

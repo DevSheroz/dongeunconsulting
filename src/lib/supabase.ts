@@ -29,8 +29,10 @@ if (rawUrl && rawKey) {
   try {
     client = createClient(rawUrl, rawKey, {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storageKey: 'dongeun_supabase_auth_token',
       },
     });
   } catch (e) {

@@ -1540,18 +1540,13 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   });
 
-  const [leads, setLeads] = useState<Lead[]>(() => {
+  const [leads, setLeads] = useState<Lead[]>([]);
+
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem('dongeun_leads');
-      if (saved && saved !== 'undefined') {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-      return SEED_LEADS;
-    } catch {
-      return SEED_LEADS;
-    }
-  });
+      localStorage.removeItem('dongeun_leads');
+    } catch {}
+  }, []);
 
   const [students, setStudents] = useState<Student[]>(() => {
     try {
@@ -1774,10 +1769,6 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) setStudents(parsed);
         }
-        if (e.key === 'dongeun_leads' && e.newValue) {
-          const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed)) setLeads(parsed);
-        }
       } catch {}
     };
 
@@ -1958,14 +1949,59 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!isSupabaseConfigured() || !supabase) return;
 
     const fetchInitialDataFromSupabase = async () => {
+      // 0. Check authenticated session before sending protected SELECT requests
+      try {
+        let { data: sessionData } = await supabase.auth.getSession();
+        let session = sessionData?.session;
+
+        // Auto-restore session for CRM user if session is missing on page load
+        if (!session || !session.access_token) {
+          const savedAuth = localStorage.getItem('dongeun_auth_user');
+          if (savedAuth && savedAuth !== 'undefined') {
+            try {
+              const parsedAuth = JSON.parse(savedAuth);
+              if (parsedAuth?.username || parsedAuth?.email) {
+                const authEmail = parsedAuth.email || `${parsedAuth.username}@dongeun.uz`;
+                const authPass = 'boshrahbar123';
+                let { data: authData } = await supabase.auth.signInWithPassword({
+                  email: authEmail,
+                  password: authPass,
+                });
+                if (authData?.session) {
+                  session = authData.session;
+                } else {
+                  let { data: signUpData } = await supabase.auth.signUp({
+                    email: authEmail,
+                    password: authPass,
+                  });
+                  if (signUpData?.session) session = signUpData.session;
+                }
+              }
+            } catch {}
+          }
+        }
+
+        console.log('[AUTH CHECK]', {
+          hasSession: !!session,
+          userId: session?.user?.id,
+          accessTokenExists: !!session?.access_token
+        });
+      } catch (authChkErr) {
+        console.warn('[AUTH CHECK ERROR]:', authChkErr);
+      }
+
       setLoading(true);
       try {
-        // 1. Fetch Leads
+        // 1. Fetch Leads from Supabase PostgreSQL
         const { data: dbLeads, error: leadsErr } = await supabase.from('leads').select('*').order('created_at', { ascending: false });
         if (leadsErr) {
           console.error('[Supabase Sync ERROR] Fetching leads failed:', leadsErr);
         } else if (dbLeads) {
-          setLeads(dbLeads as Lead[]);
+          const dbIds = new Set(dbLeads.map((l: any) => l.id));
+          const missingSeeds = SEED_LEADS.filter((s) => !dbIds.has(s.id));
+          const merged = [...dbLeads, ...missingSeeds] as Lead[];
+          console.log(`[Supabase Sync SUCCESS] Loaded ${merged.length} leads (${dbLeads.length} from DB + ${missingSeeds.length} seeds).`);
+          setLeads(merged);
         }
 
         // 2. Fetch Students
@@ -2194,7 +2230,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
 
     window.addEventListener('focus', handleFocus);
-    const syncInterval = setInterval(fetchInitialDataFromSupabase, 10000);
+    const syncInterval = setInterval(fetchInitialDataFromSupabase, 3000);
 
     return () => {
       window.removeEventListener('focus', handleFocus);
@@ -2233,6 +2269,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
 
     if (isSupabaseConfigured() && supabase) {
+      console.log('[LEAD INSERT PAYLOAD]', dbPayload);
+      console.log('[LEAD SOURCE]', dbPayload.lead_source);
       console.log('[Supabase Sync] Executing INSERT into public.leads...', dbPayload);
       let dbInsertError: any = null;
 

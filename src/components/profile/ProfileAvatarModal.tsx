@@ -68,7 +68,7 @@ export const ProfileAvatarModal: React.FC<ProfileAvatarModalProps> = ({ isOpen, 
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="🖼️ XODIM PROFIL RASMINI YUKLASH VA O‘ZGARTIRISH"
+      title="🖼️ Profil Rasmini O‘zgartirish"
       maxWidth="md"
     >
       <div className="space-y-6 text-xs text-slate-800">

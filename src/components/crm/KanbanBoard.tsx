@@ -145,7 +145,14 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       `${lead.first_name || ''} ${lead.last_name || ''} ${lead.phone || ''} ${lead.interested_program || ''}`
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
-    const matchesSource = sourceFilter === 'ALL' || lead.lead_source === sourceFilter;
+    
+    const leadSrc = lead.lead_source || '';
+    const matchesSource =
+      sourceFilter === 'ALL' ||
+      leadSrc === sourceFilter ||
+      (sourceFilter === 'Website' && (leadSrc === 'Website' || leadSrc === 'So\'rovnoma' || leadSrc === 'Website / So‘rovnoma')) ||
+      (sourceFilter === 'So\'rovnoma' && (leadSrc === 'Website' || leadSrc === 'So\'rovnoma'));
+
     return matchesSearch && matchesSource;
   });
 
@@ -207,20 +214,39 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             <select
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value)}
-              className="text-xs rounded-lg border border-slate-300 bg-white p-2 focus:outline-none"
+              className="text-xs rounded-lg border border-slate-300 bg-white p-2 focus:outline-none cursor-pointer"
             >
               <option value="ALL">Barcha Manbalar</option>
+              <option value="Website">Website / So‘rovnoma</option>
               <option value="Instagram">Instagram</option>
               <option value="Telegram">Telegram</option>
-              <option value="Website">Website</option>
               <option value="Call Center">Call Center</option>
               <option value="Referral">Tavsiya (Referral)</option>
+              <option value="Other">Boshqa</option>
             </select>
           </div>
         </div>
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              try {
+                localStorage.removeItem('dongeun_kanban_columns');
+                localStorage.removeItem('dongeun_leads');
+                setSearchQuery('');
+                setSourceFilter('ALL');
+                setColumns(DEFAULT_COLUMNS);
+                window.location.reload();
+              } catch {}
+            }}
+            className="w-full sm:w-auto border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+          >
+            🔄 Qayta Sinxronlash
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -247,7 +273,15 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       <div className="flex-1 overflow-x-auto pb-2">
         <div className="inline-flex gap-3 min-w-full items-start">
           {columns.map((columnStatus) => {
-            const columnLeads = filteredLeads.filter((l) => l && l.status === columnStatus);
+            const columnLeads = filteredLeads.filter((l) => {
+              if (!l || !l.status) return false;
+              const leadSt = String(l.status).trim();
+              const colSt = String(columnStatus).trim();
+              if (leadSt === colSt) return true;
+              if (leadSt.toLowerCase() === colSt.toLowerCase()) return true;
+              if (colSt.toLowerCase().includes('yangi') && leadSt.toLowerCase().includes('yangi')) return true;
+              return false;
+            });
 
             return (
               <div
@@ -278,7 +312,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                 </div>
 
                 {/* Column Lead Cards Container */}
-                <div className="flex-1 space-y-3 pr-1">
+                <div className="flex-1 space-y-3 pr-1 overflow-y-auto max-h-[600px] custom-scrollbar">
                   {columnLeads.length === 0 ? (
                     <div className="p-4 text-center text-[11px] text-slate-400 italic">
                       Lidlar yo‘q

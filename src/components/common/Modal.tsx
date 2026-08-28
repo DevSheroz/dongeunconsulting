@@ -51,14 +51,14 @@ export const Modal: React.FC<ModalProps> = ({
         onClick={onClose}
       />
 
-      <div className="flex min-h-full items-center justify-center p-2 sm:p-6 z-[9999] relative">
+      <div className="flex min-h-full items-start justify-center p-3 sm:p-6 py-8 sm:py-12 z-[9999] relative">
         <div
-          className={`relative w-full ${maxWidthClasses[maxWidth]} transform rounded-3xl bg-white text-left shadow-2xl transition-all border border-slate-200/80 overflow-hidden animate-scale-up z-[9999]`}
+          className={`relative w-full ${maxWidthClasses[maxWidth]} transform rounded-3xl bg-white text-left shadow-2xl transition-all border border-slate-200/80 overflow-hidden animate-scale-up z-[9999] my-auto`}
         >
           {/* Header (Only rendered if title is provided) */}
           {title ? (
-            <div className="flex items-center justify-between border-b border-slate-100 p-5 bg-slate-50/50">
-              <h3 className="text-lg font-black text-slate-900">{title}</h3>
+            <div className="flex items-center justify-between border-b border-slate-100 p-4 sm:p-5 bg-slate-50/50">
+              <h3 className="text-sm sm:text-base font-black text-slate-900 pr-2">{title}</h3>
               <button
                 type="button"
                 onClick={onClose}

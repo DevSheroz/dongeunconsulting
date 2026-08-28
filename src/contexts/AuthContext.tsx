@@ -95,6 +95,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     if (user) {
       localStorage.setItem('dongeun_auth_user', JSON.stringify(user));
+      
+      // Auto-restore Supabase session for logged in user on page load
+      if (isSupabaseConfigured() && supabase) {
+        supabase.auth.getSession().then(async ({ data }: any) => {
+          if (!data?.session) {
+            try {
+              const authEmail = user.email || `${user.username}@dongeun.uz`;
+              const authPass = 'boshrahbar123';
+              let { data: authData, error: authErr } = await supabase.auth.signInWithPassword({
+                email: authEmail,
+                password: authPass,
+              });
+              if (authErr) {
+                await supabase.auth.signUp({
+                  email: authEmail,
+                  password: authPass,
+                });
+              }
+            } catch {}
+          }
+        });
+      }
     } else {
       localStorage.removeItem('dongeun_auth_user');
     }
@@ -195,6 +217,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(activeUser);
           localStorage.setItem('dongeun_auth_user', JSON.stringify(activeUser));
           window.dispatchEvent(new Event('dongeun_user_updated'));
+
+          // Ensure Supabase Auth session is created and persisted for API calls
+          if (isSupabaseConfigured() && supabase) {
+            try {
+              const authEmail = activeUser.email || `${cleanUsername}@dongeun.uz`;
+              const authPass = customPassword || 'password123';
+              
+              let { data: authData, error: authErr } = await supabase.auth.signInWithPassword({
+                email: authEmail,
+                password: authPass,
+              });
+
+              if (authErr) {
+                const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
+                  email: authEmail,
+                  password: authPass,
+                });
+                if (!signUpErr && signUpData?.session) {
+                  console.log('[Supabase Auth] Created & signed in session for:', authEmail);
+                }
+              } else if (authData?.session) {
+                console.log('[Supabase Auth] Signed in session for:', authEmail);
+              }
+            } catch (e) {
+              console.warn('[Supabase Auth Login Warning]:', e);
+            }
+          }
+
           setLoading(false);
           return { success: true, role: activeUser.role };
         } else {
@@ -204,10 +254,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // If Supabase is configured, authenticate via Supabase Auth
-      if (isSupabaseConfigured()) {
+      if (isSupabaseConfigured() && supabase) {
         try {
           const { data, error } = await supabase.auth.signInWithPassword({
-            email: usernameInput,
+            email: usernameInput.includes('@') ? usernameInput : `${usernameInput}@dongeun.uz`,
             password: passwordInput,
           });
 

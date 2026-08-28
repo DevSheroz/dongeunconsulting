@@ -22,6 +22,17 @@ import { RemindersPage } from './pages/crm/RemindersPage';
 import { SalesScriptsAndQuizWidget } from './components/crm/SalesScriptsAndQuizWidget';
 
 export const App: React.FC = () => {
+  React.useEffect(() => {
+    try {
+      const VERSION_TAG = 'dongeun_v3.2_fresh';
+      if (localStorage.getItem('dongeun_cache_version') !== VERSION_TAG) {
+        localStorage.removeItem('dongeun_leads');
+        localStorage.removeItem('dongeun_kanban_columns');
+        localStorage.setItem('dongeun_cache_version', VERSION_TAG);
+      }
+    } catch {}
+  }, []);
+
   return (
     <AuthProvider>
       <NotificationProvider>
