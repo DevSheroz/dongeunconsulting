@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Lead, LeadStatus } from '../../types';
 import { getLeadStatusBadgeColor, formatDate } from '../../utils/formatters';
+import { migrateLocalStores, fetchKanbanColumns, saveKanbanColumns } from '../../lib/cloudSync';
 import {
   Phone,
   MessageSquare,
@@ -27,24 +28,12 @@ interface KanbanBoardProps {
     leadId: string,
     customUsername?: string,
     customPassword?: string,
-    customContractAmount?: number
+    customContractAmount?: number,
+    email?: string
   ) => void;
   onOpenLeadModal: (lead?: Lead) => void;
   onDeleteLead?: (lead: Lead) => void;
 }
-
-const DEFAULT_COLUMNS: string[] = [
-  'Yangi Murojaat',
-  'Aloqaga Chiqildi',
-  'Qiziqish Bildirdi',
-  'Konsultatsiyaga Yozildi',
-  'Konsultatsiyada',
-  'Taklif Berildi',
-  'Qayta Bog‘lanish',
-  'Shartnoma Tuzildi',
-  'Talabaga Aylantirildi',
-  'Rad Etildi',
-];
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   leads = [],
@@ -55,18 +44,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('ALL');
-  const [columns, setColumns] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('dongeun_kanban_columns');
-      if (saved && saved !== 'undefined') {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-      return DEFAULT_COLUMNS;
-    } catch {
-      return DEFAULT_COLUMNS;
-    }
-  });
+  const [columns, setColumns] = useState<string[]>([]);
 
   const safeLeads = Array.isArray(leads) ? leads : [];
 
@@ -86,44 +64,45 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     });
   }, [safeLeads]);
 
-  // Persist to localStorage
+
+  // Persist to Postgres so the column set is shared rather than per-browser.
+  // The broadcast channel below already pushed changes to *live* clients; this
+  // is what makes them survive a reload on a device that was not listening.
   useEffect(() => {
-    localStorage.setItem('dongeun_kanban_columns', JSON.stringify(columns));
+    if (columns.length > 0) saveKanbanColumns(columns);
   }, [columns]);
 
-  // Supabase Realtime Broadcast & Tab Storage Listener across all devices
+  // Load the shared column set once this browser's own copy has been uploaded.
   useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'dongeun_kanban_columns' && e.newValue) {
-        try {
-          const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setColumns(parsed);
-          }
-        } catch {}
-      }
+    let cancelled = false;
+    (async () => {
+      await migrateLocalStores();
+      const dbColumns = await fetchKanbanColumns();
+      if (!cancelled && dbColumns?.length) setColumns(dbColumns);
+    })();
+    return () => {
+      cancelled = true;
     };
-    window.addEventListener('storage', handleStorageChange);
+  }, []);
 
-    // Supabase Realtime Broadcast across all computers/devices
-    if (isSupabaseConfigured() && supabase) {
-      const channel = supabase.channel('global-kanban-columns-channel');
-      channel
-        .on('broadcast', { event: 'COLUMN_SYNC' }, (payload: any) => {
-          if (payload?.payload && Array.isArray(payload.payload) && payload.payload.length > 0) {
-            setColumns(payload.payload);
-            localStorage.setItem('dongeun_kanban_columns', JSON.stringify(payload.payload));
-          }
-        })
-        .subscribe();
+  // Live column changes from other devices. The storage-event listener that
+  // used to sit alongside this is gone: the column set is a table now, so
+  // cross-tab sync comes from the same broadcast every other client receives.
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !supabase) return;
 
-      return () => {
-        window.removeEventListener('storage', handleStorageChange);
-        supabase.removeChannel(channel);
-      };
-    }
+    const channel = supabase.channel('global-kanban-columns-channel');
+    channel
+      .on('broadcast', { event: 'COLUMN_SYNC' }, (payload: any) => {
+        if (payload?.payload && Array.isArray(payload.payload) && payload.payload.length > 0) {
+          setColumns(payload.payload);
+        }
+      })
+      .subscribe();
 
-    return () => window.removeEventListener('storage', handleStorageChange);
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const broadcastColumns = (newCols: string[]) => {
@@ -183,10 +162,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const handleConfirmConvert = (
     customUsername: string,
     customPassword: string,
-    customContractAmount?: number
+    customContractAmount: number | undefined,
+    email: string
   ) => {
     if (selectedLeadForConvert) {
-      onConvertToStudent(selectedLeadForConvert.id, customUsername, customPassword, customContractAmount);
+      onConvertToStudent(selectedLeadForConvert.id, customUsername, customPassword, customContractAmount, email);
       setSelectedLeadForConvert(null);
     }
   };
@@ -234,12 +214,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             size="sm"
             onClick={() => {
               try {
-                localStorage.removeItem('dongeun_kanban_columns');
-                localStorage.removeItem('dongeun_leads');
                 setSearchQuery('');
                 setSourceFilter('ALL');
-                setColumns(DEFAULT_COLUMNS);
-                window.location.reload();
+                fetchKanbanColumns().then((cols) => {
+                  if (cols?.length) setColumns(cols);
+                });
               } catch {}
             }}
             className="w-full sm:w-auto border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"

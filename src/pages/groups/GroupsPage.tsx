@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, Plus, GraduationCap, Search, CheckCircle2, UserPlus, Trash2, UserCheck, Building2, Info, FolderPlus, Archive, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import { useCentralData } from '../../hooks/useCentralData';
 import { useAuth } from '../../contexts/AuthContext';
+import { migrateLocalStores, fetchCollection, upsertRow, deleteRow } from '../../lib/cloudSync';
 
 export interface StudentGroup {
   id: string;
@@ -19,47 +20,6 @@ export interface StudentGroup {
   created_at: string;
 }
 
-const INITIAL_GROUPS: StudentGroup[] = [
-  {
-    id: 'grp-1',
-    name: 'Seul Til Kursi — Sentyabr 2026 Guruhi',
-    category: 'TIL KURSI',
-    intake_season: 'Kuz 2026 (Sentyabr)',
-    target_university: 'Hanyang & Sejong University',
-    consultant_name: 'Malika Odilova',
-    max_capacity: 15,
-    notes: 'KDB bank depoziti va visa fayllari topshirilmoqda',
-    student_ids: ['std_001', 's-201'],
-    status: 'Faol',
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 'grp-2',
-    name: 'Bakalavriat Kookmin / Inha — Bahor 2026',
-    category: 'BAKALAVRIAT',
-    intake_season: 'Bahor 2026 (Mart)',
-    target_university: 'Kookmin University',
-    consultant_name: 'Sardor Rahimov',
-    max_capacity: 20,
-    notes: 'IELTS / TOPIK va portfolio topshirish guruhi',
-    student_ids: ['s-201'],
-    status: 'Faol',
-    created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
-  },
-  {
-    id: 'grp-3',
-    name: 'Kasbiy Ta’lim E-VISA Guruhi — 2026 Batch',
-    category: 'KASBIY TA’LIM (E-VISA)',
-    intake_season: 'Kuz 2026 (Sentyabr)',
-    target_university: 'Kollej va Kasbiy Dasturlar',
-    consultant_name: 'Sardor Rahimov',
-    max_capacity: 12,
-    notes: 'Kasalxona va sertifikat topshiriqlari jarayonda',
-    student_ids: [],
-    status: 'Viza Kutilmoqda',
-    created_at: new Date(Date.now() - 86400000 * 10).toISOString(),
-  },
-];
 
 export const GroupsPage: React.FC = () => {
   const { user, role } = useAuth();
@@ -70,18 +30,7 @@ export const GroupsPage: React.FC = () => {
   // Strictly check if current logged in user is Admin or Director
   const isManagementRole = role === 'ADMIN' || role === 'DIRECTOR';
 
-  const [groups, setGroups] = useState<StudentGroup[]>(() => {
-    try {
-      const saved = localStorage.getItem('dongeun_groups');
-      if (saved && saved !== 'undefined') {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-      return INITIAL_GROUPS;
-    } catch {
-      return INITIAL_GROUPS;
-    }
-  });
+  const [groups, setGroups] = useState<StudentGroup[]>([]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
@@ -101,9 +50,24 @@ export const GroupsPage: React.FC = () => {
   const [notes, setNotes] = useState('');
 
   const saveGroups = (newGroups: StudentGroup[]) => {
+    const removed = groups.filter((g) => !newGroups.some((n) => n.id === g.id));
     setGroups(newGroups);
-    localStorage.setItem('dongeun_groups', JSON.stringify(newGroups));
+    newGroups.forEach((g) => upsertRow('groups', g));
+    removed.forEach((g) => deleteRow('groups', g.id));
   };
+
+  // Groups live in Postgres; this browser is just a view onto them.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      await migrateLocalStores();
+      const dbGroups = await fetchCollection<StudentGroup>('groups');
+      if (!cancelled && dbGroups) setGroups(dbGroups);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Create Group Handler
   const handleCreateGroup = (e: React.FormEvent) => {
