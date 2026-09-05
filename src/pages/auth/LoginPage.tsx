@@ -176,12 +176,13 @@ export const LoginPage: React.FC = () => {
                   isDark ? 'text-slate-300' : 'text-slate-700'
                 }`}
               >
-                Foydalanuvchi Nomi / Email:
+                Email:
               </label>
               <input
-                type="text"
-                name="username"
-                autoComplete="username"
+                type="email"
+                name="email"
+                placeholder="ism@dongeun.uz"
+                autoComplete="email"
                 value={username}
                 onChange={(e) => { setUsername(e.target.value); if (errorMsg) setErrorMsg(''); }}
                 className={`w-full text-xs rounded-xl border px-3.5 py-3 font-semibold focus:outline-none transition-all ${
