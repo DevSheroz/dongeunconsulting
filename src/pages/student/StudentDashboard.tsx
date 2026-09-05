@@ -9,6 +9,7 @@ import { KdbBankInfoPage } from '../kdb/KdbBankInfoPage';
 import { GraduationCap, Phone, User, FileText, CreditCard, Layers, ExternalLink, ShieldCheck, Globe, RefreshCw, Camera, Upload, Landmark } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { Button } from '../../components/common/Button';
+import { uploadAvatarFile, getSignedAvatarUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -71,21 +72,27 @@ export const StudentDashboard: React.FC = () => {
   const [isTariffModalOpen, setIsTariffModalOpen] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Student Photo State (Loaded from localStorage)
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => {
-    if (!currentStudent) return null;
-    return localStorage.getItem(`dongeun_avatar_${currentStudent.id}`);
-  });
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   const pendingRequest = currentStudent
     ? (tariffRequests || []).find((r) => r && r.student_id === currentStudent.id && r.status === 'PENDING')
     : null;
 
+  // avatar_url holds a storage path in a private bucket, so it has to be
+  // exchanged for a signed URL before it can be rendered.
   useEffect(() => {
-    if (currentStudent) {
-      const savedAvatar = localStorage.getItem(`dongeun_avatar_${currentStudent.id}`);
-      if (savedAvatar) setAvatarUrl(savedAvatar);
+    let cancelled = false;
+    const path = (currentStudent as any)?.avatar_url;
+    if (!path) {
+      setAvatarUrl(null);
+      return;
     }
+    getSignedAvatarUrl(path).then((url) => {
+      if (!cancelled) setAvatarUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [currentStudent]);
 
   useEffect(() => {
@@ -115,22 +122,34 @@ export const StudentDashboard: React.FC = () => {
   };
 
   // Handle Photo Upload
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file && currentStudent) {
-      if (file.size > 5 * 1024 * 1024) {
-        alert('Rasm hajmi 5MB dan oshmasligi kerak!');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target?.result as string;
-        if (result) {
-          setAvatarUrl(result);
-          localStorage.setItem(`dongeun_avatar_${currentStudent.id}`, result);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file || !currentStudent) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Rasm hajmi 5MB dan oshmasligi kerak!');
+      return;
+    }
+    if (!isSupabaseConfigured() || !supabase) {
+      alert('Supabase ulanmagan — rasm saqlanmadi.');
+      return;
+    }
+
+    // The storage policies parse the first path segment, so it must be the
+    // student id.
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    const path = await uploadAvatarFile(file, `${currentStudent.id}/avatar.${ext}`);
+    if (!path) {
+      alert('Rasm yuklanmadi. Qaytadan urinib ko‘ring.');
+      return;
+    }
+
+    // Show it immediately via a signed URL; persist the path, never the URL.
+    setAvatarUrl(await getSignedAvatarUrl(path));
+    const { error } = await supabase.from('students').update({ avatar_url: path }).eq('id', currentStudent.id);
+    if (error) {
+      console.error('[StudentDashboard] Avatarni saqlashda xatolik:', error.message);
+      alert('Rasm yuklandi, lekin profilga bog‘lanmadi.');
     }
   };
 
