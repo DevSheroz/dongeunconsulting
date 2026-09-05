@@ -4,12 +4,18 @@ import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { Lead } from '../../types';
 import { User, Lock, Sparkles, Copy, Send, Eye, EyeOff, CheckCircle2, DollarSign } from 'lucide-react';
+import { generateTempPassword } from '../../utils/formatters';
 
 interface ConvertLeadModalProps {
   isOpen: boolean;
   onClose: () => void;
   lead?: Lead | null;
-  onConfirmConvert: (customUsername: string, customPassword: string, customContractAmount?: number) => void;
+  onConfirmConvert: (
+    customUsername: string,
+    customPassword: string,
+    customContractAmount: number | undefined,
+    email: string
+  ) => void;
 }
 
 export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
@@ -23,7 +29,9 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
   const defaultUser = `${firstName.toLowerCase()}_${lastName.toLowerCase()}`;
 
   const [username, setUsername] = useState(defaultUser);
-  const [password, setPassword] = useState('talaba123');
+  const [email, setEmail] = useState('');
+  // Every student gets their own generated password, never a shared default.
+  const [password, setPassword] = useState(() => generateTempPassword());
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -85,7 +93,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
       alert('Iltimos, Talaba Login va Parolini kiriting!');
       return;
     }
-    onConfirmConvert(username.trim(), password.trim(), contractAmount);
+    onConfirmConvert(username.trim(), password.trim(), contractAmount, email.trim());
     onClose();
   };
 
@@ -161,6 +169,17 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
           <div className="text-xs font-black text-slate-900 uppercase tracking-wider">
             Talabaning Xohishiga Ko‘ra Login va Parol Kiriting:
           </div>
+
+          <Input
+            label="Talaba Emaili (kirish uchun ishlatiladi)"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="jasur.karimov@gmail.com"
+            icon={<User className="w-4 h-4 text-dongeun-royal" />}
+            required
+            className="bg-white font-bold text-slate-900"
+          />
 
           <Input
             label="Talaba Logini (Foydalanuvchi nomi)"

@@ -3,17 +3,20 @@ import { EditEmployeeModal, EmployeeRecord } from '../../components/admin/EditEm
 import { Search, Plus, UserCheck, Shield, Phone, Mail, Award, Edit3, Trash2, Users } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { useCentralData } from '../../hooks/useCentralData';
+import { PROVISIONABLE_ROLES, ProvisionableRole } from '../../lib/supabase';
 
 export const EmployeesPage: React.FC = () => {
   const centralData = useCentralData();
   const employees = centralData?.employees || [];
   const saveEmployee = centralData?.saveEmployee;
   const deleteEmployee = centralData?.deleteEmployee;
+  const createUser = centralData?.createUser;
 
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRecord | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const safeEmployees = Array.isArray(employees) ? employees : [];
 
@@ -31,17 +34,75 @@ export const EmployeesPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleSaveEmployee = (data: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }) => {
-    if (saveEmployee) {
-      saveEmployee(data);
+  const handleSaveEmployee = async (
+    data: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }
+  ) => {
+    // Editing an existing record only changes profile fields.
+    if (data.id) {
+      saveEmployee?.(data);
+      return;
     }
+
+    // Creating goes through the Edge Function so the person gets a real
+    // auth.users credential and can log in from any device. saveEmployee alone
+    // would only write this browser's localStorage.
+    if (!createUser) {
+      alert('Foydalanuvchi yaratish moduli mavjud emas.');
+      return;
+    }
+
+    // UserRole also carries BOSH_RAHBAR/RAHBAR, which the create-staff-user
+    // Edge Function does not accept. The role dropdown never offers them, so
+    // this only guards against a caller reaching here with one — better a
+    // clear message than a 400 from the server.
+    if (!PROVISIONABLE_ROLES.includes(data.role as ProvisionableRole)) {
+      alert(
+        `"${data.role}" roli bilan hisob yaratib bo‘lmaydi.\n\n` +
+          `Ruxsat etilgan rollar: ${PROVISIONABLE_ROLES.join(', ')}`
+      );
+      return;
+    }
+
+    setIsSaving(true);
+    const result = await createUser({
+      email: data.email,
+      full_name: data.full_name,
+      role: data.role as ProvisionableRole,
+      username: data.username,
+      phone: data.phone,
+      password: data.password,
+    });
+    setIsSaving(false);
+
+    if (!result.success) {
+      alert(`Xodim yaratilmadi:\n\n${result.error}`);
+      return;
+    }
+    alert(
+      `${data.full_name} muvaffaqiyatli yaratildi.\n\n` +
+        `Kirish uchun EMAIL: ${data.email}\n` +
+        `Parolni xodimga xavfsiz yetkazing — u boshqa hech qayerda saqlanmaydi.`
+    );
   };
 
-  const handleDeleteEmployee = (id: string) => {
-    if (confirm('Ushbu xodimni ro‘yxatdan o‘chirishga ishonchingiz komilmi?')) {
-      if (deleteEmployee) {
-        deleteEmployee(id);
-      }
+  const handleDeleteEmployee = async (id: string) => {
+    const emp = safeEmployees.find((e) => e.id === id);
+    const label = emp ? `${emp.full_name} (${emp.email || emp.username})` : 'ushbu xodim';
+    if (
+      !confirm(
+        `${label} butunlay o‘chiriladi.
+
+` +
+          'Uning tizimga kirish hisobi ham o‘chadi va u boshqa kira olmaydi. Davom etasizmi?'
+      )
+    ) {
+      return;
+    }
+    const result = await deleteEmployee?.(id);
+    if (result && !result.success) {
+      alert(`O‘chirilmadi:
+
+${result.error}`);
     }
   };
 
@@ -159,7 +220,7 @@ export const EmployeesPage: React.FC = () => {
                 <div className="flex items-center justify-between py-1">
                   <span className="text-slate-400 font-medium">Parol:</span>
                   <span className="font-mono text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
-                    {emp.password || '••••••••'}
+                    ••••••••
                   </span>
                 </div>
               </div>
@@ -194,6 +255,7 @@ export const EmployeesPage: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         employee={selectedEmployee}
         onSave={handleSaveEmployee}
+        isSaving={isSaving}
       />
     </div>
   );

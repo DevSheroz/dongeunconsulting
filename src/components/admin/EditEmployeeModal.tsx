@@ -3,6 +3,7 @@ import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { UserRole } from '../../types';
+import { generateTempPassword } from '../../utils/formatters';
 import { User, Phone, Mail, Lock, Shield, Award, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 
 export interface EmployeeRecord {
@@ -23,6 +24,8 @@ interface EditEmployeeModalProps {
   onClose: () => void;
   employee?: EmployeeRecord | null;
   onSave: (employeeData: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }) => void;
+  /** Blocks a second submit while the account is being provisioned. */
+  isSaving?: boolean;
 }
 
 export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
@@ -30,6 +33,7 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   onClose,
   employee,
   onSave,
+  isSaving = false,
 }) => {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -47,7 +51,7 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
       setPhone(employee.phone || '');
       setEmail(employee.email || '');
       setUsername(employee.username || '');
-      setPassword(employee.password || '123456');
+      setPassword('');
       setRole(employee.role || 'CONSULTANT');
       setSpecialization(employee.specialization || '');
       setStatus(employee.status || 'Active');
@@ -56,7 +60,8 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
       setPhone('+998 90 ');
       setEmail('');
       setUsername('');
-      setPassword('dongeun123');
+      // Not a shared constant: every new account gets its own password.
+      setPassword(generateTempPassword());
       setRole('CONSULTANT');
       setSpecialization('Koreya Ta’lim Bosh Konsultanti');
       setStatus('Active');
@@ -65,17 +70,32 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !username.trim() || !password.trim()) {
-      alert('Iltimos, Ism-Familiya, Login va Parolni kiriting!');
+
+    if (!fullName.trim()) {
+      alert('Iltimos, Ism-Familiyani kiriting!');
       return;
+    }
+
+    // A NEW employee becomes a real account, which requires a genuine email
+    // address (it is the login) and a password of usable length. Editing an
+    // existing record only touches profile fields, so neither is required.
+    if (!employee) {
+      if (!email.trim() || !email.includes('@')) {
+        alert('Yangi xodim uchun haqiqiy email manzili kerak — u tizimga kirish logini bo‘ladi.');
+        return;
+      }
+      if (password.trim().length < 8) {
+        alert('Parol kamida 8 belgidan iborat bo‘lishi kerak.');
+        return;
+      }
     }
 
     onSave({
       id: employee?.id,
       full_name: fullName.trim(),
       phone: phone.trim(),
-      email: email.trim() || `${username.trim()}@dongeun.uz`,
-      username: username.trim(),
+      email: email.trim(),
+      username: username.trim() || email.trim().split('@')[0],
       password: password.trim(),
       role,
       specialization: specialization.trim() || 'Xodim',
@@ -121,29 +141,31 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
             onChange={(e) => setEmail(e.target.value)}
             placeholder="sardor@dongeun.uz"
             icon={<Mail className="w-4 h-4 text-dongeun-royal" />}
-            className="bg-white font-medium text-slate-900"
+            required
+            disabled={Boolean(employee)}
+            className="bg-white font-medium text-slate-900 disabled:bg-slate-100"
           />
 
           <Input
             label="Tizimdagi Login (Username)"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="Masalan: sardor_r"
+            placeholder="Bo'sh qoldirilsa emaildan olinadi"
             icon={<Shield className="w-4 h-4 text-dongeun-royal" />}
-            required
             className="bg-white font-bold text-slate-900"
           />
 
           <div className="relative">
             <Input
-              label="Tizimdagi Parol"
+              label={employee ? 'Parol (tahrirlashda o‘zgarmaydi)' : 'Boshlang‘ich Parol'}
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               icon={<Lock className="w-4 h-4 text-dongeun-royal" />}
-              required
-              className="bg-white font-mono font-bold text-slate-900 pr-10"
+              required={!employee}
+              disabled={Boolean(employee)}
+              className="bg-white font-mono font-bold text-slate-900 pr-10 disabled:bg-slate-100"
             />
             <button
               type="button"
@@ -185,14 +207,22 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
         {/* Submit Actions */}
         <div className="flex items-center justify-between pt-3 border-t border-slate-100">
           <span className="text-[10px] text-slate-400 font-semibold italic">
-            Saqlanganda xodim ushbu login va parol bilan tizimga kirishi mumkin.
+            {employee
+              ? 'Tahrirlash faqat profil ma’lumotlarini o‘zgartiradi.'
+              : 'Xodim EMAIL va parol bilan istalgan qurilmadan tizimga kiradi.'}
           </span>
           <div className="flex gap-2">
-            <Button variant="outline" type="button" onClick={onClose}>
+            <Button variant="outline" type="button" onClick={onClose} disabled={isSaving}>
               Bekor qilish
             </Button>
-            <Button variant="primary" type="submit" icon={<CheckCircle2 className="w-4 h-4" />}>
-              Saqlash & Saqlash
+            <Button
+              variant="primary"
+              type="submit"
+              isLoading={isSaving}
+              disabled={isSaving}
+              icon={<CheckCircle2 className="w-4 h-4" />}
+            >
+              {isSaving ? 'Yaratilmoqda...' : 'Saqlash'}
             </Button>
           </div>
         </div>

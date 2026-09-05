@@ -116,3 +116,12 @@ export const OFFICIAL_DOCUMENT_TYPES: string[] = [
   'www.my.gov.uz saytidan oila a\'zolari haqidagi ma\'lumotnoma. (Asl nusxa va elektron shaklda, PDF)',
   'KDB bank ma\'lumotnomasi (elektron shaklda, PDF)'
 ];
+
+export const generateTempPassword = (): string => {
+  // Omits look-alike characters (0/O, 1/l/I) so the password survives being
+  // read aloud or copied by hand from a Telegram message.
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const bytes = new Uint32Array(12);
+  crypto.getRandomValues(bytes);
+  return 'DE-' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+};

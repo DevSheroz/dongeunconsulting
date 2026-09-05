@@ -46,8 +46,15 @@ if (rawUrl && rawKey) {
 export const supabase = client as any;
 
 /**
- * Uploads a document file directly to Supabase Storage 'documents' bucket.
- * Returns public URL on success.
+ * STORAGE
+ *
+ * Both buckets are private. Uploads therefore return a storage *path*, not a
+ * URL, and the path is what gets persisted. A viewable URL is minted on demand
+ * by the getSigned*Url helpers below and expires — never store one.
+ *
+ * The buckets used to be public with a policy allowing anyone to upload, which
+ * meant a student's passport scan was readable by anyone who knew or guessed
+ * its URL.
  */
 export const uploadDocumentFile = async (file: File, filePath: string): Promise<string | null> => {
   if (!isSupabaseConfigured() || !supabase) return null;
@@ -59,17 +66,13 @@ export const uploadDocumentFile = async (file: File, filePath: string): Promise<
       console.error('Supabase Storage document upload error:', error.message);
       return null;
     }
-    const { data: publicUrlData } = supabase.storage.from('documents').getPublicUrl(data.path);
-    return publicUrlData.publicUrl;
+    return data.path;
   } catch (err) {
     console.error('Storage upload exception:', err);
     return null;
   }
 };
 
-/**
- * Uploads an avatar image to Supabase Storage 'avatars' bucket.
- */
 export const uploadAvatarFile = async (file: File, filePath: string): Promise<string | null> => {
   if (!isSupabaseConfigured() || !supabase) return null;
   try {
@@ -80,10 +83,128 @@ export const uploadAvatarFile = async (file: File, filePath: string): Promise<st
       console.error('Supabase Storage avatar upload error:', error.message);
       return null;
     }
-    const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(data.path);
-    return publicUrlData.publicUrl;
+    return data.path;
   } catch (err) {
     console.error('Avatar upload exception:', err);
     return null;
+  }
+};
+
+/** Mints a temporary readable URL for a stored path. Call at render time. */
+const signedUrl = async (
+  bucket: 'documents' | 'avatars',
+  path: string,
+  expiresInSeconds: number
+): Promise<string | null> => {
+  if (!isSupabaseConfigured() || !supabase || !path) return null;
+  // Anything already absolute predates private buckets; hand it back unchanged.
+  if (path.startsWith('http')) return path;
+  try {
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, expiresInSeconds);
+    if (error) {
+      console.error(`Supabase Storage signed URL error (${bucket}):`, error.message);
+      return null;
+    }
+    return data.signedUrl;
+  } catch (err) {
+    console.error('Signed URL exception:', err);
+    return null;
+  }
+};
+
+export const getSignedDocumentUrl = (path: string, expiresInSeconds = 3600) =>
+  signedUrl('documents', path, expiresInSeconds);
+
+export const getSignedAvatarUrl = (path: string, expiresInSeconds = 3600) =>
+  signedUrl('avatars', path, expiresInSeconds);
+
+/**
+ * USER PROVISIONING
+ *
+ * Creating an account for someone else needs the service_role key, which must
+ * never exist in the browser. This delegates to the create-staff-user Edge
+ * Function, which holds that key server-side and checks that the caller is an
+ * ADMIN before doing anything.
+ *
+ * Replaces saveEmployee()'s localStorage-only record, which produced a
+ * "user" that existed in exactly one browser and could never really log in.
+ */
+/**
+ * The roles create-staff-user will provision. Deliberately narrower than
+ * UserRole: BOSH_RAHBAR and RAHBAR exist in the UI but are not in the Edge
+ * Function's ALLOWED_ROLES, so requesting one would fail server-side. Keep
+ * this in sync with ALLOWED_ROLES in supabase/functions/create-staff-user.
+ */
+export const PROVISIONABLE_ROLES = [
+  'STUDENT',
+  'CONSULTANT',
+  'CALL_CENTER',
+  'DIRECTOR',
+  'ADMIN',
+] as const;
+
+export type ProvisionableRole = (typeof PROVISIONABLE_ROLES)[number];
+
+export interface CreateUserInput {
+  email: string;
+  full_name: string;
+  role: ProvisionableRole;
+  username?: string;
+  phone?: string;
+  password?: string;
+  send_invite?: boolean;
+  student_id?: string;
+}
+
+export interface CreateUserResult {
+  success: boolean;
+  error?: string;
+  user?: { id: string; email: string; username: string; full_name: string; role: string };
+}
+
+export const createStaffUser = async (input: CreateUserInput): Promise<CreateUserResult> => {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { success: false, error: 'Supabase ulanmagan — foydalanuvchi yaratib bo‘lmaydi.' };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke('create-staff-user', {
+      body: input,
+    });
+    if (error) {
+      // Edge Function errors carry their message in the response body.
+      const detail = await error.context?.json?.().catch(() => null);
+      return { success: false, error: detail?.error || error.message };
+    }
+    if (data?.error) return { success: false, error: data.error };
+    return { success: true, user: data?.user };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Kutilmagan xatolik' };
+  }
+};
+
+/**
+ * Deletes both halves of an account via the delete-staff-user Edge Function.
+ *
+ * Removing only the profile row would leave a usable credential behind — the
+ * person could still sign in, they would simply have no role. Only the
+ * service_role key can delete from auth.users, so this must go through the
+ * server.
+ */
+export const deleteStaffUser = async (userId: string): Promise<CreateUserResult> => {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { success: false, error: 'Supabase ulanmagan — o‘chirib bo‘lmaydi.' };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke('delete-staff-user', {
+      body: { user_id: userId },
+    });
+    if (error) {
+      const detail = await error.context?.json?.().catch(() => null);
+      return { success: false, error: detail?.error || error.message };
+    }
+    if (data?.error) return { success: false, error: data.error };
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Kutilmagan xatolik' };
   }
 };
