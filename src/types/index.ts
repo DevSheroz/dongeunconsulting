@@ -309,3 +309,27 @@ export interface University {
   requirements?: string[];
   created_at?: string;
 }
+
+/**
+ * A row of the university catalogue. Previously declared in
+ * src/data/universitiesData.ts alongside 55 hardcoded records; the records now
+ * live in public.universities and only the shape belongs in the bundle.
+ */
+export interface UniversityItem {
+  id: string;
+  number: number;
+  category: 'KOLLEJ' | 'MAGISTRATURA' | 'BAKALAVRIAT';
+  name: string;
+  koreanName?: string;
+  location: string;
+  tuitionDisplay: string;
+  applicationFeeDisplay: string;
+  ageLimitDisplay: string;
+  eVisaAvailable?: boolean;
+  telexVisaAvailable?: boolean;
+  dormitoryInfo: string;
+  majors: string[];
+  requirements: string[];
+  discounts?: string[];
+  perks?: string[];
+}

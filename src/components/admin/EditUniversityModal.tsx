@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
-import { UniversityItem } from '../../data/universitiesData';
+import { UniversityItem } from '../../types';
 import { Building2, MapPin, DollarSign, Sparkles, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 
 interface EditUniversityModalProps {

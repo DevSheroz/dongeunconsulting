@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { DONG_EUN_UNIVERSITIES, UniversityItem } from '../../data/universitiesData';
+import { UniversityItem } from '../../types';
+import { fetchUniversities, saveUniversity } from '../../lib/universities';
 import { Search, Building2, MapPin, Sparkles, Filter, CheckCircle2, GraduationCap, DollarSign, Award, Edit3, Plus } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { EditUniversityModal } from '../../components/admin/EditUniversityModal';
@@ -10,21 +11,7 @@ export const UniversitiesPage: React.FC = () => {
   const { role } = useAuth();
   const canEdit = role === 'DIRECTOR' || role === 'ADMIN' || role === 'CONSULTANT';
 
-  const [universities, setUniversities] = useState<UniversityItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('dongeun_universities');
-      if (saved && saved !== 'undefined') {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length >= DONG_EUN_UNIVERSITIES.length) {
-          return parsed;
-        }
-      }
-      localStorage.setItem('dongeun_universities', JSON.stringify(DONG_EUN_UNIVERSITIES));
-      return DONG_EUN_UNIVERSITIES;
-    } catch {
-      return DONG_EUN_UNIVERSITIES;
-    }
-  });
+  const [universities, setUniversities] = useState<UniversityItem[]>([]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'BAKALAVRIAT' | 'KOLLEJ' | 'MAGISTRATURA'>('ALL');
@@ -33,25 +20,18 @@ export const UniversitiesPage: React.FC = () => {
   const [editingUni, setEditingUni] = useState<UniversityItem | null>(null);
   const [isAddingUni, setIsAddingUni] = useState(false);
 
-  // Sync state to localStorage
+  // The catalogue is shared data; load it from Postgres.
   useEffect(() => {
-    localStorage.setItem('dongeun_universities', JSON.stringify(universities));
-  }, [universities]);
-
-  useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'dongeun_universities' && e.newValue) {
-        try {
-          const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed)) setUniversities(parsed);
-        } catch {}
-      }
+    let cancelled = false;
+    fetchUniversities().then((rows) => {
+      if (!cancelled) setUniversities(rows);
+    });
+    return () => {
+      cancelled = true;
     };
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
-  const safeUnis = Array.isArray(universities) ? universities : DONG_EUN_UNIVERSITIES;
+  const safeUnis = Array.isArray(universities) ? universities : [];
 
   const filtered = safeUnis.filter((uni) => {
     if (!uni) return false;
@@ -64,15 +44,15 @@ export const UniversitiesPage: React.FC = () => {
     return matchesCategory && matchesEVisa && matchesSearch;
   });
 
-  const handleSaveUniversity = (updated: UniversityItem) => {
+  const handleSaveUniversity = async (updated: UniversityItem) => {
     setUniversities((prev) => {
-      const safe = Array.isArray(prev) ? prev : DONG_EUN_UNIVERSITIES;
-      const exists = safe.some((u) => u.id === updated.id);
-      if (exists) {
-        return safe.map((u) => (u.id === updated.id ? updated : u));
-      }
-      return [updated, ...safe];
+      const safe = Array.isArray(prev) ? prev : [];
+      return safe.some((u) => u.id === updated.id)
+        ? safe.map((u) => (u.id === updated.id ? updated : u))
+        : [updated, ...safe];
     });
+    const ok = await saveUniversity(updated);
+    if (!ok) alert('Universitet saqlanmadi. Internet aloqasini tekshiring.');
   };
 
   const bakCount = safeUnis.filter((u) => u && u.category === 'BAKALAVRIAT').length;
