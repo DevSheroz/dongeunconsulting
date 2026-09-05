@@ -1,18 +1,35 @@
--- ====================================================================
--- DONG-EUN CONSULTING - CENTRAL DATABASE SCHEMA & SEED DATA
--- Central PostgreSQL Database Schema for Supabase
--- Single Source of Truth for Multi-User Realtime Synchronization
--- ====================================================================
+-- ============================================================================
+-- DONG-EUN CONSULTING — DATABASE SCHEMA
+--
+-- Generated from the live database (project ylwsvaiboczdmkywzvpv) on
+-- 2026-09-06. Structure only: no seed rows, no demo users, no sample leads.
+-- Application data lives in the database and is not reproduced here.
+--
+-- Running this against an empty project reproduces the schema the app expects.
+-- Every statement is guarded, so re-running it against an existing database is
+-- a no-op rather than an error.
+--
+-- Table order follows foreign-key dependencies; do not reorder casually.
+-- ============================================================================
 
--- Enable UUID extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- 1. USERS & ROLES
+-- ============================================================================
+-- CORE
+-- ============================================================================
+
+-- Profile rows keyed by the same UUID as the matching auth.users row. RLS reads
+-- `role` from here, so a credential without a row here can sign in but sees
+-- nothing. Accounts are created through the create-staff-user Edge Function,
+-- which writes both halves.
 CREATE TABLE IF NOT EXISTS public.users (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    username TEXT UNIQUE NOT NULL,
-    email TEXT UNIQUE NOT NULL,
+    username TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL UNIQUE,
     full_name TEXT NOT NULL,
+    -- NOTE: the app's UserRole type also carries BOSH_RAHBAR and RAHBAR, which
+    -- this constraint rejects. Those two roles cannot be stored.
     role TEXT NOT NULL CHECK (role IN ('STUDENT', 'CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN')),
     phone TEXT,
     avatar_url TEXT,
@@ -20,7 +37,6 @@ CREATE TABLE IF NOT EXISTS public.users (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2. LEADS (CRM)
 CREATE TABLE IF NOT EXISTS public.leads (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     first_name TEXT NOT NULL,
@@ -33,63 +49,39 @@ CREATE TABLE IF NOT EXISTS public.leads (
     ielts_score TEXT DEFAULT 'Yo‘q',
     desired_university TEXT,
     desired_major TEXT,
-    lead_source TEXT NOT NULL CHECK (lead_source IN ('Instagram', 'Telegram', 'Website', 'Referral', 'Friend', 'Acquaintance', 'Banner', 'Call Center', 'Other', 'Unknown')),
+    lead_source TEXT NOT NULL CHECK (lead_source IN (
+        'Instagram', 'Telegram', 'Website', 'Referral', 'Friend',
+        'Acquaintance', 'Banner', 'Call Center', 'Other', 'Unknown'
+    )),
     status TEXT NOT NULL DEFAULT 'Yangi Murojaat' CHECK (status IN (
-        'Yangi Murojaat',
-        'Aloqaga Chiqildi',
-        'Qiziqish Bildirdi',
-        'Konsultatsiyaga Yozildi',
-        'Konsultatsiyada',
-        'Taklif Berildi',
-        'Qayta Bog‘lanish',
-        'Shartnoma Tuzildi',
-        'Talabaga Aylantirildi',
-        'Rad Etildi'
+        'Yangi Murojaat', 'Aloqaga Chiqildi', 'Qiziqish Bildirdi',
+        'Konsultatsiyaga Yozildi', 'Konsultatsiyada', 'Taklif Berildi',
+        'Qayta Bog‘lanish', 'Shartnoma Tuzildi', 'Talabaga Aylantirildi', 'Rad Etildi'
     )),
     responsible_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
-    responsible_name TEXT,
     notes TEXT,
     last_contact TIMESTAMPTZ DEFAULT NOW(),
     next_followup TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    responsible_name TEXT
 );
 
--- Migration for existing leads table schema compatibility
-ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS responsible_name TEXT;
-
--- 3. TARIFFS MATRIX
-CREATE TABLE IF NOT EXISTS public.tariffs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    category_code TEXT NOT NULL,
-    category_name TEXT NOT NULL,
-    tariff_name TEXT NOT NULL,
-    price_usd NUMERIC NOT NULL,
-    price_display TEXT NOT NULL,
-    description TEXT,
-    includes TEXT[] DEFAULT '{}',
-    is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 4. CONSULTANTS
 CREATE TABLE IF NOT EXISTS public.consultants (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID UNIQUE REFERENCES public.users(id) ON DELETE CASCADE,
     full_name TEXT NOT NULL,
     phone TEXT,
     specialization TEXT DEFAULT 'Koreya Ta’limi',
-    active_students_count INT DEFAULT 0,
+    active_students_count INTEGER DEFAULT 0,
     rating NUMERIC(3,2) DEFAULT 5.00,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 5. STUDENTS
 CREATE TABLE IF NOT EXISTS public.students (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    student_code TEXT UNIQUE NOT NULL,
+    student_code TEXT NOT NULL UNIQUE,
     lead_id UUID REFERENCES public.leads(id) ON DELETE SET NULL,
     user_id UUID UNIQUE REFERENCES public.users(id) ON DELETE SET NULL,
     full_name TEXT NOT NULL,
@@ -108,13 +100,15 @@ CREATE TABLE IF NOT EXISTS public.students (
     payment_status TEXT DEFAULT 'To‘lanmagan' CHECK (payment_status IN ('To‘lanmagan', 'Qisman to‘langan', 'To‘liq to‘langan', 'Qaytarilgan')),
     notes TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    -- Points at a file in the avatars bucket. Student photos used to be base64
+    -- strings in localStorage and never left the browser that uploaded them.
+    avatar_url TEXT
 );
 
--- 6. CONTRACTS
 CREATE TABLE IF NOT EXISTS public.contracts (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    contract_code TEXT UNIQUE NOT NULL,
+    contract_code TEXT NOT NULL UNIQUE,
     student_id UUID NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
     program TEXT NOT NULL,
     tariff_name TEXT NOT NULL,
@@ -130,7 +124,6 @@ CREATE TABLE IF NOT EXISTS public.contracts (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 7. PAYMENTS
 CREATE TABLE IF NOT EXISTS public.payments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     student_id UUID NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
@@ -145,21 +138,20 @@ CREATE TABLE IF NOT EXISTS public.payments (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 8. CONSULTING ROADMAP (16 STAGES)
+-- The 16-stage consulting roadmap, one row per student per stage.
 CREATE TABLE IF NOT EXISTS public.consulting_progress (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     student_id UUID NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
-    stage_number INT NOT NULL CHECK (stage_number BETWEEN 1 AND 16),
+    stage_number INTEGER NOT NULL CHECK (stage_number BETWEEN 1 AND 16),
     stage_name TEXT NOT NULL,
     status TEXT DEFAULT 'Boshlanmagan' CHECK (status IN ('Boshlanmagan', 'Jarayonda', 'Tugallangan', 'Muammo mavjud')),
     notes TEXT,
-    percentage INT DEFAULT 0,
+    percentage INTEGER DEFAULT 0,
     updated_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE(student_id, stage_number)
+    UNIQUE (student_id, stage_number)
 );
 
--- 9. DOCUMENTS CHECKLIST (15 DOC TYPES)
 CREATE TABLE IF NOT EXISTS public.documents (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     student_id UUID NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
@@ -171,10 +163,9 @@ CREATE TABLE IF NOT EXISTS public.documents (
     verified_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE(student_id, doc_type)
+    UNIQUE (student_id, doc_type)
 );
 
--- 10. FOLLOW-UPS
 CREATE TABLE IF NOT EXISTS public.follow_ups (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     lead_id UUID REFERENCES public.leads(id) ON DELETE CASCADE,
@@ -187,22 +178,23 @@ CREATE TABLE IF NOT EXISTS public.follow_ups (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 11. NOTIFICATIONS
+-- target_role addresses a notification at a role ('ALL' for everyone) and
+-- student_id at one student. Both were missing until 2026-09-06, so every
+-- insert failed silently and this table held nothing.
 CREATE TABLE IF NOT EXISTS public.notifications (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
-    student_id UUID REFERENCES public.students(id) ON DELETE CASCADE,
-    target_role TEXT,
     title TEXT NOT NULL,
     message TEXT NOT NULL,
     type TEXT DEFAULT 'info',
     read BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    target_role TEXT,
+    student_id UUID REFERENCES public.students(id) ON DELETE CASCADE
 );
-ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS target_role TEXT;
-ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS student_id UUID;
 
--- 12. ACTIVITY LOGS
+-- Append-only audit trail. user_id is ON DELETE SET NULL and user_name is plain
+-- text, so history survives the deletion of the account that made it.
 CREATE TABLE IF NOT EXISTS public.activity_logs (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
@@ -215,119 +207,408 @@ CREATE TABLE IF NOT EXISTS public.activity_logs (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 13. UNIVERSITIES
+-- ============================================================================
+-- REFERENCE DATA
+--
+-- These tables hold content that used to be hardcoded arrays in the app bundle.
+-- The rows are the source of truth; the application carries no copy.
+-- ============================================================================
+
+-- The university catalogue. TEXT primary key: ids are meaningful slugs
+-- ('bach-19', 'm-6'), not generated UUIDs.
 CREATE TABLE IF NOT EXISTS public.universities (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id TEXT PRIMARY KEY,
+    number INTEGER NOT NULL DEFAULT 0,
+    category TEXT NOT NULL CHECK (category IN ('KOLLEJ', 'MAGISTRATURA', 'BAKALAVRIAT')),
     name TEXT NOT NULL,
     korean_name TEXT,
-    location TEXT NOT NULL, -- Seoul or Outside Seoul
-    category TEXT,
+    location TEXT,
     tuition_display TEXT,
     application_fee_display TEXT,
     age_limit_display TEXT,
+    e_visa_available BOOLEAN DEFAULT FALSE,
+    telex_visa_available BOOLEAN DEFAULT FALSE,
     dormitory_info TEXT,
-    majors TEXT[] DEFAULT '{}',
-    requirements TEXT[] DEFAULT '{}',
-    kdb_requirement_usd NUMERIC DEFAULT 8000.00,
-    topik_required TEXT,
-    website TEXT,
+    majors JSONB DEFAULT '[]'::jsonb,
+    requirements JSONB DEFAULT '[]'::jsonb,
+    discounts JSONB DEFAULT '[]'::jsonb,
+    perks JSONB DEFAULT '[]'::jsonb,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
-ALTER TABLE public.universities ADD COLUMN IF NOT EXISTS category TEXT;
-ALTER TABLE public.universities ADD COLUMN IF NOT EXISTS tuition_display TEXT;
-ALTER TABLE public.universities ADD COLUMN IF NOT EXISTS application_fee_display TEXT;
-ALTER TABLE public.universities ADD COLUMN IF NOT EXISTS age_limit_display TEXT;
-ALTER TABLE public.universities ADD COLUMN IF NOT EXISTS dormitory_info TEXT;
-ALTER TABLE public.universities ADD COLUMN IF NOT EXISTS majors TEXT[] DEFAULT '{}';
-ALTER TABLE public.universities ADD COLUMN IF NOT EXISTS requirements TEXT[] DEFAULT '{}';
 
--- RLS POLICIES (Supabase Row Level Security)
-ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.leads ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.consultants ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.contracts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.tariffs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.consulting_progress ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.follow_ups ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.activity_logs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.universities ENABLE ROW LEVEL SECURITY;
+-- Tariff packages, stored flat with explicit ordering. The UI nests them into
+-- categories at read time; storing them flat keeps a package addressable by id
+-- so a price edit is a single-row update.
+CREATE TABLE IF NOT EXISTS public.tariff_packages (
+    id TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+    category_title TEXT NOT NULL,
+    category_subtitle TEXT,
+    category_order INTEGER NOT NULL DEFAULT 0,
+    item_order INTEGER NOT NULL DEFAULT 0,
+    name TEXT NOT NULL,
+    price TEXT NOT NULL,
+    badge TEXT,
+    includes JSONB DEFAULT '[]'::jsonb,
+    is_active BOOLEAN DEFAULT TRUE,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
 
--- Allow authenticated and anon access for demo dev environment
-CREATE POLICY "Public Read Tariffs" ON public.tariffs FOR SELECT USING (true);
-CREATE POLICY "Public Users Access" ON public.users FOR ALL USING (true);
-CREATE POLICY "Public Leads Access" ON public.leads FOR ALL USING (true);
-CREATE POLICY "Public Students Access" ON public.students FOR ALL USING (true);
-CREATE POLICY "Public Consultants Access" ON public.consultants FOR ALL USING (true);
-CREATE POLICY "Public Contracts Access" ON public.contracts FOR ALL USING (true);
-CREATE POLICY "Public Payments Access" ON public.payments FOR ALL USING (true);
-CREATE POLICY "Public Documents Access" ON public.documents FOR ALL USING (true);
-CREATE POLICY "Public Consulting Progress Access" ON public.consulting_progress FOR ALL USING (true);
-CREATE POLICY "Public Followups Access" ON public.follow_ups FOR ALL USING (true);
-CREATE POLICY "Public Notifications Access" ON public.notifications FOR ALL USING (true);
-CREATE POLICY "Public Logs Access" ON public.activity_logs FOR ALL USING (true);
-CREATE POLICY "Public Universities Access" ON public.universities FOR ALL USING (true);
+CREATE TABLE IF NOT EXISTS public.sales_scripts (
+    id TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    customer_objection TEXT,
+    recommended_answer TEXT,
+    tips TEXT,
+    key_selling_points JSONB DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
 
--- SEED DATA SETUP
--- 1. Default Users (Demo Accounts)
-INSERT INTO public.users (id, username, email, full_name, role, phone) VALUES
-('11111111-1111-1111-1111-111111111111', 'talaba', 'talaba@dongeun.uz', 'Ali Valiyev (Talaba)', 'STUDENT', '+998 90 123-45-67'),
-('22222222-2222-2222-2222-222222222222', 'konsultant', 'konsultant@dongeun.uz', 'Sardor Rahimiv (Konsultant)', 'CONSULTANT', '+998 91 234-56-78'),
-('33333333-3333-3333-3333-333333333333', 'callcenter', 'callcenter@dongeun.uz', 'Malika Odilova (Call Center)', 'CALL_CENTER', '+998 93 345-67-89'),
-('44444444-4444-4444-4444-444444444444', 'rahbar', 'rahbar@dongeun.uz', 'Donyor Qodirov (Rahbar)', 'DIRECTOR', '+998 97 456-78-90'),
-('55555555-5555-5555-5555-555555555555', 'admin', 'admin@dongeun.uz', 'Kholikov Botirali (Admin)', 'ADMIN', '+998 87 105-17-70')
-ON CONFLICT (username) DO NOTHING;
+CREATE TABLE IF NOT EXISTS public.university_flashcards (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    city TEXT,
+    tuition_per_year TEXT,
+    grants_info TEXT,
+    top_majors JSONB DEFAULT '[]'::jsonb,
+    visa_type TEXT,
+    key_highlights TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
 
--- 2. Consultant Profile
-INSERT INTO public.consultants (id, user_id, full_name, phone, specialization) VALUES
-('22222222-2222-2222-2222-222222222222', '22222222-2222-2222-2222-222222222222', 'Sardor Rahimov', '+998 91 234-56-78', 'Koreya Universitetlari va Vizalari')
-ON CONFLICT (id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS public.quiz_questions (
+    id TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+    module_type TEXT NOT NULL CHECK (module_type IN ('SCRIPT', 'UNIVERSITY')),
+    related_id TEXT,
+    question TEXT NOT NULL,
+    options JSONB DEFAULT '[]'::jsonb,
+    correct_index INTEGER DEFAULT 0,
+    explanation TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
 
--- 3. Official Tariffs Matrix
-INSERT INTO public.tariffs (category_code, category_name, tariff_name, price_usd, price_display, description, includes) VALUES
-('TIL_NO_TOPIK', 'TIL KURSI — TOPIKSIZ', 'Premium', 10500, '$10,500', 'To‘liq Koreya til kursi va viza kafolati paketi', ARRAY['1-year contract', '4-month KDB bank shot', 'Air ticket', '6-month dormitory']),
-('TIL_NO_TOPIK', 'TIL KURSI — TOPIKSIZ', 'Standard', 1800, '$1,800', 'Standart til kursi konsultatsiyasi', ARRAY['Shartnoma va hujjatlar tayyorlash', 'Universitetga ariza topshirish']),
-('TIL_TOPIK_1', 'TIL KURSI — TOPIK 1', 'Premium', 10500, '$10,500', 'TOPIK 1 darajadagilar uchun premium paket', ARRAY['1-year contract', '4-month KDB bank shot', 'Air ticket', '6-month dormitory']),
-('TIL_TOPIK_1', 'TIL KURSI — TOPIK 1', 'Standard', 1800, '$1,800', 'TOPIK 1 darajadagilar uchun standart paket', ARRAY['Hujjatlar va viza ko‘magi']),
-('KASB_TOPIK_2', 'KASBIY TA’LIM — TOPIK 2 / IELTS 5.5', 'Econom', 400, '$400', 'Boshlang‘ich konsultatsiya va ariza paketi', ARRAY['Konsultatsiya va hujjat tekshiruvi']),
-('KASB_TOPIK_2', 'KASBIY TA’LIM — TOPIK 2 / IELTS 5.5', 'Standard', 1200, '$1,200', 'Standart kasbiy ta’lim paketi', ARRAY['Hujjat yig‘ish', 'Universitet tanlash', 'Viza ko‘magi']),
-('KASB_TOPIK_2', 'KASBIY TA’LIM — TOPIK 2 / IELTS 5.5', 'Premium', 5000, '$5,000', 'Kengaytirilgan premium kasbiy ta’lim paketi', ARRAY['Barcha xizmatlar', 'Koreyada kutib olish']),
-('ELECTRON_VIZA', 'KASBIY TA’LIM ELECTRON VIZA', 'Premium', 5500, '$5,500', 'Electron viza premium paketi ($400 oldindan, qolgani vizadan so‘ng)', ARRAY['Vizadan so‘ng to‘lov imkoniyati', 'Viza ko‘magi']),
-('ELECTRON_VIZA', 'KASBIY TA’LIM ELECTRON VIZA', 'Standart+', 3000, '$3,000', 'Electron viza standart+ paketi ($400 oldindan)', ARRAY['Hujjatlar tayyorlash va topshirish']),
-('ELECTRON_VIZA', 'KASBIY TA’LIM ELECTRON VIZA', 'Standard', 1500, '$1,500', 'Electron viza standart paketi ($400 oldindan)', ARRAY['Konsultatsiya va hujjatlar']),
-('BACHELOR', 'BAKALAVR — TOPIK 3 / IELTS 5.5', 'Econom', 400, '$400', 'Bakalavr bazaviy konsultatsiya paketi', ARRAY['Ariza topshirish']),
-('BACHELOR', 'BAKALAVR — TOPIK 3 / IELTS 5.5', 'Standard', 1200, '$1,200', 'Bakalavr to‘liq xizmat paketi', ARRAY['Universitet va grant arizalari']),
-('BACHELOR', 'BAKALAVR — TOPIK 3 / IELTS 5.5', 'Premium', 0, 'Kelishiladi', 'Individusal bakalavr paketi', ARRAY['Shaxsiy prorektor arizalari']),
-('MASTER', 'MAGISTRATURA — TOPIK 3 / IELTS 5.5', 'Econom', 400, '$400', 'Magistratura bazaviy paketi', ARRAY['Professoringiz bilan bog‘lanish']),
-('MASTER', 'MAGISTRATURA — TOPIK 3 / IELTS 5.5', 'Standard', 1200, '$1,200', 'Magistratura to‘liq konsultatsiyasi', ARRAY['Grant va stipendiya arizalari']),
-('MASTER', 'MAGISTRATURA — TOPIK 3 / IELTS 5.5', 'Premium', 0, 'Kelishiladi', 'Individual Magistratura paketi', ARRAY['To‘liq akademik hamrohlik'])
-ON CONFLICT DO NOTHING;
+-- The CRM board's column set, shared rather than per-browser. `position`
+-- preserves the order the client renders them in.
+CREATE TABLE IF NOT EXISTS public.kanban_columns (
+    id TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+    name TEXT NOT NULL UNIQUE,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
 
--- 4. Initial Demo Leads
-INSERT INTO public.leads (first_name, last_name, phone, telegram, interested_program, topik_level, ielts_score, desired_university, lead_source, status, notes) VALUES
-('Jasur', 'Karimov', '+998 90 987-65-43', '@jasur_k', 'TIL KURSI — TOPIKSIZ', 'Yo‘q', 'Yo‘q', 'Hanyang University', 'Instagram', 'Yangi Murojaat', 'Koreya til kursi bo‘yicha murojaat qildi.'),
-('Nigora', 'Umarova', '+998 93 876-54-32', '@nigora_u', 'BAKALAVR — TOPIK 3 / IELTS 5.5', 'TOPIK 3', '6.0', 'Sejong University', 'Telegram', 'Shartnoma Tuzildi', 'Hujjatlari tayyor, shartnoma imzolandi. Talabaga aylantirish kutilmoqda.'),
-('Bekzod', 'Toshmatov', '+998 94 765-43-21', '@bekzod_t', 'KASBIY TA’LIM ELECTRON VIZA', 'TOPIK 2', '5.5', 'Inha University', 'Call Center', 'Konsultatsiyada', 'Electron viza imkoniyatlarini so‘radi.')
-ON CONFLICT DO NOTHING;
+-- Superseded by tariff_packages. Retained because it still holds rows; the
+-- application does not read it.
+CREATE TABLE IF NOT EXISTS public.tariffs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    category_code TEXT NOT NULL,
+    category_name TEXT NOT NULL,
+    tariff_name TEXT NOT NULL,
+    price_usd NUMERIC NOT NULL,
+    price_display TEXT NOT NULL,
+    description TEXT,
+    includes TEXT[] DEFAULT '{}',
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
 
--- 5. REALTIME PUBLICATION SETUP
-ALTER PUBLICATION supabase_realtime ADD TABLE public.leads;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.students;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.contracts;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.payments;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.consulting_progress;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.documents;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
+-- ============================================================================
+-- OPERATIONAL TABLES
+--
+-- TEXT primary keys throughout: these records were originally minted
+-- client-side with prefixed ids ('grp-1', 'tr_1787484015568', 'exp-101'), and a
+-- UUID column would have rejected them during the migration out of
+-- localStorage.
+-- ============================================================================
 
--- 6. STORAGE BUCKETS SETUP
-INSERT INTO storage.buckets (id, name, public) VALUES ('documents', 'documents', true) ON CONFLICT DO NOTHING;
-INSERT INTO storage.buckets (id, name, public) VALUES ('avatars', 'avatars', true) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS public.tariff_requests (
+    id TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+    student_id TEXT NOT NULL,
+    student_name TEXT NOT NULL,
+    old_package TEXT,
+    new_package TEXT NOT NULL,
+    new_price TEXT,
+    numeric_price NUMERIC(10,2) DEFAULT 0,
+    reason TEXT,
+    status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    requested_at TIMESTAMPTZ DEFAULT NOW(),
+    reviewed_at TIMESTAMPTZ,
+    reviewed_by TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
 
-CREATE POLICY "Public Read Documents Storage" ON storage.objects FOR SELECT USING (bucket_id = 'documents');
-CREATE POLICY "Public Insert Documents Storage" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'documents');
-CREATE POLICY "Public Read Avatars Storage" ON storage.objects FOR SELECT USING (bucket_id = 'avatars');
-CREATE POLICY "Public Insert Avatars Storage" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'avatars');
+CREATE TABLE IF NOT EXISTS public.groups (
+    id TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+    name TEXT NOT NULL,
+    category TEXT,
+    intake_season TEXT,
+    target_university TEXT,
+    consultant_name TEXT,
+    max_capacity INTEGER DEFAULT 0,
+    notes TEXT,
+    -- Kept as JSONB rather than a join table so the client shape round-trips.
+    student_ids JSONB DEFAULT '[]'::jsonb,
+    status TEXT DEFAULT 'Faol' CHECK (status IN ('Faol', 'Viza Kutilmoqda', 'Tugallangan', 'Arxivlangan')),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
 
+CREATE TABLE IF NOT EXISTS public.expenses (
+    id TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+    title TEXT NOT NULL,
+    amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+    category TEXT NOT NULL,
+    date TIMESTAMPTZ DEFAULT NOW(),
+    period TEXT CHECK (period IN ('PERIOD_1_MAR_AUG', 'PERIOD_2_SEP_FEB')),
+    logged_by TEXT,
+    notes TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Per-user training progress. Keyed on auth.users, not public.users, so a row
+-- disappears with the credential.
+CREATE TABLE IF NOT EXISTS public.quiz_progress (
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    question_id TEXT NOT NULL,
+    passed_at TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (user_id, question_id)
+);
+
+-- ============================================================================
+-- INDEXES
+-- ============================================================================
+
+CREATE INDEX IF NOT EXISTS idx_universities_category   ON public.universities(category);
+CREATE INDEX IF NOT EXISTS idx_tariff_packages_order   ON public.tariff_packages(category_order, item_order);
+CREATE INDEX IF NOT EXISTS idx_tariff_requests_status  ON public.tariff_requests(status);
+CREATE INDEX IF NOT EXISTS idx_tariff_requests_student ON public.tariff_requests(student_id);
+CREATE INDEX IF NOT EXISTS idx_expenses_period         ON public.expenses(period);
+CREATE INDEX IF NOT EXISTS idx_quiz_questions_related  ON public.quiz_questions(related_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_target_role ON public.notifications(target_role);
+CREATE INDEX IF NOT EXISTS idx_notifications_student     ON public.notifications(student_id);
+
+-- ============================================================================
+-- ROW LEVEL SECURITY
+-- ============================================================================
+
+ALTER TABLE public.users                 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.leads                 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.consultants           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.students              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.contracts             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payments              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.consulting_progress   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.documents             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.follow_ups            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.activity_logs         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.universities          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tariffs               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tariff_packages       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sales_scripts         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.university_flashcards ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quiz_questions        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quiz_progress         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.kanban_columns        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tariff_requests       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.groups                ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.expenses              ENABLE ROW LEVEL SECURITY;
+
+-- Blanket authenticated access. Deliberately permissive: authorization is
+-- enforced in the UI, not by these policies. Tightening them is a separate
+-- piece of work.
+DROP POLICY IF EXISTS users_authenticated_access ON public.users;
+CREATE POLICY users_authenticated_access ON public.users FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS consultants_authenticated_access ON public.consultants;
+CREATE POLICY consultants_authenticated_access ON public.consultants FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS contracts_authenticated_access ON public.contracts;
+CREATE POLICY contracts_authenticated_access ON public.contracts FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS payments_authenticated_access ON public.payments;
+CREATE POLICY payments_authenticated_access ON public.payments FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS consulting_progress_authenticated_access ON public.consulting_progress;
+CREATE POLICY consulting_progress_authenticated_access ON public.consulting_progress FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS documents_authenticated_access ON public.documents;
+CREATE POLICY documents_authenticated_access ON public.documents FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS follow_ups_authenticated_access ON public.follow_ups;
+CREATE POLICY follow_ups_authenticated_access ON public.follow_ups FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS notifications_authenticated_access ON public.notifications;
+CREATE POLICY notifications_authenticated_access ON public.notifications FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS activity_logs_authenticated_access ON public.activity_logs;
+CREATE POLICY activity_logs_authenticated_access ON public.activity_logs FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS tariffs_authenticated_access ON public.tariffs;
+CREATE POLICY tariffs_authenticated_access ON public.tariffs FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS universities_authenticated_access ON public.universities;
+CREATE POLICY universities_authenticated_access ON public.universities FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS tariff_packages_authenticated_access ON public.tariff_packages;
+CREATE POLICY tariff_packages_authenticated_access ON public.tariff_packages FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS sales_scripts_authenticated_access ON public.sales_scripts;
+CREATE POLICY sales_scripts_authenticated_access ON public.sales_scripts FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS university_flashcards_authenticated_access ON public.university_flashcards;
+CREATE POLICY university_flashcards_authenticated_access ON public.university_flashcards FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS quiz_questions_authenticated_access ON public.quiz_questions;
+CREATE POLICY quiz_questions_authenticated_access ON public.quiz_questions FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS kanban_columns_authenticated_access ON public.kanban_columns;
+CREATE POLICY kanban_columns_authenticated_access ON public.kanban_columns FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS tariff_requests_authenticated_access ON public.tariff_requests;
+CREATE POLICY tariff_requests_authenticated_access ON public.tariff_requests FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS groups_authenticated_access ON public.groups;
+CREATE POLICY groups_authenticated_access ON public.groups FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS expenses_authenticated_access ON public.expenses;
+CREATE POLICY expenses_authenticated_access ON public.expenses FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+-- Quiz progress is personal: each user reads and writes only their own rows.
+DROP POLICY IF EXISTS quiz_progress_own_rows ON public.quiz_progress;
+CREATE POLICY quiz_progress_own_rows ON public.quiz_progress
+    FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+
+-- leads is split by command so DELETE can be restricted to ADMIN/DIRECTOR, and
+-- so anon can submit the public consultation form without gaining read access.
+DROP POLICY IF EXISTS leads_authenticated_select ON public.leads;
+CREATE POLICY leads_authenticated_select ON public.leads FOR SELECT TO authenticated USING (true);
+
+DROP POLICY IF EXISTS leads_authenticated_insert ON public.leads;
+CREATE POLICY leads_authenticated_insert ON public.leads FOR INSERT TO authenticated WITH CHECK (true);
+
+DROP POLICY IF EXISTS leads_authenticated_update ON public.leads;
+CREATE POLICY leads_authenticated_update ON public.leads FOR UPDATE TO authenticated USING (true);
+
+DROP POLICY IF EXISTS leads_authenticated_delete ON public.leads;
+CREATE POLICY leads_authenticated_delete ON public.leads FOR DELETE TO authenticated
+    USING ((auth.jwt() ->> 'role') IN ('ADMIN', 'DIRECTOR'));
+
+DROP POLICY IF EXISTS "Allow public anon form submission for leads" ON public.leads;
+CREATE POLICY "Allow public anon form submission for leads" ON public.leads
+    FOR INSERT TO anon WITH CHECK (true);
+
+-- students mirrors the leads split for the same reason.
+DROP POLICY IF EXISTS students_authenticated_select ON public.students;
+CREATE POLICY students_authenticated_select ON public.students FOR SELECT TO authenticated USING (true);
+
+DROP POLICY IF EXISTS students_authenticated_insert ON public.students;
+CREATE POLICY students_authenticated_insert ON public.students FOR INSERT TO authenticated WITH CHECK (true);
+
+DROP POLICY IF EXISTS students_authenticated_update ON public.students;
+CREATE POLICY students_authenticated_update ON public.students FOR UPDATE TO authenticated USING (true);
+
+DROP POLICY IF EXISTS students_authenticated_delete ON public.students;
+CREATE POLICY students_authenticated_delete ON public.students FOR DELETE TO authenticated
+    USING ((auth.jwt() ->> 'role') IN ('ADMIN', 'DIRECTOR'));
+
+-- ============================================================================
+-- GRANTS
+--
+-- RLS decides which rows a role may touch; GRANTs decide whether it may touch
+-- the table at all, and Postgres checks the GRANT first. Tables created without
+-- these fail every request with "permission denied for table" before any policy
+-- is consulted.
+-- ============================================================================
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+    public.users, public.leads, public.consultants, public.students,
+    public.contracts, public.payments, public.consulting_progress,
+    public.documents, public.follow_ups, public.notifications,
+    public.activity_logs, public.tariffs, public.universities,
+    public.tariff_packages, public.sales_scripts, public.university_flashcards,
+    public.quiz_questions, public.quiz_progress, public.kanban_columns,
+    public.tariff_requests, public.groups, public.expenses
+TO authenticated;
+
+-- anon holds exactly one privilege: INSERT on leads, for the public form.
+GRANT INSERT ON TABLE public.leads TO anon;
+
+-- anon previously held full DML on follow_ups, which let anyone with the
+-- publishable key read and modify every follow-up record. Revoked 2026-09-06.
+REVOKE ALL ON TABLE public.follow_ups FROM anon;
+
+-- ============================================================================
+-- REALTIME
+--
+-- The client subscribes to postgres_changes; a table outside this publication
+-- never reaches other devices. Wrapped because ALTER PUBLICATION errors when
+-- the table is already a member.
+-- ============================================================================
+
+DO $$
+DECLARE
+    t TEXT;
+BEGIN
+    FOREACH t IN ARRAY ARRAY[
+        'leads', 'students', 'contracts', 'payments', 'consulting_progress',
+        'documents', 'notifications', 'universities', 'tariff_packages',
+        'sales_scripts', 'university_flashcards', 'quiz_questions',
+        'kanban_columns', 'tariff_requests', 'groups', 'expenses'
+    ]
+    LOOP
+        BEGIN
+            EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', t);
+        EXCEPTION
+            WHEN duplicate_object THEN NULL;
+        END;
+    END LOOP;
+END $$;
+
+-- ============================================================================
+-- STORAGE
+--
+-- Both buckets are PRIVATE. They were public with policies allowing anyone to
+-- upload, which made student passport scans and bank statements readable by
+-- anyone holding or guessing the URL.
+--
+-- Because they are private, uploads persist a storage *path* and the client
+-- mints a short-lived signed URL at render time (getSignedAvatarUrl /
+-- getSignedDocumentUrl). A signed URL must never be stored — it expires.
+-- ============================================================================
+
+INSERT INTO storage.buckets (id, name, public) VALUES ('documents', 'documents', false) ON CONFLICT (id) DO NOTHING;
+INSERT INTO storage.buckets (id, name, public) VALUES ('avatars', 'avatars', false) ON CONFLICT (id) DO NOTHING;
+UPDATE storage.buckets SET public = false WHERE id IN ('documents', 'avatars');
+
+-- Staff must see every student's files, so access is granted to authenticated
+-- as a whole rather than scoped to the uploading user.
+DROP POLICY IF EXISTS documents_authenticated_read ON storage.objects;
+CREATE POLICY documents_authenticated_read ON storage.objects
+    FOR SELECT TO authenticated USING (bucket_id = 'documents');
+
+DROP POLICY IF EXISTS documents_authenticated_write ON storage.objects;
+CREATE POLICY documents_authenticated_write ON storage.objects
+    FOR INSERT TO authenticated WITH CHECK (bucket_id = 'documents');
+
+DROP POLICY IF EXISTS documents_authenticated_update ON storage.objects;
+CREATE POLICY documents_authenticated_update ON storage.objects
+    FOR UPDATE TO authenticated USING (bucket_id = 'documents');
+
+DROP POLICY IF EXISTS avatars_authenticated_read ON storage.objects;
+CREATE POLICY avatars_authenticated_read ON storage.objects
+    FOR SELECT TO authenticated USING (bucket_id = 'avatars');
+
+DROP POLICY IF EXISTS avatars_authenticated_write ON storage.objects;
+CREATE POLICY avatars_authenticated_write ON storage.objects
+    FOR INSERT TO authenticated WITH CHECK (bucket_id = 'avatars');
+
+DROP POLICY IF EXISTS avatars_authenticated_update ON storage.objects;
+CREATE POLICY avatars_authenticated_update ON storage.objects
+    FOR UPDATE TO authenticated USING (bucket_id = 'avatars');
+
+-- Superseded public policies, dropped if a previous run of this file created them.
+DROP POLICY IF EXISTS "Public Read Documents Storage"   ON storage.objects;
+DROP POLICY IF EXISTS "Public Insert Documents Storage" ON storage.objects;
+DROP POLICY IF EXISTS "Public Read Avatars Storage"     ON storage.objects;
+DROP POLICY IF EXISTS "Public Insert Avatars Storage"   ON storage.objects;
