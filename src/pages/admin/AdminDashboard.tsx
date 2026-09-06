@@ -133,10 +133,10 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       {/* Admin Tabs */}
-      <div className="flex border-b border-slate-200 space-x-2 bg-white px-4 rounded-t-xl">
+      <div className="flex border-b border-slate-200 space-x-2 bg-white px-4 rounded-t-xl overflow-x-auto">
         <button
           onClick={() => setActiveTab('users')}
-          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
+          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors whitespace-nowrap flex-shrink-0 ${
             activeTab === 'users' ? 'border-dongeun-royal text-dongeun-royal' : 'border-transparent text-slate-500'
           }`}
         >
@@ -146,7 +146,7 @@ export const AdminDashboard: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('tariffs')}
-          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
+          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors whitespace-nowrap flex-shrink-0 ${
             activeTab === 'tariffs' ? 'border-dongeun-royal text-dongeun-royal' : 'border-transparent text-slate-500'
           }`}
         >
@@ -156,7 +156,7 @@ export const AdminDashboard: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('logs')}
-          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
+          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors whitespace-nowrap flex-shrink-0 ${
             activeTab === 'logs' ? 'border-dongeun-royal text-dongeun-royal' : 'border-transparent text-slate-500'
           }`}
         >
@@ -166,7 +166,7 @@ export const AdminDashboard: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('settings')}
-          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
+          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors whitespace-nowrap flex-shrink-0 ${
             activeTab === 'settings' ? 'border-dongeun-royal text-dongeun-royal' : 'border-transparent text-slate-500'
           }`}
         >
@@ -257,7 +257,7 @@ export const AdminDashboard: React.FC = () => {
           <p className="text-xs text-slate-300">
             Supabase Single Source of Truth va Realtime sinxronizatsiya kanali faol holatda sozlangan.
           </p>
-          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 font-mono text-xs text-slate-400">
+          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 font-mono text-xs text-slate-400 break-all">
             <div>URL: {import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co'}</div>
             <div>STATUS: ONLINE & SYNCHRONIZED</div>
           </div>

@@ -117,7 +117,7 @@ export const MainLayout: React.FC = () => {
       <Sidebar />
 
       {/* Main Content Area */}
-      <div className="lg:pl-64 flex flex-col flex-1 min-h-screen">
+      <div className="lg:pl-64 flex flex-col flex-1 min-h-screen min-w-0">
         {/* Mobile Unified Top Header Bar (Single Ultra-Compact Row) */}
         <div className="lg:hidden sticky top-0 z-40 flex items-center justify-between bg-dongeun-navy text-white px-3 py-2 border-b border-slate-800 shadow-md">
           {/* Logo Emblem & Brand */}
@@ -281,7 +281,7 @@ export const MainLayout: React.FC = () => {
         <Header />
 
         {/* Page Content */}
-        <main className="flex-1 p-4 lg:p-6">
+        <main className="flex-1 p-4 lg:p-6 min-w-0 overflow-x-hidden">
           <Outlet />
         </main>
 
