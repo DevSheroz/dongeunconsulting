@@ -20,15 +20,8 @@ export const Header: React.FC = () => {
 
   return (
     <header className="hidden lg:flex sticky top-0 z-30 h-16 w-full items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md lg:px-6">
-      {/* Left side: Premium Slogan Banner */}
-      <div className="flex items-center gap-3">
-        <div className="hidden md:flex items-center gap-2 bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white px-4 py-1.5 rounded-full border border-sky-400/60 shadow-md backdrop-blur-xs">
-          <Sparkles className="w-3.5 h-3.5 text-sky-400 animate-pulse flex-shrink-0" />
-          <span className="text-[11px] font-bold text-sky-200 tracking-wide">
-            Koreyaga borish emas, Koreyada to‘g‘ri boshlash muhim. Biz sizga universitet tanlashdan tortib, Koreyadagi ilk qadamingizgacha yordam beramiz.
-          </span>
-        </div>
-      </div>
+      {/* Left side spacer */}
+      <div className="flex items-center gap-3"></div>
 
       {/* Right side controls */}
       <div className="flex items-center gap-3">
@@ -80,9 +73,9 @@ export const Header: React.FC = () => {
 
         {/* User Info & Avatar Upload Badge */}
         <div
-          onClick={() => navigate('/profile')}
+          onClick={() => setIsAvatarModalOpen(true)}
           className="flex items-center gap-2 border-l border-slate-200 pl-3 cursor-pointer group hover:opacity-90 transition-opacity"
-          title="Mening profilim sahifasiga o‘tish"
+          title="Profil rasmini yuklash va o‘zgartirish"
         >
           <div className="relative">
             {user?.avatar_url ? (
