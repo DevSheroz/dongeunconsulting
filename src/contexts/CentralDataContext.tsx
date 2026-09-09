@@ -742,7 +742,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       desired_university: leadData.desired_university || null,
       desired_major: leadData.desired_major || null,
       lead_source: sanitizedLeadSource,
-      status: leadData.status || 'Yangi Murojaat',
+      status: leadData.status || 'Yangi lid',
       responsible_name: leadData.responsible_name || actorName,
       notes: leadData.notes || null,
     };
@@ -911,7 +911,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       };
 
       setStudents((prev) => (Array.isArray(prev) ? prev : []).map((s) => (s.id === existing.id ? updatedExisting : s)));
-      setLeads((prev) => (Array.isArray(prev) ? prev : []).map((l) => (l.id === leadId ? { ...l, status: 'Talabaga Aylantirildi' } : l)));
+      setLeads((prev) => (Array.isArray(prev) ? prev : []).map((l) => (l.id === leadId ? { ...l, status: 'Talabaga aylantirildi' } : l)));
 
       if (isSupabaseConfigured() && supabase) {
         try {
@@ -921,7 +921,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             .eq('id', existing.id);
           await supabase
             .from('leads')
-            .update({ status: 'Talabaga Aylantirildi', updated_at: new Date().toISOString() })
+            .update({ status: 'Talabaga aylantirildi', updated_at: new Date().toISOString() })
             .eq('id', leadId);
         } catch (e) {
           console.warn('Supabase update on existing student exception:', e);
@@ -966,7 +966,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       // 1. Update lead status in Supabase
       const { error: leadErr } = await supabase
         .from('leads')
-        .update({ status: 'Talabaga Aylantirildi', updated_at: new Date().toISOString() })
+        .update({ status: 'Talabaga aylantirildi', updated_at: new Date().toISOString() })
         .eq('id', leadId);
       if (leadErr) console.error('[Supabase Sync ERROR] Lead status update failed:', leadErr);
 
@@ -1026,7 +1026,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
     }
 
-    setLeads((prev) => (Array.isArray(prev) ? prev : []).map((l) => (l.id === leadId ? { ...l, status: 'Talabaga Aylantirildi' } : l)));
+    setLeads((prev) => (Array.isArray(prev) ? prev : []).map((l) => (l.id === leadId ? { ...l, status: 'Talabaga aylantirildi' } : l)));
     setStudents((prev) => [newStudent, ...(Array.isArray(prev) ? prev.filter((s) => s.id !== newStudent.id) : [])]);
 
     const programUpper = (newStudent.program || '').toUpperCase();
@@ -1089,7 +1089,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     setContracts((prev) => [newContract, ...(Array.isArray(prev) ? prev : [])]);
 
-    logActivity(actorName, 'Talabaga Aylantirildi', 'Students', newStudent.id, lead, newStudent);
+    logActivity(actorName, 'Talabaga aylantirildi', 'Students', newStudent.id, lead, newStudent);
 
     addNotification({
       target_role: 'CONSULTANT',
@@ -1587,12 +1587,12 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     );
     upsertRow('tariff_requests', rejectedReq);
 
-    logActivity(reviewerName, `Tarif So‘rovi Rad Etildi`, 'TariffChangeRequests', requestId, null, req);
+    logActivity(reviewerName, `Tarif So‘rovi Rad etdi / yo‘qotildi`, 'TariffChangeRequests', requestId, null, req);
 
     addNotification({
       target_role: 'STUDENT',
       student_id: req.student_id,
-      title: 'Tarif So‘rovingiz Rad Etildi ⚠️',
+      title: 'Tarif So‘rovingiz Rad etdi / yo‘qotildi ⚠️',
       message: `Tarifingizni "${req.new_package}" ga o‘zgartirish so‘rovi xodimlar tomonidan rad etildi. Qo‘shimcha ma’lumot uchun konsultantingizga murojaat qiling.`,
       type: 'error',
     });

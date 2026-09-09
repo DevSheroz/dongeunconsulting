@@ -72,7 +72,7 @@ export const MainLayout: React.FC = () => {
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
           { to: '/call-center/crm', label: 'CRM Kanban (10 Ustun)', icon: Kanban },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
-          { to: '/call-center/followups', label: 'Qayta Bog‘lanishlar', icon: CalendarCheck },
+          { to: '/call-center/followups', label: 'Qayta aloqalar', icon: CalendarCheck },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
           { to: '/call-center/tariffs', label: 'Tariflar Matritsasi', icon: Award },
           { to: '/call-center/universities', label: 'Universitetlar Katalogi', icon: Building2 },

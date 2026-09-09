@@ -91,17 +91,22 @@ export interface EmployeeLearningProgress {
   last_test_date?: string;
 }
 
+/**
+ * The CRM pipeline, in board order. Every value must also exist in
+ * public.kanban_columns and satisfy the leads_status_check constraint —
+ * a status matching no column makes its leads vanish from the board.
+ */
 export type LeadStatus =
-  | 'Yangi Murojaat'
-  | 'Aloqaga Chiqildi'
-  | 'Qiziqish Bildirdi'
-  | 'Konsultatsiyaga Yozildi'
-  | 'Konsultatsiyada'
-  | 'Taklif Berildi'
-  | 'Qayta Bog‘lanish'
-  | 'Shartnoma Tuzildi'
-  | 'Talabaga Aylantirildi'
-  | 'Rad Etildi';
+  | 'Yangi lid'
+  | 'Aloqa qilindi'
+  | 'Qiziqdi'
+  | 'Uchrashuv / konsultatsiya'
+  | 'Qaror kutmoqda'
+  | 'Shartnoma qildi'
+  | 'To‘lov qildi'
+  | 'Talabaga aylantirildi'
+  | 'Rad etdi / yo‘qotildi'
+  | 'Qayta aloqa';
 
 export type LeadSource =
   | 'Instagram'
