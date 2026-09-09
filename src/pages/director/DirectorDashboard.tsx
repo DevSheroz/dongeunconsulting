@@ -226,7 +226,7 @@ export const DirectorDashboard: React.FC = () => {
           {[
             {
               name: '📝 Bepul Maslahat So‘rovnomasi',
-              count: leads.filter((l) => l?.lead_source === 'So\'rovnoma' || (l?.notes && l.notes.includes('So\'rovnoma'))).length,
+              count: leads.filter((l) => (l?.lead_source as any) === 'So\'rovnoma' || (l?.notes && l.notes.includes('So\'rovnoma'))).length,
               barColor: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600',
               badge: '🟢 Vebsayt So‘rovnomasi'
             },

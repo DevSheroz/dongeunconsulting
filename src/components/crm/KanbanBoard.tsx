@@ -14,7 +14,9 @@ import {
   Sparkles,
   Award,
   Edit3,
-  Kanban as KanbanIcon
+  Kanban as KanbanIcon,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { Button } from '../common/Button';
 import { DynamicColumnModal } from './DynamicColumnModal';
@@ -125,7 +127,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
     
-    const leadSrc = lead.lead_source || '';
+    const leadSrc = (lead.lead_source || '') as string;
     const matchesSource =
       sourceFilter === 'ALL' ||
       leadSrc === sourceFilter ||
@@ -157,6 +159,17 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         onUpdateStatus(lead.id, trimmedNewName as LeadStatus);
       }
     });
+  };
+
+  /** Swaps a column with its neighbour and persists the new order. */
+  const moveColumn = (colIndex: number, direction: -1 | 1) => {
+    const target = colIndex + direction;
+    if (target < 0 || target >= columns.length) return;
+    const next = [...columns];
+    [next[colIndex], next[target]] = [next[target], next[colIndex]];
+    setColumns(next);
+    saveKanbanColumns(next);
+    broadcastColumns(next);
   };
 
   const handleConfirmConvert = (
@@ -251,7 +264,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       {/* Dynamic Kanban Columns Board */}
       <div className="flex-1 overflow-x-auto pb-2">
         <div className="inline-flex gap-3 min-w-full items-start">
-          {columns.map((columnStatus) => {
+          {columns.map((columnStatus, colIndex) => {
             const columnLeads = filteredLeads.filter((l) => {
               if (!l || !l.status) return false;
               const leadSt = String(l.status).trim();
@@ -283,6 +296,32 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       className="p-1 text-slate-400 hover:text-dongeun-royal hover:bg-white rounded transition-colors"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={colIndex === 0}
+                      onClick={() => moveColumn(colIndex, -1)}
+                      title="Ustunni chapga surish"
+                      className={`p-0.5 rounded transition-colors ${
+                        colIndex === 0
+                          ? 'text-slate-300 cursor-not-allowed opacity-40'
+                          : 'text-slate-500 hover:text-dongeun-royal hover:bg-white'
+                      }`}
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={colIndex === columns.length - 1}
+                      onClick={() => moveColumn(colIndex, 1)}
+                      title="Ustunni o‘ngga surish"
+                      className={`p-0.5 rounded transition-colors ${
+                        colIndex === columns.length - 1
+                          ? 'text-slate-300 cursor-not-allowed opacity-40'
+                          : 'text-slate-500 hover:text-dongeun-royal hover:bg-white'
+                      }`}
+                    >
+                      <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
                   <span className="text-xs font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">
