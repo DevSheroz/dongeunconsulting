@@ -16,7 +16,8 @@ import {
   Edit3,
   Kanban as KanbanIcon,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  GripVertical
 } from 'lucide-react';
 import { Button } from '../common/Button';
 import { DynamicColumnModal } from './DynamicColumnModal';
@@ -161,15 +162,39 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     });
   };
 
-  /** Swaps a column with its neighbour and persists the new order. */
-  const moveColumn = (colIndex: number, direction: -1 | 1) => {
+  /**
+   * Column reordering. Only the order changes: names stay as they are, so the
+   * status each lead matches on is untouched and no lead data moves.
+   * The new order is written to kanban_columns and broadcast, so it persists
+   * across reloads and reaches every other device.
+   */
+  const [draggedCol, setDraggedCol] = useState<number | null>(null);
+  const [dragOverCol, setDragOverCol] = useState<number | null>(null);
+
+  const commitOrder = (next: string[]) => {
+    setColumns(next);
+    saveKanbanColumns(next);
+    broadcastColumns(next);
+  };
+
+  const handleColumnDrop = (targetIndex: number) => {
+    const from = draggedCol;
+    setDraggedCol(null);
+    setDragOverCol(null);
+    if (from === null || from === targetIndex) return;
+    const next = [...columns];
+    const [moved] = next.splice(from, 1);
+    next.splice(targetIndex, 0, moved);
+    commitOrder(next);
+  };
+
+  /** Keyboard equivalent, so reordering is not drag-only. */
+  const nudgeColumn = (colIndex: number, direction: -1 | 1) => {
     const target = colIndex + direction;
     if (target < 0 || target >= columns.length) return;
     const next = [...columns];
     [next[colIndex], next[target]] = [next[target], next[colIndex]];
-    setColumns(next);
-    saveKanbanColumns(next);
-    broadcastColumns(next);
+    commitOrder(next);
   };
 
   const handleConfirmConvert = (
@@ -225,23 +250,6 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              try {
-                setSearchQuery('');
-                setSourceFilter('ALL');
-                fetchKanbanColumns().then((cols) => {
-                  if (cols?.length) setColumns(cols);
-                });
-              } catch {}
-            }}
-            className="w-full sm:w-auto border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-          >
-            🔄 Qayta Sinxronlash
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
             onClick={() => setIsColumnModalOpen(true)}
             icon={<KanbanIcon className="w-3.5 h-3.5 text-dongeun-royal" />}
             className="w-full sm:w-auto"
@@ -277,12 +285,41 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
             return (
               <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (draggedCol !== null) setDragOverCol(colIndex);
+                }}
+                onDragLeave={() => setDragOverCol((c) => (c === colIndex ? null : c))}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleColumnDrop(colIndex);
+                }}
+                data-drag-over={dragOverCol === colIndex && draggedCol !== colIndex ? 'true' : undefined}
                 key={columnStatus}
                 className="w-72 flex-shrink-0 bg-slate-100/80 rounded-xl border border-slate-200/80 p-3 flex flex-col min-h-[500px]"
               >
-                {/* Column Header */}
-                <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-slate-200 px-1">
+                {/* Column Header — also the drag handle for reordering */}
+                <div
+                  draggable
+                  onDragStart={(e) => {
+                    setDraggedCol(colIndex);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragEnd={() => {
+                    setDraggedCol(null);
+                    setDragOverCol(null);
+                  }}
+                  title="Ustunni surib tartibini o‘zgartiring"
+                  className={`flex items-center justify-between pb-2.5 mb-2 border-b px-1 cursor-grab active:cursor-grabbing transition-colors ${
+                    draggedCol === colIndex
+                      ? 'opacity-50 border-dongeun-royal'
+                      : dragOverCol === colIndex
+                      ? 'border-dongeun-royal bg-blue-50/60'
+                      : 'border-slate-200'
+                  }`}
+                >
                   <div className="flex items-center gap-1.5">
+                    <GripVertical className="w-3.5 h-3.5 text-slate-300 flex-shrink-0" />
                     <span
                       className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border ${getLeadStatusBadgeColor(
                         columnStatus as LeadStatus
@@ -300,7 +337,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     <button
                       type="button"
                       disabled={colIndex === 0}
-                      onClick={() => moveColumn(colIndex, -1)}
+                      onClick={() => nudgeColumn(colIndex, -1)}
                       title="Ustunni chapga surish"
                       className={`p-0.5 rounded transition-colors ${
                         colIndex === 0
@@ -313,7 +350,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     <button
                       type="button"
                       disabled={colIndex === columns.length - 1}
-                      onClick={() => moveColumn(colIndex, 1)}
+                      onClick={() => nudgeColumn(colIndex, 1)}
                       title="Ustunni o‘ngga surish"
                       className={`p-0.5 rounded transition-colors ${
                         colIndex === columns.length - 1
@@ -340,7 +377,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       <div
                         key={lead.id}
                         className={`group relative rounded-xl bg-white p-3.5 shadow-xs border transition-all duration-200 hover:shadow-md hover:border-dongeun-royal ${
-                          lead.status === 'Shartnoma Tuzildi'
+                          lead.status === 'Shartnoma qildi'
                             ? 'border-emerald-400 bg-emerald-50/20'
                             : 'border-slate-200'
                         }`}
@@ -411,7 +448,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         )}
 
                         {/* Special Action: Requirement 21 - TALABAGA AYLANTIRISH */}
-                        {lead.status === 'Shartnoma Tuzildi' && (
+                        {lead.status === 'Shartnoma qildi' && (
                           <div className="mt-3 pt-2 border-t border-emerald-200">
                             <Button
                               variant="success"

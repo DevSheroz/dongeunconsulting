@@ -156,10 +156,28 @@ export const saveKanbanColumns = async (columns: string[]): Promise<boolean> => 
       console.error('[CloudSync] kanban_columns yozishda xatolik:', upsertErr.message);
       return false;
     }
-    // Drop columns the user removed. Done after the upsert so a failure here
-    // leaves extra columns rather than losing the ones still in use.
-    if (columns.length > 0) {
-      await supabase.from('kanban_columns').delete().not('name', 'in', `(${columns.map((c) => `"${c}"`).join(',')})`);
+    // Drop columns the user removed.
+    //
+    // The ids to remove are worked out here and deleted by explicit id, rather
+    // than with a negated "not in" filter built by string concatenation. Column
+    // names contain slashes and typographic apostrophes ("Uchrashuv /
+    // konsultatsiya", "To‘lov qildi"); if such a filter failed to parse, this
+    // delete carries no other constraint and would empty the table.
+    const { data: existing, error: readErr } = await supabase
+      .from('kanban_columns')
+      .select('id');
+    if (readErr) {
+      // The upsert already succeeded, so leaving stale columns behind is the
+      // safe failure here.
+      console.error('[CloudSync] kanban_columns tozalashda xatolik:', readErr.message);
+      return true;
+    }
+
+    const keep = new Set(columns);
+    const stale = (existing || []).map((r: any) => r.id).filter((id: string) => !keep.has(id));
+    if (stale.length > 0) {
+      const { error: delErr } = await supabase.from('kanban_columns').delete().in('id', stale);
+      if (delErr) console.error('[CloudSync] eski ustunlarni o‘chirishda xatolik:', delErr.message);
     }
     return true;
   } catch (err) {
