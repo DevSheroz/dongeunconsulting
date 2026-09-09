@@ -20,6 +20,7 @@ export const AdminDashboard: React.FC = () => {
   const saveEmployee = centralData?.saveEmployee;
   const deleteEmployee = centralData?.deleteEmployee;
   const createUser = centralData?.createUser;
+  const resetPassword = centralData?.resetPassword;
 
   const safeLogs = Array.isArray(logs) ? logs : [];
   const safeEmployees = Array.isArray(employees) ? employees : [];
@@ -54,9 +55,26 @@ export const AdminDashboard: React.FC = () => {
   const handleSaveEmployee = async (
     data: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }
   ) => {
-    // Editing an existing record only changes profile fields.
+    // Editing changes profile fields locally; a password, if one was typed,
+    // has to go through the Edge Function because only service_role may write
+    // to auth.users.
     if (data.id) {
       saveEmployee?.(data);
+
+      const newPassword = (data.password || '').trim();
+      if (newPassword) {
+        setIsSaving(true);
+        const result = await resetPassword?.(data.id, newPassword);
+        setIsSaving(false);
+        if (result && !result.success) {
+          alert(`Parol almashtirilmadi:\n\n${result.error}`);
+          return;
+        }
+        alert(
+          `${data.full_name} uchun yangi parol o‘rnatildi.\n\n` +
+            'Parolni xodimga xavfsiz yetkazing — u boshqa hech qayerda saqlanmaydi.'
+        );
+      }
       return;
     }
 

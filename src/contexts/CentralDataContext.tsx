@@ -22,6 +22,7 @@ import {
   supabase,
   isSupabaseConfigured,
   createStaffUser,
+  resetStaffPassword,
   deleteStaffUser,
   CreateUserInput,
   CreateUserResult,
@@ -81,9 +82,14 @@ interface CentralDataContextType {
   saveEmployee: (empData: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }) => void;
   deleteEmployee: (id: string) => Promise<CreateUserResult>;
   createUser: (input: CreateUserInput) => Promise<CreateUserResult>;
+  resetPassword: (userId: string, password: string) => Promise<CreateUserResult>;
   refreshEmployees: () => Promise<void>;
   addLead: (leadData: Omit<Lead, 'id' | 'created_at' | 'updated_at'>, actorName?: string) => Promise<Lead>;
   updateLeadStatus: (leadId: string, newStatus: LeadStatus, actorName?: string) => Promise<void>;
+  // Both are provided by the context but were never declared here, so every
+  // consumer of them failed to typecheck.
+  updateLead: (leadId: string, updatedData: Partial<Lead>, actorName?: string) => Promise<void>;
+  deleteLead: (leadId: string, actorName?: string) => Promise<void>;
   convertLeadToStudent: (
     leadId: string,
     actorName?: string,
@@ -392,6 +398,23 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       return result;
     },
     [refreshEmployees, addNotification]
+  );
+
+  /**
+   * Changes an employee's real login password. saveEmployee cannot do this —
+   * it only touches profile fields, so a password typed into the edit form
+   * used to go nowhere.
+   */
+  const resetPassword = useCallback(
+    async (userId: string, password: string): Promise<CreateUserResult> => {
+      const result = await resetStaffPassword(userId, password);
+      if (result.success) {
+        const emp = (Array.isArray(employees) ? employees : []).find((e) => e.id === userId);
+        logActivity('ADMIN', `Parol almashtirildi: ${emp?.full_name || userId}`, 'Users', userId);
+      }
+      return result;
+    },
+    [employees]
   );
 
   /**
@@ -1664,6 +1687,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         saveEmployee,
         deleteEmployee,
         createUser,
+        resetPassword,
         refreshEmployees,
         addLead,
         updateLeadStatus,

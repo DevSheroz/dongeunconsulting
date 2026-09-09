@@ -183,6 +183,35 @@ export const createStaffUser = async (input: CreateUserInput): Promise<CreateUse
 };
 
 /**
+ * Sets a new password for an existing account.
+ *
+ * Only the service_role key may write to auth.users, so this has to go through
+ * the server. Editing the password field alone would rewrite a local record
+ * while the real credential stayed as it was.
+ */
+export const resetStaffPassword = async (
+  userId: string,
+  password: string
+): Promise<CreateUserResult> => {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { success: false, error: 'Supabase ulanmagan — parol almashtirib bo‘lmaydi.' };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke('admin-reset-password', {
+      body: { user_id: userId, password },
+    });
+    if (error) {
+      const detail = await error.context?.json?.().catch(() => null);
+      return { success: false, error: detail?.error || error.message };
+    }
+    if (data?.error) return { success: false, error: data.error };
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Kutilmagan xatolik' };
+  }
+};
+
+/**
  * Deletes both halves of an account via the delete-staff-user Edge Function.
  *
  * Removing only the profile row would leave a usable credential behind — the

@@ -88,6 +88,9 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
         alert('Parol kamida 8 belgidan iborat bo‘lishi kerak.');
         return;
       }
+    } else if (password.trim() && password.trim().length < 8) {
+      alert('Yangi parol kamida 8 belgidan iborat bo‘lishi kerak.');
+      return;
     }
 
     onSave({
@@ -155,26 +158,30 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
             className="bg-white font-bold text-slate-900"
           />
 
-          <div className="relative">
-            <Input
-              label={employee ? 'Parol (tahrirlashda o‘zgarmaydi)' : 'Boshlang‘ich Parol'}
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              icon={<Lock className="w-4 h-4 text-dongeun-royal" />}
-              required={!employee}
-              disabled={Boolean(employee)}
-              className="bg-white font-mono font-bold text-slate-900 pr-10 disabled:bg-slate-100"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-8 text-slate-400 hover:text-slate-700"
-            >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
+          {/* On edit the password is optional: left blank it is untouched,
+              filled in it is changed for real through admin-reset-password.
+              The eye sits in Input's rightElement slot so it centres on the
+              field itself rather than being offset by the label height. */}
+          <Input
+            label={employee ? 'Yangi Parol (ixtiyoriy)' : 'Boshlang‘ich Parol'}
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={employee ? 'O‘zgartirmaslik uchun bo‘sh qoldiring' : '••••••••'}
+            icon={<Lock className="w-4 h-4 text-dongeun-royal" />}
+            required={!employee}
+            className="bg-white font-mono font-bold text-slate-900"
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                title={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
+                className="text-slate-400 hover:text-slate-700 transition-colors p-1 flex items-center justify-center cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            }
+          />
 
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
