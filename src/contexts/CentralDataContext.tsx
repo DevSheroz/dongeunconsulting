@@ -35,6 +35,7 @@ export interface EmployeeRecord {
   role: UserRole;
   specialization: string;
   status: 'Active' | 'Inactive';
+  phone_verified?: boolean;
   avatar_url?: string;
   created_at: string;
 }
@@ -106,7 +107,7 @@ const SEED_EMPLOYEES: EmployeeRecord[] = [
   },
 ];
 
-const SEED_LEADS: Lead[] = [
+export const SEED_LEADS: Lead[] = [
   {
     id: 'l-101',
     first_name: 'Jasur',
@@ -1495,6 +1496,8 @@ interface CentralDataContextType {
   deleteEmployee: (id: string) => void;
   addLead: (leadData: Omit<Lead, 'id' | 'created_at' | 'updated_at'>, actorName?: string) => Promise<Lead>;
   updateLeadStatus: (leadId: string, newStatus: LeadStatus, actorName?: string) => Promise<void>;
+  updateLead: (id: string, updates: Partial<Lead>, actorName?: string) => Promise<void>;
+  deleteLead: (id: string, actorName?: string) => Promise<void>;
   convertLeadToStudent: (
     leadId: string,
     actorName?: string,
@@ -1540,7 +1543,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   });
 
-  const [leads, setLeads] = useState<Lead[]>([]);
+  const [leads, setLeads] = useState<Lead[]>(SEED_LEADS);
 
   useEffect(() => {
     try {
@@ -1962,19 +1965,27 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
               const parsedAuth = JSON.parse(savedAuth);
               if (parsedAuth?.username || parsedAuth?.email) {
                 const authEmail = parsedAuth.email || `${parsedAuth.username}@dongeun.uz`;
-                const authPass = 'boshrahbar123';
-                let { data: authData } = await supabase.auth.signInWithPassword({
-                  email: authEmail,
-                  password: authPass,
-                });
-                if (authData?.session) {
-                  session = authData.session;
-                } else {
-                  let { data: signUpData } = await supabase.auth.signUp({
+                const passCandidates = [
+                  parsedAuth.password,
+                  parsedAuth?.username === 'callcenter' ? 'callcenter123' : null,
+                  parsedAuth?.username === 'konsultant' ? 'konsultant123' : null,
+                  parsedAuth?.username === 'rahbar' ? 'rahbar123' : null,
+                  parsedAuth?.username === 'admin' ? 'admin123' : null,
+                  'boshrahbar123',
+                  'callcenter123',
+                  'konsultant123',
+                  'rahbar123'
+                ].filter(Boolean) as string[];
+
+                for (const authPass of passCandidates) {
+                  let { data: authData } = await supabase.auth.signInWithPassword({
                     email: authEmail,
                     password: authPass,
                   });
-                  if (signUpData?.session) session = signUpData.session;
+                  if (authData?.session) {
+                    session = authData.session;
+                    break;
+                  }
                 }
               }
             } catch {}
@@ -1996,12 +2007,13 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         const { data: dbLeads, error: leadsErr } = await supabase.from('leads').select('*').order('created_at', { ascending: false });
         if (leadsErr) {
           console.error('[Supabase Sync ERROR] Fetching leads failed:', leadsErr);
+          setLeads((prev) => (prev && prev.length > 0 ? prev : SEED_LEADS));
         } else if (dbLeads) {
           const dbIds = new Set(dbLeads.map((l: any) => l.id));
           const missingSeeds = SEED_LEADS.filter((s) => !dbIds.has(s.id));
           const merged = [...dbLeads, ...missingSeeds] as Lead[];
           console.log(`[Supabase Sync SUCCESS] Loaded ${merged.length} leads (${dbLeads.length} from DB + ${missingSeeds.length} seeds).`);
-          setLeads(merged);
+          setLeads(merged.length > 0 ? merged : SEED_LEADS);
         }
 
         // 2. Fetch Students
@@ -3120,9 +3132,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, []);
 
-  const safeEmployees = Array.isArray(employees) ? employees : SEED_EMPLOYEES;
-  const safeLeads = Array.isArray(leads) ? leads : SEED_LEADS;
-  const safeStudents = Array.isArray(students) ? students : SEED_STUDENTS;
+  const safeEmployees = Array.isArray(employees) && employees.length > 0 ? employees : SEED_EMPLOYEES;
+  const safeLeads = Array.isArray(leads) && leads.length > 0 ? leads : SEED_LEADS;
+  const safeStudents = Array.isArray(students) && students.length > 0 ? students : SEED_STUDENTS;
   const safeContracts = Array.isArray(contracts) ? contracts : SEED_CONTRACTS;
   const safePayments = Array.isArray(payments) ? payments : SEED_PAYMENTS;
   const safeLogs = Array.isArray(logs) ? logs : SEED_LOGS;

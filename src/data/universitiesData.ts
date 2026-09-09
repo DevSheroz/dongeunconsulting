@@ -10,7 +10,7 @@ export interface UniversityItem {
   ageLimitDisplay: string;
   eVisaAvailable?: boolean;
   telexVisaAvailable?: boolean;
-  dormitoryInfo: string;
+  dormitoryInfo?: string;
   majors: string[];
   requirements: string[];
   discounts?: string[];

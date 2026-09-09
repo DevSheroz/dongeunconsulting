@@ -8,6 +8,12 @@ export interface User {
   role: UserRole;
   phone?: string;
   avatar_url?: string;
+  status?: 'Active' | 'Inactive';
+  phone_verified?: boolean;
+  otp_code?: string;
+  otp_expires_at?: string;
+  otp_attempts?: number;
+  otp_cooldown_until?: string;
 }
 
 export type ExpenseCategory =

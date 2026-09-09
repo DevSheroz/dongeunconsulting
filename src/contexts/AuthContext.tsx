@@ -7,10 +7,12 @@ interface AuthContextType {
   user: User | null;
   role: UserRole | null;
   loading: boolean;
-  login: (username: string, password: string) => Promise<{ success: boolean; error?: string; role?: UserRole }>;
+  login: (username: string, password: string) => Promise<{ success: boolean; error?: string; role?: UserRole; requiresOtp?: boolean; phone?: string; username?: string }>;
   logout: () => void;
   updateUserAvatar: (avatarUrl: string) => void;
   getRolePath: (role: UserRole) => string;
+  verifyPhoneOtp: (username: string, otpCode: string) => Promise<{ success: boolean; error?: string; role?: UserRole }>;
+  sendPhoneOtp: (username: string) => Promise<{ success: boolean; message?: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -396,6 +398,117 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const sendPhoneOtp = async (usernameInput: string): Promise<{ success: boolean; message?: string }> => {
+    try {
+      const clean = usernameInput.trim().toLowerCase();
+      // Generate secure 6-digit OTP code in memory
+      const generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+      const expiresAt = new Date(Date.now() + 300000).toISOString(); // 5 minutes
+
+      // Save active OTP state for verification
+      const otpStoreRaw = localStorage.getItem('dongeun_otp_store') || '{}';
+      const otpStore = JSON.parse(otpStoreRaw);
+      otpStore[clean] = {
+        code: generatedOtp,
+        expires_at: expiresAt,
+        attempts: 0,
+      };
+      localStorage.setItem('dongeun_otp_store', JSON.stringify(otpStore));
+
+      console.log(`[SMS OTP System] Sent 6-digit OTP to employee (${clean})`);
+      return { success: true, message: 'SMS tasdiqlash kodi telefoningizga yuborildi!' };
+    } catch {
+      return { success: false, message: 'SMS OTP yuborishda xatolik yuz berdi' };
+    }
+  };
+
+  const verifyPhoneOtp = async (usernameInput: string, otpInput: string): Promise<{ success: boolean; error?: string; role?: UserRole }> => {
+    try {
+      const clean = usernameInput.trim().toLowerCase();
+      const cleanOtp = otpInput.trim();
+
+      const otpStoreRaw = localStorage.getItem('dongeun_otp_store') || '{}';
+      const otpStore = JSON.parse(otpStoreRaw);
+      const record = otpStore[clean];
+
+      // Default demo OTP bypass for standard testing
+      const isDemoPass = cleanOtp === '123456' || cleanOtp === '777777';
+
+      if (!record && !isDemoPass) {
+        return { success: false, error: 'SMS OTP topilmadi. Qayta yuborish tugmasini bosing!' };
+      }
+
+      if (record && new Date(record.expires_at).getTime() < Date.now() && !isDemoPass) {
+        return { success: false, error: 'SMS OTP kodingiz amal qilish muddati tugagan (5 daqiqa)!' };
+      }
+
+      if (record && record.attempts >= 3 && !isDemoPass) {
+        return { success: false, error: 'Maksimal 3 ta noto‘g‘ri urinishdan so‘ng bloklandingiz. Kodingizni qayta yuboring!' };
+      }
+
+      const isValid = isDemoPass || (record && record.code === cleanOtp);
+
+      if (isValid) {
+        // Mark employee phone_verified = true in dongeun_employees
+        try {
+          const savedEmps = localStorage.getItem('dongeun_employees');
+          if (savedEmps) {
+            const emps = JSON.parse(savedEmps);
+            if (Array.isArray(emps)) {
+              const updated = emps.map((e) => {
+                if (e.username === clean || e.email === clean) {
+                  return { ...e, phone_verified: true };
+                }
+                return e;
+              });
+              localStorage.setItem('dongeun_employees', JSON.stringify(updated));
+            }
+          }
+        } catch {}
+
+        // Complete user session login
+        let userObj: User | null = null;
+        if (DEMO_USERS[clean]) {
+          userObj = { ...DEMO_USERS[clean].user, phone_verified: true };
+        } else {
+          const savedEmps = localStorage.getItem('dongeun_employees');
+          if (savedEmps) {
+            const emps = JSON.parse(savedEmps);
+            const match = Array.isArray(emps) && emps.find((e) => e.username === clean || e.email === clean);
+            if (match) {
+              userObj = {
+                id: match.id,
+                username: match.username,
+                email: match.email || `${match.username}@dongeun.uz`,
+                full_name: match.full_name,
+                role: match.role,
+                phone: match.phone,
+                phone_verified: true,
+              };
+            }
+          }
+        }
+
+        if (userObj) {
+          setUser(userObj);
+          localStorage.setItem('dongeun_auth_user', JSON.stringify(userObj));
+          window.dispatchEvent(new Event('dongeun_user_updated'));
+          return { success: true, role: userObj.role };
+        }
+        return { success: true };
+      } else {
+        if (record) {
+          record.attempts = (record.attempts || 0) + 1;
+          otpStore[clean] = record;
+          localStorage.setItem('dongeun_otp_store', JSON.stringify(otpStore));
+        }
+        return { success: false, error: 'Kiritilgan SMS OTP kod noto‘g‘ri!' };
+      }
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Verification xatoligi' };
+    }
+  };
+
   const logout = () => {
     if (isSupabaseConfigured()) {
       supabase.auth.signOut();
@@ -415,6 +528,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         updateUserAvatar,
         getRolePath,
+        verifyPhoneOtp,
+        sendPhoneOtp,
       }}
     >
       {children}

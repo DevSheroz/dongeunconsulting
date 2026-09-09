@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -43,17 +44,17 @@ export const Modal: React.FC<ModalProps> = ({
     '1028px': 'max-w-[1028px]',
   };
 
-  return (
-    <div className="fixed inset-0 z-[9999] overflow-y-auto">
+  return createPortal(
+    <div className="fixed inset-0 z-[99999] overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity animate-fade-in z-[9998]"
+        className="fixed inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity animate-fade-in z-[99998]"
         onClick={onClose}
       />
 
-      <div className="flex min-h-full items-start justify-center p-3 sm:p-6 py-8 sm:py-12 z-[9999] relative">
+      <div className="flex min-h-full items-center justify-center p-3 sm:p-6 py-6 z-[99999] relative">
         <div
-          className={`relative w-full ${maxWidthClasses[maxWidth]} transform rounded-3xl bg-white text-left shadow-2xl transition-all border border-slate-200/80 overflow-hidden animate-scale-up z-[9999] my-auto`}
+          className={`relative w-full ${maxWidthClasses[maxWidth]} transform rounded-3xl bg-white text-left shadow-2xl transition-all border border-slate-200/80 overflow-hidden animate-scale-up z-[99999] my-auto`}
         >
           {/* Header (Only rendered if title is provided) */}
           {title ? (
@@ -79,11 +80,12 @@ export const Modal: React.FC<ModalProps> = ({
           )}
 
           {/* Content Body */}
-          <div className={`${title ? 'p-6 max-h-[80vh]' : 'p-0 max-h-[88vh]'} overflow-y-auto`}>
+          <div className={`${title ? 'p-6 max-h-[78vh]' : 'p-0 max-h-[88vh]'} overflow-y-auto`}>
             {children}
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -128,25 +128,48 @@ export const EmployeesPage: React.FC = () => {
                   </div>
                 </div>
 
-                <span
-                  className={`text-[9px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${
-                    emp.role === 'ADMIN'
-                      ? 'bg-rose-100 text-rose-800 border-rose-200'
-                      : emp.role === 'DIRECTOR'
-                      ? 'bg-purple-100 text-purple-800 border-purple-200'
-                      : emp.role === 'CONSULTANT'
-                      ? 'bg-blue-100 text-blue-800 border-blue-200'
-                      : 'bg-amber-100 text-amber-800 border-amber-200'
-                  }`}
-                >
-                  {emp.role}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`text-[9px] font-black uppercase px-2.5 py-0.5 rounded-full border ${
+                      emp.status === 'Inactive'
+                        ? 'bg-rose-100 text-rose-800 border-rose-300'
+                        : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    }`}
+                  >
+                    {emp.status === 'Inactive' ? '🚫 INACTIVE' : '✅ ACTIVE'}
+                  </span>
+
+                  <span
+                    className={`text-[9px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${
+                      emp.role === 'ADMIN'
+                        ? 'bg-rose-100 text-rose-800 border-rose-200'
+                        : emp.role === 'DIRECTOR'
+                        ? 'bg-purple-100 text-purple-800 border-purple-200'
+                        : emp.role === 'CONSULTANT'
+                        ? 'bg-blue-100 text-blue-800 border-blue-200'
+                        : 'bg-amber-100 text-amber-800 border-amber-200'
+                    }`}
+                  >
+                    {emp.role}
+                  </span>
+                </div>
               </div>
 
               <div className="space-y-2 text-xs text-slate-600">
                 <div className="flex items-center justify-between py-1 border-b border-slate-100">
                   <span className="text-slate-400 font-medium">Telefon:</span>
-                  <span className="font-bold font-mono text-slate-900">{emp.phone}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold font-mono text-slate-900">{emp.phone}</span>
+                    <span
+                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                        emp.phone_verified !== false
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                          : 'bg-amber-100 text-amber-800 border border-amber-300'
+                      }`}
+                    >
+                      {emp.phone_verified !== false ? '📱 Tasdiqlangan' : '⚠️ OTP Kutilmoqda'}
+                    </span>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between py-1 border-b border-slate-100">
                   <span className="text-slate-400 font-medium">Email:</span>
@@ -165,7 +188,7 @@ export const EmployeesPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -173,7 +196,7 @@ export const EmployeesPage: React.FC = () => {
                 icon={<Edit3 className="w-3.5 h-3.5 text-dongeun-royal" />}
                 className="text-xs font-bold text-dongeun-royal border-dongeun-royal/30 hover:bg-blue-50"
               >
-                ✏️ Xodimni Tahrirlash
+                ✏️ Tahrirlash
               </Button>
 
               <button

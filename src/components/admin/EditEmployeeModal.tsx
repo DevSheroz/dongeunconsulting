@@ -15,6 +15,8 @@ export interface EmployeeRecord {
   role: UserRole;
   specialization: string;
   status: 'Active' | 'Inactive';
+  phone_verified?: boolean;
+  avatar_url?: string;
   created_at: string;
 }
 
@@ -134,25 +136,26 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
             className="bg-white font-bold text-slate-900"
           />
 
-          <div className="relative">
-            <Input
-              label="Tizimdagi Parol"
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              icon={<Lock className="w-4 h-4 text-dongeun-royal" />}
-              required
-              className="bg-white font-mono font-bold text-slate-900 pr-10"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-8 text-slate-400 hover:text-slate-700"
-            >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
+          <Input
+            label={employee ? 'Tizimdagi Parol' : 'Boshlang‘ich Parol'}
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={employee ? 'Yangi parol (ixtiyoriy)' : '••••••••'}
+            icon={<Lock className="w-4 h-4 text-dongeun-royal" />}
+            required={!employee}
+            className="bg-white font-mono font-bold text-slate-900"
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="text-slate-400 hover:text-slate-700 transition-colors p-1 flex items-center justify-center cursor-pointer"
+                title={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            }
+          />
 
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -167,6 +170,20 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
               <option value="CALL_CENTER">📞 CALL CENTER OPERATORI</option>
               <option value="DIRECTOR">👔 RAHBAR (DIRECTOR)</option>
               <option value="ADMIN">⚡ ADMIN (ADMINISTRATOR)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Account Holati (Status):
+            </label>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2.5 font-bold text-slate-900 focus:outline-none focus:border-dongeun-royal"
+            >
+              <option value="Active">✅ ACTIVE (FAOL - CRM KİRİSHGA RUXSAT)</option>
+              <option value="Inactive">🚫 INACTIVE (BLOKLANGAN - KİRİSH MAN ETİLGAN)</option>
             </select>
           </div>
 
