@@ -26,28 +26,28 @@ export const formatDate = (dateString?: string): string => {
 
 export const getLeadStatusBadgeColor = (status: LeadStatus): string => {
   switch (status) {
-    case 'Yangi Murojaat':
+    case 'Yangi lid':
       return 'bg-blue-100 text-blue-800 border-blue-200';
-    case 'Aloqaga Chiqildi':
+    case 'Aloqa qilindi':
       return 'bg-indigo-100 text-indigo-800 border-indigo-200';
-    case 'Qiziqish Bildirdi':
+    case 'Qiziqdi':
       return 'bg-sky-100 text-sky-800 border-sky-200';
-    case 'Konsultatsiyaga Yozildi':
+    case 'Uchrashuv / konsultatsiya':
       return 'bg-amber-100 text-amber-800 border-amber-200';
-    case 'Konsultatsiyada':
-      return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-    case 'Taklif Berildi':
+    case 'Qaror kutmoqda':
       return 'bg-purple-100 text-purple-800 border-purple-200';
-    case 'Qayta Bog‘lanish':
+    case 'Shartnoma qildi':
+      return 'bg-teal-100 text-teal-800 border-teal-200';
+    case 'To‘lov qildi':
+      return 'bg-cyan-100 text-cyan-800 border-cyan-200';
+    case 'Talabaga aylantirildi':
+      return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+    case 'Rad etdi / yo‘qotildi':
+      return 'bg-red-100 text-red-800 border-red-200';
+    case 'Qayta aloqa':
       return 'bg-orange-100 text-orange-800 border-orange-200';
-    case 'Shartnoma Tuzildi':
-      return 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold';
-    case 'Talabaga Aylantirildi':
-      return 'bg-teal-100 text-teal-800 border-teal-300 font-bold';
-    case 'Rad Etildi':
-      return 'bg-rose-100 text-rose-800 border-rose-200';
     default:
-      return 'bg-gray-100 text-gray-800 border-gray-200';
+      return 'bg-slate-100 text-slate-800 border-slate-200';
   }
 };
 
@@ -116,3 +116,12 @@ export const OFFICIAL_DOCUMENT_TYPES: string[] = [
   'www.my.gov.uz saytidan oila a\'zolari haqidagi ma\'lumotnoma. (Asl nusxa va elektron shaklda, PDF)',
   'KDB bank ma\'lumotnomasi (elektron shaklda, PDF)'
 ];
+
+export const generateTempPassword = (): string => {
+  // Omits look-alike characters (0/O, 1/l/I) so the password survives being
+  // read aloud or copied by hand from a Telegram message.
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const bytes = new Uint32Array(12);
+  crypto.getRandomValues(bytes);
+  return 'DE-' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+};

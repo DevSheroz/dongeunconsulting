@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCentralDataContext } from '../../contexts/CentralDataContext';
-import { UNIVERSITY_FLASHCARDS_DATA } from '../../data/salesScriptsData';
+import { UniversityFlashcard } from '../../types';
+import { fetchFlashcards } from '../../lib/flashcards';
+import { fetchPassedQuizIds, recordPassedQuizzes } from '../../lib/quizProgress';
 import { SalesScriptCategory, SalesScript, QuizQuestion } from '../../types';
 import {
   BookOpen,
@@ -29,7 +31,6 @@ import {
 export const SalesScriptsAndQuizWidget: React.FC = () => {
   const { user } = useAuth();
   const { salesScripts = [], quizQuestions = [], addSalesScript, addQuizQuestion } = useCentralDataContext();
-  const userId = user?.id || 'demo_user';
 
   const isExecutive =
     user?.role === 'BOSH_RAHBAR' ||
@@ -66,23 +67,26 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
   const [quizCorrectIndex, setQuizCorrectIndex] = useState(0);
   const [quizExplanation, setQuizExplanation] = useState('');
 
-  // Completed Quizzes State (persisted in localStorage)
-  const [passedQuizIds, setPassedQuizIds] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(`dongeun_passed_quizzes_${userId}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Passed quizzes and the flashcard deck both live in Postgres now.
+  const [passedQuizIds, setPassedQuizIds] = useState<string[]>([]);
+  const [flashcards, setFlashcards] = useState<UniversityFlashcard[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([fetchPassedQuizIds(), fetchFlashcards()]).then(([passed, cards]) => {
+      if (cancelled) return;
+      setPassedQuizIds(passed);
+      setFlashcards(cards);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Quiz active state
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
-  useEffect(() => {
-    localStorage.setItem(`dongeun_passed_quizzes_${userId}`, JSON.stringify(passedQuizIds));
-  }, [passedQuizIds, userId]);
 
   // Dachchik (Progress Percentage) Calculation
   const totalQuestionsCount = quizQuestions.length;
@@ -194,6 +198,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
     });
 
     setPassedQuizIds((prev) => Array.from(new Set([...prev, ...newlyPassed])));
+    recordPassedQuizzes(newlyPassed);
   };
 
   // Reset quiz test
@@ -428,7 +433,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
       {/* ════════════════ TAB 2: UNIVERSITETLAR BILIM BAZASI ════════════════ */}
       {activeTab === 'UNIVERSITIES' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {UNIVERSITY_FLASHCARDS_DATA.map((univ) => (
+          {flashcards.map((univ) => (
             <div key={univ.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">

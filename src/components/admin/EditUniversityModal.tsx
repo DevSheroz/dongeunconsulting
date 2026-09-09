@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
-import { UniversityItem } from '../../data/universitiesData';
+import { UniversityItem } from '../../types';
 import { Building2, MapPin, DollarSign, Sparkles, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 
 interface EditUniversityModalProps {
@@ -93,6 +93,10 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
     }
 
     const payload: UniversityItem = {
+      // The form has no dormitory field, so carry the existing value through on
+      // edit rather than dropping it. Omitting it erased dormitory info from
+      // every university that was edited.
+      dormitoryInfo: university?.dormitoryInfo || 'Ma’lumot kiritilmagan',
       id: university?.id || 'u_' + Date.now(),
       number: university?.number || Math.floor(Math.random() * 900) + 100,
       name: name.trim(),

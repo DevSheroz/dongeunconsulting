@@ -8,12 +8,6 @@ export interface User {
   role: UserRole;
   phone?: string;
   avatar_url?: string;
-  status?: 'Active' | 'Inactive';
-  phone_verified?: boolean;
-  otp_code?: string;
-  otp_expires_at?: string;
-  otp_attempts?: number;
-  otp_cooldown_until?: string;
 }
 
 export type ExpenseCategory =
@@ -97,17 +91,22 @@ export interface EmployeeLearningProgress {
   last_test_date?: string;
 }
 
+/**
+ * The CRM pipeline, in board order. Every value must also exist in
+ * public.kanban_columns and satisfy the leads_status_check constraint —
+ * a status matching no column makes its leads vanish from the board.
+ */
 export type LeadStatus =
-  | 'Yangi Murojaat'
-  | 'Aloqaga Chiqildi'
-  | 'Qiziqish Bildirdi'
-  | 'Konsultatsiyaga Yozildi'
-  | 'Konsultatsiyada'
-  | 'Taklif Berildi'
-  | 'Qayta Bog‘lanish'
-  | 'Shartnoma Tuzildi'
-  | 'Talabaga Aylantirildi'
-  | 'Rad Etildi';
+  | 'Yangi lid'
+  | 'Aloqa qilindi'
+  | 'Qiziqdi'
+  | 'Uchrashuv / konsultatsiya'
+  | 'Qaror kutmoqda'
+  | 'Shartnoma qildi'
+  | 'To‘lov qildi'
+  | 'Talabaga aylantirildi'
+  | 'Rad etdi / yo‘qotildi'
+  | 'Qayta aloqa';
 
 export type LeadSource =
   | 'Instagram'
@@ -314,4 +313,28 @@ export interface University {
   majors?: string[];
   requirements?: string[];
   created_at?: string;
+}
+
+/**
+ * A row of the university catalogue. Previously declared in
+ * src/data/universitiesData.ts alongside 55 hardcoded records; the records now
+ * live in public.universities and only the shape belongs in the bundle.
+ */
+export interface UniversityItem {
+  id: string;
+  number: number;
+  category: 'KOLLEJ' | 'MAGISTRATURA' | 'BAKALAVRIAT';
+  name: string;
+  koreanName?: string;
+  location: string;
+  tuitionDisplay: string;
+  applicationFeeDisplay: string;
+  ageLimitDisplay: string;
+  eVisaAvailable?: boolean;
+  telexVisaAvailable?: boolean;
+  dormitoryInfo: string;
+  majors: string[];
+  requirements: string[];
+  discounts?: string[];
+  perks?: string[];
 }

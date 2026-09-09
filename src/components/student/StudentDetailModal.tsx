@@ -647,9 +647,14 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between py-1.5 border-b border-slate-700/50">
-                        <span className="text-slate-400 font-medium">Tizim Login / Paroli:</span>
+                        <span className="text-slate-400 font-medium">Tizim Logini:</span>
+                        {/* Only the login. Passwords are no longer stored in
+                            notes — they are set once at account creation and
+                            handed to the student directly. */}
                         <span className="font-mono font-extrabold text-sky-400 bg-sky-950/80 px-2 py-0.5 rounded border border-sky-800">
-                          {student.notes && student.notes.includes('Login:') ? student.notes : 'talaba / talaba123'}
+                          {student.notes && student.notes.includes('Login:')
+                            ? student.notes
+                            : 'Hisob yaratilmagan'}
                         </span>
                       </div>
 

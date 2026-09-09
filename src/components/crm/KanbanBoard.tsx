@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Lead, LeadStatus } from '../../types';
 import { getLeadStatusBadgeColor, formatDate } from '../../utils/formatters';
+import { migrateLocalStores, fetchKanbanColumns, saveKanbanColumns } from '../../lib/cloudSync';
 import {
   Phone,
   MessageSquare,
@@ -13,9 +14,10 @@ import {
   Sparkles,
   Award,
   Edit3,
+  Kanban as KanbanIcon,
   ChevronLeft,
   ChevronRight,
-  Kanban as KanbanIcon
+  GripVertical
 } from 'lucide-react';
 import { Button } from '../common/Button';
 import { DynamicColumnModal } from './DynamicColumnModal';
@@ -29,24 +31,12 @@ interface KanbanBoardProps {
     leadId: string,
     customUsername?: string,
     customPassword?: string,
-    customContractAmount?: number
+    customContractAmount?: number,
+    email?: string
   ) => void;
   onOpenLeadModal: (lead?: Lead) => void;
   onDeleteLead?: (lead: Lead) => void;
 }
-
-const DEFAULT_COLUMNS: string[] = [
-  'Yangi Murojaat',
-  'Aloqaga Chiqildi',
-  'Qiziqish Bildirdi',
-  'Konsultatsiyaga Yozildi',
-  'Konsultatsiyada',
-  'Taklif Berildi',
-  'Qayta Bog‘lanish',
-  'Shartnoma Tuzildi',
-  'Talabaga Aylantirildi',
-  'Rad Etildi',
-];
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   leads = [],
@@ -57,70 +47,65 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('ALL');
-  const [columns, setColumns] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('dongeun_kanban_columns');
-      if (saved && saved !== 'undefined') {
-        const parsed = JSON.parse(saved);
-  const [columns, setColumns] = useState<string[]>(DEFAULT_COLUMNS);
+  const [columns, setColumns] = useState<string[]>([]);
 
   const safeLeads = Array.isArray(leads) ? leads : [];
 
-  // Merge default columns with any additional custom/discovered statuses
+  // Auto-discover unique lead statuses from Supabase database
   useEffect(() => {
+    if (!safeLeads || safeLeads.length === 0) return;
     setColumns((prev) => {
-      const merged = new Set([...DEFAULT_COLUMNS, ...(prev || [])]);
-      if (safeLeads && safeLeads.length > 0) {
-        safeLeads.forEach((l) => {
-          if (l && l.status) merged.add(l.status);
-        });
-      }
-      const arr = Array.from(merged);
-      if (JSON.stringify(arr) !== JSON.stringify(prev)) {
-        return arr;
-      }
-      return prev;
+      const existingSet = new Set(prev);
+      let changed = false;
+      safeLeads.forEach((l) => {
+        if (l && l.status && !existingSet.has(l.status)) {
+          existingSet.add(l.status);
+          changed = true;
+        }
+      });
+      return changed ? Array.from(existingSet) : prev;
     });
   }, [safeLeads]);
 
-  // Persist to localStorage
+
+  // Persist to Postgres so the column set is shared rather than per-browser.
+  // The broadcast channel below already pushed changes to *live* clients; this
+  // is what makes them survive a reload on a device that was not listening.
   useEffect(() => {
-    localStorage.setItem('dongeun_kanban_columns', JSON.stringify(columns));
+    if (columns.length > 0) saveKanbanColumns(columns);
   }, [columns]);
 
-  // Supabase Realtime Broadcast & Tab Storage Listener across all devices
+  // Load the shared column set once this browser's own copy has been uploaded.
   useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'dongeun_kanban_columns' && e.newValue) {
-        try {
-          const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setColumns(parsed);
-          }
-        } catch {}
-      }
+    let cancelled = false;
+    (async () => {
+      await migrateLocalStores();
+      const dbColumns = await fetchKanbanColumns();
+      if (!cancelled && dbColumns?.length) setColumns(dbColumns);
+    })();
+    return () => {
+      cancelled = true;
     };
-    window.addEventListener('storage', handleStorageChange);
+  }, []);
 
-    // Supabase Realtime Broadcast across all computers/devices
-    if (isSupabaseConfigured() && supabase) {
-      const channel = supabase.channel('global-kanban-columns-channel');
-      channel
-        .on('broadcast', { event: 'COLUMN_SYNC' }, (payload: any) => {
-          if (payload?.payload && Array.isArray(payload.payload) && payload.payload.length > 0) {
-            setColumns(payload.payload);
-            localStorage.setItem('dongeun_kanban_columns', JSON.stringify(payload.payload));
-          }
-        })
-        .subscribe();
+  // Live column changes from other devices. The storage-event listener that
+  // used to sit alongside this is gone: the column set is a table now, so
+  // cross-tab sync comes from the same broadcast every other client receives.
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !supabase) return;
 
-      return () => {
-        window.removeEventListener('storage', handleStorageChange);
-        supabase.removeChannel(channel);
-      };
-    }
+    const channel = supabase.channel('global-kanban-columns-channel');
+    channel
+      .on('broadcast', { event: 'COLUMN_SYNC' }, (payload: any) => {
+        if (payload?.payload && Array.isArray(payload.payload) && payload.payload.length > 0) {
+          setColumns(payload.payload);
+        }
+      })
+      .subscribe();
 
-    return () => window.removeEventListener('storage', handleStorageChange);
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const broadcastColumns = (newCols: string[]) => {
@@ -161,32 +146,6 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     }
   };
 
-  const handleMoveColumnLeft = (colIndex: number) => {
-    if (colIndex <= 0) return;
-    setColumns((prev) => {
-      const next = [...prev];
-      const temp = next[colIndex];
-      next[colIndex] = next[colIndex - 1];
-      next[colIndex - 1] = temp;
-      saveKanbanColumns(next);
-      broadcastColumns(next);
-      return next;
-    });
-  };
-
-  const handleMoveColumnRight = (colIndex: number) => {
-    if (colIndex >= columns.length - 1) return;
-    setColumns((prev) => {
-      const next = [...prev];
-      const temp = next[colIndex];
-      next[colIndex] = next[colIndex + 1];
-      next[colIndex + 1] = temp;
-      saveKanbanColumns(next);
-      broadcastColumns(next);
-      return next;
-    });
-  };
-
   const handleRenameColumn = (oldName: string) => {
     const newName = window.prompt(`"${oldName}" ustunining yangi nomini kiriting:`, oldName);
     if (!newName || !newName.trim() || newName.trim() === oldName) return;
@@ -203,13 +162,49 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     });
   };
 
+  /**
+   * Column reordering. Only the order changes: names stay as they are, so the
+   * status each lead matches on is untouched and no lead data moves.
+   * The new order is written to kanban_columns and broadcast, so it persists
+   * across reloads and reaches every other device.
+   */
+  const [draggedCol, setDraggedCol] = useState<number | null>(null);
+  const [dragOverCol, setDragOverCol] = useState<number | null>(null);
+
+  const commitOrder = (next: string[]) => {
+    setColumns(next);
+    saveKanbanColumns(next);
+    broadcastColumns(next);
+  };
+
+  const handleColumnDrop = (targetIndex: number) => {
+    const from = draggedCol;
+    setDraggedCol(null);
+    setDragOverCol(null);
+    if (from === null || from === targetIndex) return;
+    const next = [...columns];
+    const [moved] = next.splice(from, 1);
+    next.splice(targetIndex, 0, moved);
+    commitOrder(next);
+  };
+
+  /** Keyboard equivalent, so reordering is not drag-only. */
+  const nudgeColumn = (colIndex: number, direction: -1 | 1) => {
+    const target = colIndex + direction;
+    if (target < 0 || target >= columns.length) return;
+    const next = [...columns];
+    [next[colIndex], next[target]] = [next[target], next[colIndex]];
+    commitOrder(next);
+  };
+
   const handleConfirmConvert = (
     customUsername: string,
     customPassword: string,
-    customContractAmount?: number
+    customContractAmount: number | undefined,
+    email: string
   ) => {
     if (selectedLeadForConvert) {
-      onConvertToStudent(selectedLeadForConvert.id, customUsername, customPassword, customContractAmount);
+      onConvertToStudent(selectedLeadForConvert.id, customUsername, customPassword, customContractAmount, email);
       setSelectedLeadForConvert(null);
     }
   };
@@ -252,7 +247,6 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 w-full sm:w-auto">
-
           <Button
             variant="outline"
             size="sm"
@@ -291,38 +285,41 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
             return (
               <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (draggedCol !== null) setDragOverCol(colIndex);
+                }}
+                onDragLeave={() => setDragOverCol((c) => (c === colIndex ? null : c))}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleColumnDrop(colIndex);
+                }}
+                data-drag-over={dragOverCol === colIndex && draggedCol !== colIndex ? 'true' : undefined}
                 key={columnStatus}
                 className="w-72 flex-shrink-0 bg-slate-100/80 rounded-xl border border-slate-200/80 p-3 flex flex-col min-h-[500px]"
               >
-                {/* Column Header */}
-                <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-slate-200 px-1">
-                  <div className="flex items-center gap-1">
-                    {/* Reorder Left */}
-                    <button
-                      type="button"
-                      disabled={colIndex === 0}
-                      onClick={() => handleMoveColumnLeft(colIndex)}
-                      title="Ustunni chapga surish ⬅️"
-                      className={`p-0.5 rounded transition-colors ${
-                        colIndex === 0 ? 'text-slate-300 cursor-not-allowed opacity-40' : 'text-slate-500 hover:text-dongeun-royal hover:bg-white cursor-pointer'
-                      }`}
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-
-                    {/* Reorder Right */}
-                    <button
-                      type="button"
-                      disabled={colIndex === columns.length - 1}
-                      onClick={() => handleMoveColumnRight(colIndex)}
-                      title="Ustunni o‘ngga surish ➡️"
-                      className={`p-0.5 rounded transition-colors ${
-                        colIndex === columns.length - 1 ? 'text-slate-300 cursor-not-allowed opacity-40' : 'text-slate-500 hover:text-dongeun-royal hover:bg-white cursor-pointer'
-                      }`}
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-
+                {/* Column Header — also the drag handle for reordering */}
+                <div
+                  draggable
+                  onDragStart={(e) => {
+                    setDraggedCol(colIndex);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragEnd={() => {
+                    setDraggedCol(null);
+                    setDragOverCol(null);
+                  }}
+                  title="Ustunni surib tartibini o‘zgartiring"
+                  className={`flex items-center justify-between pb-2.5 mb-2 border-b px-1 cursor-grab active:cursor-grabbing transition-colors ${
+                    draggedCol === colIndex
+                      ? 'opacity-50 border-dongeun-royal'
+                      : dragOverCol === colIndex
+                      ? 'border-dongeun-royal bg-blue-50/60'
+                      : 'border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <GripVertical className="w-3.5 h-3.5 text-slate-300 flex-shrink-0" />
                     <span
                       className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border ${getLeadStatusBadgeColor(
                         columnStatus as LeadStatus
@@ -330,14 +327,38 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     >
                       {columnStatus}
                     </span>
-
                     <button
-                      type="button"
                       onClick={() => handleRenameColumn(columnStatus)}
                       title="Ustun nomini o‘zgartirish"
                       className="p-1 text-slate-400 hover:text-dongeun-royal hover:bg-white rounded transition-colors"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={colIndex === 0}
+                      onClick={() => nudgeColumn(colIndex, -1)}
+                      title="Ustunni chapga surish"
+                      className={`p-0.5 rounded transition-colors ${
+                        colIndex === 0
+                          ? 'text-slate-300 cursor-not-allowed opacity-40'
+                          : 'text-slate-500 hover:text-dongeun-royal hover:bg-white'
+                      }`}
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={colIndex === columns.length - 1}
+                      onClick={() => nudgeColumn(colIndex, 1)}
+                      title="Ustunni o‘ngga surish"
+                      className={`p-0.5 rounded transition-colors ${
+                        colIndex === columns.length - 1
+                          ? 'text-slate-300 cursor-not-allowed opacity-40'
+                          : 'text-slate-500 hover:text-dongeun-royal hover:bg-white'
+                      }`}
+                    >
+                      <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
                   <span className="text-xs font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">
@@ -356,7 +377,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       <div
                         key={lead.id}
                         className={`group relative rounded-xl bg-white p-3.5 shadow-xs border transition-all duration-200 hover:shadow-md hover:border-dongeun-royal ${
-                          lead.status === 'Shartnoma Tuzildi'
+                          lead.status === 'Shartnoma qildi'
                             ? 'border-emerald-400 bg-emerald-50/20'
                             : 'border-slate-200'
                         }`}
@@ -427,7 +448,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         )}
 
                         {/* Special Action: Requirement 21 - TALABAGA AYLANTIRISH */}
-                        {lead.status === 'Shartnoma Tuzildi' && (
+                        {lead.status === 'Shartnoma qildi' && (
                           <div className="mt-3 pt-2 border-t border-emerald-200">
                             <Button
                               variant="success"

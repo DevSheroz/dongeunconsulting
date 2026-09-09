@@ -8,8 +8,6 @@ import { PhoneCall, UserPlus, CheckCircle2, TrendingUp, CalendarCheck, LogOut, B
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/common/Button';
 
-import { SEED_LEADS } from '../../contexts/CentralDataContext';
-
 export const CallCenterDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -23,11 +21,11 @@ export const CallCenterDashboard: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
 
-  const safeLeads = (Array.isArray(leads) && leads.length > 0) ? leads : SEED_LEADS;
+  const safeLeads = Array.isArray(leads) ? leads : [];
   const totalLeads = safeLeads.length;
-  const newLeads = safeLeads.filter((l) => l && l.status === 'Yangi Murojaat').length;
-  const inProgressLeads = safeLeads.filter((l) => l && l.status === 'Konsultatsiyada').length;
-  const convertedCount = safeLeads.filter((l) => l && (l.status === 'Talabaga Aylantirildi' || l.status === 'Shartnoma Tuzildi')).length;
+  const newLeads = safeLeads.filter((l) => l && l.status === 'Yangi lid').length;
+  const inProgressLeads = safeLeads.filter((l) => l && l.status === 'Uchrashuv / konsultatsiya').length;
+  const convertedCount = safeLeads.filter((l) => l && (l.status === 'Talabaga aylantirildi' || l.status === 'Shartnoma qildi')).length;
 
   const handleOpenLeadModal = (lead?: Lead) => {
     setEditingLead(lead || null);
@@ -58,28 +56,6 @@ export const CallCenterDashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Fallback Banner if leads array is temporarily empty */}
-      {safeLeads.length === 0 && (
-        <div className="bg-amber-500/10 border-2 border-amber-400 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-amber-900 shadow-md animate-pulse">
-          <div>
-            <h4 className="text-sm font-black uppercase text-amber-800">⚠️ Seans Yangilanmadi yoki Lidlar Yuklanmadi</h4>
-            <p className="text-xs text-amber-700 mt-0.5">
-              Lidlarni to‘g‘ridan-to‘g‘ri ko‘rish uchun tepadagi <b>[Chiqish]</b> tugmasini bosib, qayta <b>callcenter / callcenter123</b> paroli bilan kiring.
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              if (logout) logout();
-              navigate('/login');
-            }}
-            className="bg-amber-600 hover:bg-amber-700 text-white font-black text-xs whitespace-nowrap shadow-md"
-          >
-            Chiqib Qayta Kirish 🚀
-          </Button>
-        </div>
-      )}
       {/* Top Banner Stats */}
       <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-5 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -129,6 +105,7 @@ export const CallCenterDashboard: React.FC = () => {
             <PhoneCall className="w-4 h-4 text-amber-400" />
             <span>Qo‘ng‘iroqlar va Operator Faoliyati Analitikasi</span>
           </div>
+          <span className="text-[10px] text-slate-400 font-mono">Real-time stats</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -161,7 +138,7 @@ export const CallCenterDashboard: React.FC = () => {
                   <div className="text-base sm:text-lg font-black text-red-400 mt-1">{noAnswer} ta ({noAnswerPct}%)</div>
                 </div>
                 <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Qayta Bog‘lanish So‘radi</div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Qayta aloqa So‘radi</div>
                   <div className="text-base sm:text-lg font-black text-sky-400 mt-1">{callbackReq} ta</div>
                 </div>
                 <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
@@ -204,8 +181,9 @@ export const CallCenterDashboard: React.FC = () => {
       <KanbanBoard
         leads={safeLeads}
         onUpdateStatus={(id, st) => updateLeadStatus && updateLeadStatus(id, st, user?.full_name)}
-        onConvertToStudent={(id, customUser, customPass, customAmount) =>
-          convertLeadToStudent && convertLeadToStudent(id, user?.full_name, customUser, customPass, customAmount)
+        onConvertToStudent={(id, customUser, customPass, customAmount, email) =>
+          convertLeadToStudent &&
+          convertLeadToStudent(id, user?.full_name, customUser, customPass, customAmount, email)
         }
         onOpenLeadModal={handleOpenLeadModal}
         onDeleteLead={handleDeleteLead}

@@ -47,7 +47,7 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
     const text = encodeURIComponent(
       `🇰🇷 DONG-EUN CONSULTING — Tarif Paketi Ma’lumotlari\n\n📌 Dastur: ${tariff.categoryTitle}\n🏆 Paket: ${tariff.name}\n💵 Narxi: ${tariff.price}\n\n📑 Paketga Kiritilgan Xizmatlar:\n${safeIncludes.map((inc) => `✅ ${inc}`).join('\n')}\n\nSavollar bo‘lsa murojaat qiling: +998 87 105-17-70 | +998 95 377-17-70`
     );
-    window.open(`https://t.me/share/url?url=http://localhost:5173/login&text=${text}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://t.me/share/url?url=${window.location.origin}/login&text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   return (

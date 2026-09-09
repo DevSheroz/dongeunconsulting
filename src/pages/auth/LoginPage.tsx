@@ -57,19 +57,12 @@ const DongEunLogo = ({ badge = false, isDark = false }: { badge?: boolean; isDar
   );
 };
 
-import { PhoneOtpModal } from '../../components/auth/PhoneOtpModal';
-
 export const LoginPage: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  // Phone OTP Verification modal state
-  const [isOtpModalOpen, setIsOtpModalOpen] = useState(false);
-  const [otpPhone, setOtpPhone] = useState('');
-  const [otpUsername, setOtpUsername] = useState('');
 
   // ─── Day / Night Theme Mode State (Kunduzgi va Kechqurungi rejim) ───
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -82,7 +75,7 @@ export const LoginPage: React.FC = () => {
     localStorage.setItem('dongeun_theme', nextTheme);
   };
 
-  const { login, getRolePath, loading, verifyPhoneOtp, sendPhoneOtp } = useAuth();
+  const { login, getRolePath, loading } = useAuth();
   const navigate = useNavigate();
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -95,11 +88,6 @@ export const LoginPage: React.FC = () => {
     const res = await login(username, password);
     if (res.success && res.role) {
       navigate(getRolePath(res.role), { replace: true });
-    } else if (res.requiresOtp) {
-      setOtpPhone(res.phone || '+998 90 123-45-67');
-      setOtpUsername(res.username || username);
-      await sendPhoneOtp(res.username || username);
-      setIsOtpModalOpen(true);
     } else {
       setErrorMsg(res.error || 'Kirishda xatolik yuz berdi!');
     }
@@ -188,12 +176,13 @@ export const LoginPage: React.FC = () => {
                   isDark ? 'text-slate-300' : 'text-slate-700'
                 }`}
               >
-                Foydalanuvchi Nomi / Email:
+                Email:
               </label>
               <input
-                type="text"
-                name="username"
-                autoComplete="username"
+                type="email"
+                name="email"
+                placeholder="ism@dongeun.uz"
+                autoComplete="email"
                 value={username}
                 onChange={(e) => { setUsername(e.target.value); if (errorMsg) setErrorMsg(''); }}
                 className={`w-full text-xs rounded-xl border px-3.5 py-3 font-semibold focus:outline-none transition-all ${
@@ -330,22 +319,6 @@ export const LoginPage: React.FC = () => {
       </div>
 
       <ConsultationFormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
-
-      <PhoneOtpModal
-        isOpen={isOtpModalOpen}
-        onClose={() => setIsOtpModalOpen(false)}
-        phone={otpPhone}
-        onVerify={async (otpCode) => {
-          const res = await verifyPhoneOtp(otpUsername, otpCode);
-          if (res.success && res.role) {
-            navigate(getRolePath(res.role), { replace: true });
-          }
-          return res;
-        }}
-        onResendOtp={async () => {
-          return await sendPhoneOtp(otpUsername);
-        }}
-      />
     </div>
   );
 };

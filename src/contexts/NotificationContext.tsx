@@ -11,67 +11,14 @@ interface NotificationContextType {
   addNotification: (notification: Omit<NotificationItem, 'id' | 'created_at' | 'read'>) => void;
 }
 
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'n1',
-    target_role: 'CALL_CENTER',
-    title: 'Yangi Lead Qabul Qilindi',
-    message: 'Jasur Karimov CRM tizimiga Yangi Murojaat statusida qo‘shildi.',
-    type: 'info',
-    read: false,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 'n2',
-    target_role: 'STUDENT',
-    student_id: 's-201',
-    title: '16-Bosqich Yangilandi',
-    message: 'Konsultatsiya bosqichi: "2-bosqich: Universitet va yo‘nalish tanlash" ga o‘tkazildi.',
-    type: 'success',
-    read: false,
-    created_at: new Date(Date.now() - 1800000).toISOString(),
-  },
-  {
-    id: 'n3',
-    target_role: 'CONSULTANT',
-    title: 'Talaba Hujjat Yukladi',
-    message: 'Ali Valiyev Pasport nusxasi faylini yukladi. Tasdiqlashingiz kutilmoqda.',
-    type: 'info',
-    read: false,
-    created_at: new Date(Date.now() - 3600000).toISOString(),
-  },
-  {
-    id: 'n4',
-    target_role: 'DIRECTOR',
-    title: 'Yangi To‘lov Tushdi',
-    message: 'Ali Valiyev tarafindan $600 USD to‘lov amalga oshirildi (Kassa/Bank).',
-    type: 'success',
-    read: false,
-    created_at: new Date(Date.now() - 7200000).toISOString(),
-  },
-];
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { role } = useAuth();
 
-  const [allNotifications, setAllNotifications] = useState<NotificationItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('dongeun_notifications');
-      if (saved && saved !== 'undefined') {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-      return INITIAL_NOTIFICATIONS;
-    } catch {
-      return INITIAL_NOTIFICATIONS;
-    }
-  });
+  const [allNotifications, setAllNotifications] = useState<NotificationItem[]>([]);
 
-  useEffect(() => {
-    localStorage.setItem('dongeun_notifications', JSON.stringify(allNotifications));
-  }, [allNotifications]);
 
   // Fetch initial notifications from Supabase
   useEffect(() => {
@@ -157,6 +104,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           message: item.message,
           type: item.type || 'info',
           target_role: item.target_role || 'ALL',
+          // Callers pass student_id to address a notification at one student;
+          // dropping it here made every such notification target the whole role.
+          student_id: item.student_id || null,
           read: false,
         };
 

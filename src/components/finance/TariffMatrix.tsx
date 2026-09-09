@@ -5,518 +5,40 @@ import { TariffDetailModal, TariffItemDetail } from './TariffDetailModal';
 import { EditTariffModal, EditableTariff } from './EditTariffModal';
 import { useAuth } from '../../contexts/AuthContext';
 
-interface TariffCategory {
-  title: string;
-  subtitle: string;
-  items: {
-    name: string;
-    price: string;
-    badge?: string;
-    includes: string[];
-  }[];
-}
+import { TariffCategory, fetchTariffs, saveTariffPackage } from '../../lib/tariffs';
 
-const INITIAL_TARIFFS: TariffCategory[] = [
-  {
-    title: '1. TIL KURSI — TOPIKSIZ',
-    subtitle: 'Noldan Koreys tilini o‘rganish va til kursiga kirish paketi',
-    items: [
-      {
-        name: 'Premium Paket',
-        price: '$10,500',
-        badge: 'Top VIP Paket',
-        includes: [
-          '⚠️ DIQQAT: Faqat biz ko‘rsatgan darajangizga mos universitetlar va yo‘nalishlarga hujjat topshiriladi (Universitetni o‘zingiz tanlash imkoniyati yo‘q).',
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozib berish;',
-          'Application fee (ariza to‘lovi) – universitetga ariza topshirish to‘lovi kiritilgan;',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Ota-ona yillik daromadini shakllantirish;',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $13,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          '1 yillik (4 ta semestr) kontrakt to‘lovini to‘lab berish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          '4 oylik KDB bank hisob raqamiga pul qo‘yib berish ($6,500 - $8,000 miqdorida);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Dong – Eun Consulting tomonidan belgilangan sanaga Aviabilet sotib olib berish;',
-          'Toshkent shahridan kuzatib yuborish;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga joylashtirish (belgilangan sanada uchilsa);',
-          '🔒 KAFOLAT: VIZA chiqmagan taqdirda $10,500 to‘lov 100% to‘liqligicha qaytarib beriladi.'
-        ],
-      },
-      {
-        name: 'Standard Paket',
-        price: '$1,800',
-        badge: 'Mashhur Paket',
-        includes: [
-          '⚠️ DIQQAT: Faqat biz ko‘rsatgan darajangizga mos universitetlar va yo‘nalishlarga hujjat topshiriladi (Universitetni o‘zingiz tanlash imkoniyati yo‘q).',
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozib berish;',
-          'Application fee (ariza to‘lovi) – universitetga ariza topshirish to‘lovi kiritilgan;',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $13,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Toshkent shahridan kuzatib yuborish;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga joylashtirish (belgilangan sanada uchilsa);',
-          '💳 TO‘LOV TARTIBI: $400 – to‘lov oldindan, $1,400 – Viza chiqqanidan keyin.',
-          '🔒 SHART: Viza chiqmasa $1,400 to‘lov amalga oshirilmaydi, $400 oldindan to‘lov va boshqa shaxsiy xarajatlar qaytarilmaydi.'
-        ],
-      },
-    ],
-  },
-  {
-    title: '2. TIL KURSI — TOPIK 1',
-    subtitle: 'TOPIK 1 darajadagilar uchun maxsus til kursi paketi',
-    items: [
-      {
-        name: 'Premium Paket',
-        price: '$10,500',
-        badge: 'Top VIP Paket',
-        includes: [
-          '⚠️ DIQQAT: Faqat biz ko‘rsatgan darajangizga mos universitetlar va yo‘nalishlarga hujjat topshiriladi (Universitetni o‘zingiz tanlash imkoniyati yo‘q).',
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozib berish;',
-          'Application fee (ariza to‘lovi) – universitetga ariza topshirish to‘lovi kiritilgan;',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Ota-ona yillik daromadini shakllantirish;',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $13,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          '1 yillik (4 ta semestr) kontrakt to‘lovini to‘lab berish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          '4 oylik KDB bank hisob raqamiga pul qo‘yib berish ($6,500 - $8,000 miqdorida);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Dong – Eun Consulting tomonidan belgilangan sanaga Aviabilet sotib olib berish;',
-          'Toshkent shahridan kuzatib yuborish;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga joylashtirish (belgilangan sanada uchilsa);',
-          '🔒 KAFOLAT: VIZA chiqmagan taqdirda $10,500 to‘lov 100% to‘liqligicha qaytarib beriladi.'
-        ],
-      },
-      {
-        name: 'Standard Paket',
-        price: '$1,800',
-        badge: 'Mashhur Paket',
-        includes: [
-          '⚠️ DIQQAT: Faqat biz ko‘rsatgan darajangizga mos universitetlar va yo‘nalishlarga hujjat topshiriladi (Universitetni o‘zingiz tanlash imkoniyati yo‘q).',
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozib berish;',
-          'Application fee (ariza to‘lovi) – universitetga ariza topshirish to‘lovi kiritilgan;',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $13,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Toshkent shahridan kuzatib yuborish;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga joylashtirish (belgilangan sanada uchilsa);',
-          '💳 TO‘LOV TARTIBI: $400 – to‘lov oldindan, $1,400 – Viza chiqqanidan keyin.',
-          '🔒 SHART: Viza chiqmasa $1,400 to‘lov amalga oshirilmaydi, $400 oldindan to‘lov va boshqa shaxsiy xarajatlar qaytarilmaydi.'
-        ],
-      },
-    ],
-  },
-  {
-    title: '3. KASBIY TA’LIM — TOPIK 2 / IELTS 5.5',
-    subtitle: 'Kasbiy ta’lim va kollej dasturlari',
-    items: [
-      {
-        name: 'Econom Paket',
-        price: '$400',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi).'
-        ],
-      },
-      {
-        name: 'Standard Paket',
-        price: '$1,200',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Aviabilet olishda yordam berish, Aeroportgacha kuzatib qo‘yish;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-        ],
-      },
-      {
-        name: 'Standart+ Paket',
-        price: '$3,000',
-        badge: 'Kengaytirilgan',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozib berish;',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-          '1 oylik KDB bank hisob raqamiga pul qo‘yib berish, yo‘lkira xarajatlarini qoplash (1 oylik bank shot);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish va yo‘lkira xarajatlarini qoplash;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-        ],
-      },
-      {
-        name: 'Premium Paket',
-        price: '$5,000',
-        badge: 'Kengaytirilgan VIP',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozib berish;',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Kontrakt to‘lovini to‘lab berish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-          '1 oylik KDB bank hisob raqamiga pul qo‘yib berish (1 oylik bank shot);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Aviabilet sotib olib berish;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-        ],
-      },
-    ],
-  },
-  {
-    title: '4. KASBIY TA’LIM ELECTRON VIZA — TOPIK 3 / IELTS 5.5',
-    subtitle: 'Electron viza orqali tezlashtirilgan kirish',
-    items: [
-      {
-        name: 'Premium Paket',
-        price: '$5,500',
-        badge: 'Top VIP Paket',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozib berish;',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Kontrakt to‘lovini to‘lab berish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-          '1 oylik KDB bank hisob raqamiga pul qo‘yib berish (1 oylik bank shot);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Aviabilet sotib olib berish;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-        ],
-      },
-      {
-        name: 'Standart+ Paket',
-        price: '$3,000',
-        badge: 'Kengaytirilgan',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozib berish;',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-          '1 oylik KDB bank hisob raqamiga pul qo‘yib berish, yo‘lkira xarajatlarini qoplash (1 oylik bank shot);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish va yo‘lkira xarajatlarini qoplash;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-        ],
-      },
-      {
-        name: 'Standard Paket',
-        price: '$1,500',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Aviabilet olishda yordam berish, Aeroportgacha kuzatib qo‘yish;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-        ],
-      },
-    ],
-  },
-  {
-    title: '5. BAKALAVR — TOPIK 3 / IELTS 5.5',
-    subtitle: 'Oliy ta’lim Bakalavriat darajasi',
-    items: [
-      {
-        name: 'Econom Paket',
-        price: '$400',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi).'
-        ],
-      },
-      {
-        name: 'Standard Paket',
-        price: '$1,200',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Aviabilet olishda yordam berish, Aeroportgacha kuzatib qo‘yish;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-        ],
-      },
-      {
-        name: 'Standart+ Paket',
-        price: '$3,000',
-        badge: 'Kengaytirilgan',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozib berish;',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-          '1 oylik KDB bank hisob raqamiga pul qo‘yib berish, yo‘lkira xarajatlarini qoplash (1 oylik bank shot);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish va yo‘lkira xarajatlarini qoplash;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-        ],
-      },
-      {
-        name: 'Premium Paket',
-        price: 'Kelishiladi',
-        badge: 'Individual',
-        includes: ['Shaxsiy prorektor hamrohligi', 'Individual shartnoma'],
-      },
-    ],
-  },
-  {
-    title: '6. MAGISTRATURA — TOPIK 3 / IELTS 5.5',
-    subtitle: 'Magistratura va Ilmiy ilmiy izlanishlar',
-    items: [
-      {
-        name: 'Econom Paket',
-        price: '$400',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi).'
-        ],
-      },
-      {
-        name: 'Standard Paket',
-        price: '$1,200',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Aviabilet olishda yordam berish, Aeroportgacha kuzatib qo‘yish;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-        ],
-      },
-      {
-        name: 'Standart+ Paket',
-        price: '$3,000',
-        badge: 'Kengaytirilgan',
-        includes: [
-          'Barcha hujjatlarni apostil va tarjima qilish;',
-          'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-          'Study plan (o‘qish rejasi) yozib berish;',
-          'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-          'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-          'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-          'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-          'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-          'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-          '1 oylik KDB bank hisob raqamiga pul qo‘yib berish, yo‘lkira xarajatlarini qoplash (1 oylik bank shot);',
-          'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-          'Toshkent shahriga birga borib Vizaga topshirish va yo‘lkira xarajatlarini qoplash;',
-          'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-          'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-        ],
-      },
-      {
-        name: 'Premium Paket',
-        price: 'Kelishiladi',
-        badge: 'Individual',
-        includes: ['To‘liq VIP akademik hamrohlik', 'Individual shartnoma'],
-      },
-    ],
-  },
-];
 
-const OFFICIAL_ECONOM_INCLUDES = [
-  'Barcha hujjatlarni apostil va tarjima qilish;',
-  'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-  'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
-  'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-  'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-  'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-  'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-  'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
-  'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi).'
-];
 
-const OFFICIAL_STANDARD_INCLUDES = [
-  'Barcha hujjatlarni apostil va tarjima qilish;',
-  'Suhbatga tayyorgarlik – ya\'ni universitet qabul jarayonlariga puxta tayyorgarlik ko‘rishda yordam berish;',
-  'Study plan (o‘qish rejasi) yozishda ko‘maklashish (agar o‘zi yozolmasa, qo‘shimcha to‘lov evaziga yozib berish);',
-  'Application fee (ariza to‘lovi) – faqat 1 ta universitet ariza to‘lovi kiritilgan (qo‘shimcha universitetlar alohida to‘lanadi);',
-  'Barcha hujjatlarni universitetga jo‘natish va qabul jarayonini kuzatib borish (pochta xarajatlari kiritilgan);',
-  'Universitet uchun 1 kunlik bank hisob raqamingizga $20,000 miqdoridagi pulni qo‘yib berish (1-kunlik bank shot);',
-  'Universitetga muvaffaqiyatli qabul qilinishini ta’minlash;',
-  'Kontrakt to‘lovi bo‘yicha maslahat – to‘lov jarayonida yo‘l-yo‘riq ko‘rsatish;',
-  'Koreyada ishlatish uchun sim karta va bank kartasi taqdim etish (sim karta 2 oy davomida bepul ishlaydi);',
-  'Ota-Ona yillik daromadini shakllantirishda yordam berish (haqiqiysini, uy va mashina kabilar bilan);',
-  'Janubiy Koreya Elchixonasiga o‘qish vizasi uchun talab qilinadigan barcha hujjatlarni tayyorlash;',
-  'Toshkent shahriga birga borib Vizaga topshirish;',
-  'Tur agent, viza, med ko‘rik to‘lovlari ham ushbu tarif ichiga kiritilgan;',
-  'Aviabilet olishda yordam berish, Aeroportgacha kuzatib qo‘yish;',
-  'Janubiy Koreyadagi Incheon aeroportida kutib olish va yotoqxonaga (yoki kvartiraga) joylashtirish (belgilangan sanada uchilsa);'
-];
 
 export const TariffMatrix: React.FC = () => {
   const { role } = useAuth();
   const isEmployee = role !== 'STUDENT';
 
-  const [tariffs, setTariffs] = useState<TariffCategory[]>(() => {
-    try {
-      const saved = localStorage.getItem('dongeun_tariffs_v40');
-      if (saved && saved !== 'undefined') {
-        const parsed: TariffCategory[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          // Force migration: ensure Standart+, Econom, and Standard packages have their official service lists!
-          return parsed.map((cat) => ({
-            ...cat,
-            items: cat.items.map((it) => {
-              const lowerName = it.name.toLowerCase();
-              if (lowerName.includes('standart+') || lowerName.includes('standard+')) {
-                return { ...it, price: '$3,000' };
-              }
-              if (lowerName.includes('econom') || lowerName.includes('ekonom')) {
-                if (!Array.isArray(it.includes) || it.includes.length < 5) {
-                  return { ...it, includes: OFFICIAL_ECONOM_INCLUDES };
-                }
-              }
-              if (lowerName === 'standard paket' && !cat.title.toUpperCase().includes('TIL KURSI')) {
-                if (!Array.isArray(it.includes) || it.includes.length < 5) {
-                  return { ...it, includes: OFFICIAL_STANDARD_INCLUDES };
-                }
-              }
-              return it;
-            }),
-          }));
-        }
-      }
-      localStorage.setItem('dongeun_tariffs_v40', JSON.stringify(INITIAL_TARIFFS));
-      return INITIAL_TARIFFS;
-    } catch {
-      return INITIAL_TARIFFS;
-    }
-  });
+  const [tariffs, setTariffs] = useState<TariffCategory[]>([]);
 
-  // Sync state to localStorage
+  // Prices are shared reference data — one source, not one per browser.
+  // Distinguishes "nothing loaded yet" from "the table is genuinely empty".
+  // The matrix used to be hardcoded so it could never be empty; now it can.
+  const [isLoadingTariffs, setIsLoadingTariffs] = useState(true);
+
   useEffect(() => {
-    localStorage.setItem('dongeun_tariffs_v40', JSON.stringify(tariffs));
-  }, [tariffs]);
+    let cancelled = false;
+    fetchTariffs().then((rows) => {
+      if (cancelled) return;
+      setTariffs(rows);
+      setIsLoadingTariffs(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
 
   const [selectedTariff, setSelectedTariff] = useState<TariffItemDetail | null>(null);
   const [editingTariff, setEditingTariff] = useState<EditableTariff | null>(null);
 
-  // Sync tariffs across tabs via localStorage
-  useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'dongeun_tariffs_v40' && e.newValue) {
-        try {
-          const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed)) setTariffs(parsed);
-        } catch {}
-      }
-    };
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
 
-  const safeTariffs = Array.isArray(tariffs) ? tariffs : INITIAL_TARIFFS;
+  const safeTariffs = Array.isArray(tariffs) ? tariffs : [];
 
   const handleCardClick = (catIndex: number, itemIndex: number, catTitle: string, catSubtitle: string, item: TariffCategory['items'][0]) => {
     setSelectedTariff({
@@ -543,28 +65,28 @@ export const TariffMatrix: React.FC = () => {
     });
   };
 
-  const handleSaveTariff = (
+  const handleSaveTariff = async (
     catIdx: number,
     itemIdx: number,
     updated: { name: string; price: string; badge?: string; includes: string[] }
   ) => {
-    setTariffs((prev) => {
-      const safePrev = Array.isArray(prev) ? prev : INITIAL_TARIFFS;
+    const category = tariffs[catIdx];
+    const original = category?.items?.[itemIdx];
+    if (!category || !original) return;
 
-      // 100% Independent Category Logic: Editing a tariff ONLY updates that exact slot!
-      const next = safePrev.map((cat, cIdx) => {
-        if (cIdx === catIdx) {
-          return {
-            ...cat,
-            items: (cat.items || []).map((it, iIdx) => (iIdx === itemIdx ? { ...it, ...updated } : it)),
-          };
-        }
-        return cat;
-      });
+    // Optimistic: show the edit immediately, then persist that one package.
+    setTariffs((prev) =>
+      prev.map((cat, cIdx) =>
+        cIdx === catIdx
+          ? { ...cat, items: cat.items.map((it, iIdx) => (iIdx === itemIdx ? { ...it, ...updated } : it)) }
+          : cat
+      )
+    );
 
-      localStorage.setItem('dongeun_tariffs_v7', JSON.stringify(next));
-      return next;
-    });
+    const ok = await saveTariffPackage(category.title, original.name, updated);
+    if (!ok) {
+      alert('Tarif saqlanmadi. O‘zgarishlar faqat ekranda qoldi — sahifani yangilang.');
+    }
   };
 
   return (
@@ -583,6 +105,21 @@ export const TariffMatrix: React.FC = () => {
       </div>
 
       <div className="space-y-6">
+        {isLoadingTariffs && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+            Tariflar yuklanmoqda...
+          </div>
+        )}
+
+        {!isLoadingTariffs && safeTariffs.length === 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-1">
+            <p className="text-sm font-bold text-slate-800">Tariflar topilmadi</p>
+            <p className="text-xs text-slate-500">
+              Ma’lumotlar bazasida tariflar topilmadi. Administratorga murojaat qiling.
+            </p>
+          </div>
+        )}
+
         {safeTariffs.map((cat, catIdx) => (
           <div key={catIdx} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
             <div className="border-b border-slate-100 pb-3 mb-4 flex items-center justify-between">

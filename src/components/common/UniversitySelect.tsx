@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { DONG_EUN_UNIVERSITIES, UniversityItem } from '../../data/universitiesData';
+import React, { useState, useEffect } from 'react';
+import { UniversityItem } from '../../types';
+import { fetchUniversities } from '../../lib/universities';
 import { Search, Building2, Check, Sparkles, MapPin } from 'lucide-react';
 
 interface UniversitySelectProps {
@@ -17,8 +18,19 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isOpen, setIsOpen] = useState(false);
+  const [options, setOptions] = useState<UniversityItem[]>([]);
 
-  const filtered = DONG_EUN_UNIVERSITIES.filter((u) => {
+  useEffect(() => {
+    let cancelled = false;
+    fetchUniversities().then((rows) => {
+      if (!cancelled) setOptions(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const filtered = options.filter((u) => {
     const matchesCategory = categoryFilter === 'ALL' || u.category === categoryFilter;
     const matchesSearch = `${u.name} ${u.koreanName || ''} ${u.location}`
       .toLowerCase()
@@ -26,7 +38,7 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
     return matchesCategory && matchesSearch;
   });
 
-  const selectedItem = DONG_EUN_UNIVERSITIES.find((u) => u.name === value);
+  const selectedItem = options.find((u) => u.name === value);
 
   return (
     <div className="relative w-full">

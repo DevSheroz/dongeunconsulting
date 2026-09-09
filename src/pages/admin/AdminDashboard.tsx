@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useCentralData } from '../../hooks/useCentralData';
 import { TariffMatrix } from '../../components/finance/TariffMatrix';
 import { EditEmployeeModal, EmployeeRecord } from '../../components/admin/EditEmployeeModal';
+import { PROVISIONABLE_ROLES, ProvisionableRole } from '../../lib/supabase';
 import { ShieldCheck, Users, Activity, Settings, Database, Plus, Trash2, Award } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
@@ -18,6 +19,8 @@ export const AdminDashboard: React.FC = () => {
   const employees = centralData?.employees || [];
   const saveEmployee = centralData?.saveEmployee;
   const deleteEmployee = centralData?.deleteEmployee;
+  const createUser = centralData?.createUser;
+  const resetPassword = centralData?.resetPassword;
 
   const safeLogs = Array.isArray(logs) ? logs : [];
   const safeEmployees = Array.isArray(employees) ? employees : [];
@@ -32,6 +35,7 @@ export const AdminDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'users' | 'tariffs' | 'logs' | 'settings'>(getInitialTab);
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRecord | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     setActiveTab(getInitialTab());
@@ -42,17 +46,87 @@ export const AdminDashboard: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleSaveEmployee = (data: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }) => {
-    if (saveEmployee) {
-      saveEmployee(data);
+  /**
+   * This page carries a second "Yangi Xodim Yaratish" button alongside the one
+   * on the Xodimlar page. Both must provision through the Edge Function —
+   * whichever one skips it produces a record that exists in a single browser
+   * and cannot log in.
+   */
+  const handleSaveEmployee = async (
+    data: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }
+  ) => {
+    // Editing changes profile fields locally; a password, if one was typed,
+    // has to go through the Edge Function because only service_role may write
+    // to auth.users.
+    if (data.id) {
+      saveEmployee?.(data);
+
+      const newPassword = (data.password || '').trim();
+      if (newPassword) {
+        setIsSaving(true);
+        const result = await resetPassword?.(data.id, newPassword);
+        setIsSaving(false);
+        if (result && !result.success) {
+          alert(`Parol almashtirilmadi:\n\n${result.error}`);
+          return;
+        }
+        alert(
+          `${data.full_name} uchun yangi parol o‘rnatildi.\n\n` +
+            'Parolni xodimga xavfsiz yetkazing — u boshqa hech qayerda saqlanmaydi.'
+        );
+      }
+      return;
     }
+
+    if (!createUser) {
+      alert('Foydalanuvchi yaratish moduli mavjud emas.');
+      return;
+    }
+
+    if (!PROVISIONABLE_ROLES.includes(data.role as ProvisionableRole)) {
+      alert(
+        `"${data.role}" roli bilan hisob yaratib bo‘lmaydi.\n\n` +
+          `Ruxsat etilgan rollar: ${PROVISIONABLE_ROLES.join(', ')}`
+      );
+      return;
+    }
+
+    setIsSaving(true);
+    const result = await createUser({
+      email: data.email,
+      full_name: data.full_name,
+      role: data.role as ProvisionableRole,
+      username: data.username,
+      phone: data.phone,
+      password: data.password,
+    });
+    setIsSaving(false);
+
+    if (!result.success) {
+      alert(`Xodim yaratilmadi:\n\n${result.error}`);
+      return;
+    }
+    alert(
+      `${data.full_name} muvaffaqiyatli yaratildi.\n\n` +
+        `Kirish uchun EMAIL: ${data.email}\n` +
+        `Parolni xodimga xavfsiz yetkazing — u boshqa hech qayerda saqlanmaydi.`
+    );
   };
 
-  const handleDeleteEmployee = (id: string) => {
-    if (confirm('Ushbu xodimni ro‘yxatdan o‘chirishga ishonchingiz komilmi?')) {
-      if (deleteEmployee) {
-        deleteEmployee(id);
-      }
+  const handleDeleteEmployee = async (id: string) => {
+    const emp = safeEmployees.find((e) => e.id === id);
+    const label = emp ? `${emp.full_name} (${emp.email || emp.username})` : 'ushbu xodim';
+    if (
+      !confirm(
+        `${label} butunlay o‘chiriladi.\n\n` +
+          'Uning tizimga kirish hisobi ham o‘chadi va u boshqa kira olmaydi. Davom etasizmi?'
+      )
+    ) {
+      return;
+    }
+    const result = await deleteEmployee?.(id);
+    if (result && !result.success) {
+      alert(`O‘chirilmadi:\n\n${result.error}`);
     }
   };
 
@@ -77,10 +151,10 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       {/* Admin Tabs */}
-      <div className="flex border-b border-slate-200 space-x-2 bg-white px-4 rounded-t-xl">
+      <div className="flex border-b border-slate-200 space-x-2 bg-white px-4 rounded-t-xl overflow-x-auto">
         <button
           onClick={() => setActiveTab('users')}
-          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
+          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors whitespace-nowrap flex-shrink-0 ${
             activeTab === 'users' ? 'border-dongeun-royal text-dongeun-royal' : 'border-transparent text-slate-500'
           }`}
         >
@@ -90,7 +164,7 @@ export const AdminDashboard: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('tariffs')}
-          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
+          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors whitespace-nowrap flex-shrink-0 ${
             activeTab === 'tariffs' ? 'border-dongeun-royal text-dongeun-royal' : 'border-transparent text-slate-500'
           }`}
         >
@@ -100,7 +174,7 @@ export const AdminDashboard: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('logs')}
-          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
+          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors whitespace-nowrap flex-shrink-0 ${
             activeTab === 'logs' ? 'border-dongeun-royal text-dongeun-royal' : 'border-transparent text-slate-500'
           }`}
         >
@@ -110,7 +184,7 @@ export const AdminDashboard: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('settings')}
-          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors ${
+          className={`py-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors whitespace-nowrap flex-shrink-0 ${
             activeTab === 'settings' ? 'border-dongeun-royal text-dongeun-royal' : 'border-transparent text-slate-500'
           }`}
         >
@@ -201,7 +275,7 @@ export const AdminDashboard: React.FC = () => {
           <p className="text-xs text-slate-300">
             Supabase Single Source of Truth va Realtime sinxronizatsiya kanali faol holatda sozlangan.
           </p>
-          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 font-mono text-xs text-slate-400">
+          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 font-mono text-xs text-slate-400 break-all">
             <div>URL: {import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co'}</div>
             <div>STATUS: ONLINE & SYNCHRONIZED</div>
           </div>
@@ -214,6 +288,7 @@ export const AdminDashboard: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         employee={selectedEmployee}
         onSave={handleSaveEmployee}
+        isSaving={isSaving}
       />
     </div>
   );
