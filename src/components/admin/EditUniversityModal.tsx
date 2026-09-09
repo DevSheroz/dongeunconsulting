@@ -93,6 +93,10 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
     }
 
     const payload: UniversityItem = {
+      // The form has no dormitory field, so carry the existing value through on
+      // edit rather than dropping it. Omitting it erased dormitory info from
+      // every university that was edited.
+      dormitoryInfo: university?.dormitoryInfo || 'Ma’lumot kiritilmagan',
       id: university?.id || 'u_' + Date.now(),
       number: university?.number || Math.floor(Math.random() * 900) + 100,
       name: name.trim(),
