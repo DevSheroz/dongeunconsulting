@@ -3,6 +3,7 @@ import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { UserRole } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
 import { generateTempPassword } from '../../utils/formatters';
 import { User, Phone, Mail, Lock, Shield, Award, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 
@@ -35,6 +36,12 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   onSave,
   isSaving = false,
 }) => {
+  const { role: viewerRole } = useAuth();
+  // Only an ADMIN may change someone's password. The Edge Function enforces
+  // this and returns 403 regardless; hiding the field keeps a DIRECTOR — who
+  // can reach this page via /director/employees — from typing one and being
+  // refused after the fact.
+  const canSetPassword = viewerRole === 'ADMIN';
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -158,30 +165,33 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
             className="bg-white font-bold text-slate-900"
           />
 
-          {/* On edit the password is optional: left blank it is untouched,
-              filled in it is changed for real through admin-reset-password.
-              The eye sits in Input's rightElement slot so it centres on the
-              field itself rather than being offset by the label height. */}
-          <Input
-            label={employee ? 'Yangi Parol (ixtiyoriy)' : 'Boshlang‘ich Parol'}
-            type={showPassword ? 'text' : 'password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={employee ? 'O‘zgartirmaslik uchun bo‘sh qoldiring' : '••••••••'}
-            icon={<Lock className="w-4 h-4 text-dongeun-royal" />}
-            required={!employee}
-            className="bg-white font-mono font-bold text-slate-900"
-            rightElement={
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                title={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
-                className="text-slate-400 hover:text-slate-700 transition-colors p-1 flex items-center justify-center cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            }
-          />
+          {/* On edit the password is optional: left blank it is untouched, filled
+              in it is changed for real through admin-reset-password. The eye sits
+              in Input's rightElement slot so it centres on the field itself
+              rather than being offset by the label height. Hidden entirely for
+              non-admins, who cannot reset a password. */}
+          {(canSetPassword || !employee) && (
+            <Input
+              label={employee ? 'Yangi Parol (ixtiyoriy)' : 'Boshlang‘ich Parol'}
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={employee ? 'O‘zgartirmaslik uchun bo‘sh qoldiring' : '••••••••'}
+              icon={<Lock className="w-4 h-4 text-dongeun-royal" />}
+              required={!employee}
+              className="bg-white font-mono font-bold text-slate-900"
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  title={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
+                  className="text-slate-400 hover:text-slate-700 transition-colors p-1 flex items-center justify-center cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              }
+            />
+          )}
 
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
