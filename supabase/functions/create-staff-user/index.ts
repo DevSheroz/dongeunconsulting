@@ -37,6 +37,8 @@ interface Payload {
   role: Role;
   username?: string;
   phone?: string;
+  /** Job title (MUTAXASSISLIK / LAVOZIMI). Descriptive only; never a role. */
+  specialization?: string;
   password?: string;
   /** When true, email an invite instead of setting a password directly. */
   send_invite?: boolean;
@@ -139,6 +141,7 @@ Deno.serve(async (req) => {
     full_name: fullName,
     role,
     phone: body.phone || null,
+    specialization: (body.specialization || '').trim() || null,
   });
 
   if (profileErr) {
