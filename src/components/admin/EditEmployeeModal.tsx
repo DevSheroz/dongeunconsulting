@@ -41,6 +41,8 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   // this and returns 403 regardless; hiding the field keeps a DIRECTOR — who
   // can reach this page via /director/employees — from typing one and being
   // refused after the fact.
+  // Gates both the password field and the role dropdown: each is enforced
+  // server-side by its Edge Function, and both refuse a non-ADMIN caller.
   const canSetPassword = viewerRole === 'ADMIN';
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -200,7 +202,9 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
-              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2.5 font-bold text-slate-900 focus:outline-none focus:border-dongeun-royal"
+              disabled={!canSetPassword}
+              title={canSetPassword ? undefined : 'Rolni faqat ADMIN o‘zgartira oladi'}
+              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2.5 font-bold text-slate-900 focus:outline-none focus:border-dongeun-royal disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
             >
               <option value="CONSULTANT">👨‍💼 KONSULTANT</option>
               <option value="CALL_CENTER">📞 CALL CENTER OPERATORI</option>

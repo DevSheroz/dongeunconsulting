@@ -185,6 +185,35 @@ export const createStaffUser = async (input: CreateUserInput): Promise<CreateUse
 };
 
 /**
+ * Changes a user's role.
+ *
+ * role decides what RLS lets someone see, so the column is not writable from
+ * the browser — authenticated has no UPDATE privilege on it. This is the only
+ * route, and the function requires an ADMIN caller.
+ */
+export const updateStaffRole = async (
+  userId: string,
+  role: ProvisionableRole
+): Promise<CreateUserResult> => {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { success: false, error: 'Supabase ulanmagan — rolni o‘zgartirib bo‘lmaydi.' };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke('admin-update-role', {
+      body: { user_id: userId, role },
+    });
+    if (error) {
+      const detail = await error.context?.json?.().catch(() => null);
+      return { success: false, error: detail?.error || error.message };
+    }
+    if (data?.error) return { success: false, error: data.error };
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Kutilmagan xatolik' };
+  }
+};
+
+/**
  * Sets a new password for an existing account.
  *
  * Only the service_role key may write to auth.users, so this has to go through

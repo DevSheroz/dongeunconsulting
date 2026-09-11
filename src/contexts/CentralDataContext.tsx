@@ -23,9 +23,11 @@ import {
   isSupabaseConfigured,
   createStaffUser,
   resetStaffPassword,
+  updateStaffRole,
   deleteStaffUser,
   CreateUserInput,
   CreateUserResult,
+  ProvisionableRole,
 } from '../lib/supabase';
 import { migrateLocalStores, purgeRetiredKeys, fetchCollection, upsertRow, deleteRow } from '../lib/cloudSync';
 import { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
@@ -235,10 +237,21 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       oldEmp = employees.find((e) => e.id === empData.id);
     }
 
+    // A role change goes through admin-update-role: the column is not writable
+    // from the browser, so without this the dropdown would update local state
+    // and revert on reload. The function re-checks that the caller is an ADMIN
+    // and refuses to remove the last one.
+    if (empData.id && oldEmp && empData.role !== oldEmp.role) {
+      const roleResult = await updateStaffRole(empData.id, empData.role as ProvisionableRole);
+      if (!roleResult.success) {
+        console.error('[Sync] Rolni o‘zgartirishda xatolik:', roleResult.error);
+        return roleResult;
+      }
+    }
+
     // Persist the position (MUTAXASSISLIK / LAVOZIMI) before touching local
-    // state. Only `specialization` is written: `role` is left alone, so a job
-    // title change can never alter permissions. `.select()` makes an update
-    // that RLS filtered to zero rows visible instead of a silent no-op.
+    // state. `.select()` makes an update that RLS filtered to zero rows
+    // visible instead of a silent no-op.
     let savedSpecialization = empData.specialization;
     if (empData.id && isSupabaseConfigured() && supabase) {
       const { data, error } = await supabase

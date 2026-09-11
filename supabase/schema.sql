@@ -525,7 +525,7 @@ CREATE POLICY students_authenticated_delete ON public.students FOR DELETE TO aut
 -- ============================================================================
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
-    public.users, public.leads, public.consultants, public.students,
+    public.leads, public.consultants, public.students,
     public.contracts, public.payments, public.consulting_progress,
     public.documents, public.follow_ups, public.notifications,
     public.activity_logs, public.tariffs, public.universities,
@@ -533,6 +533,16 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     public.quiz_questions, public.quiz_progress, public.kanban_columns,
     public.tariff_requests, public.groups, public.expenses
 TO authenticated;
+
+-- public.users is granted per column. role is what RLS reads to decide what a
+-- person can see, so it is deliberately NOT writable by authenticated: with
+-- table-level UPDATE any signed-in user could PATCH their own row to ADMIN.
+-- It changes only through the ADMIN-gated admin-update-role Edge Function.
+-- id and created_at are withheld for the same reason — nothing should rewrite
+-- them.
+GRANT SELECT, INSERT, DELETE ON TABLE public.users TO authenticated;
+GRANT UPDATE (username, email, full_name, phone, avatar_url, specialization, updated_at)
+    ON TABLE public.users TO authenticated;
 
 -- anon holds exactly one privilege: INSERT on leads, for the public form.
 GRANT INSERT ON TABLE public.leads TO anon;
