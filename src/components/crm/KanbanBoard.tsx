@@ -48,11 +48,17 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('ALL');
   const [columns, setColumns] = useState<string[]>([]);
+  // Nothing may write the column set back until it has been read once.
+  const [columnsLoaded, setColumnsLoaded] = useState(false);
 
   const safeLeads = Array.isArray(leads) ? leads : [];
 
-  // Auto-discover unique lead statuses from Supabase database
+  // Surfaces a lead whose status has no column yet, so it cannot become
+  // invisible. Deliberately gated on columnsLoaded: before the real set
+  // arrives, `columns` is empty and this would otherwise reduce it to just the
+  // statuses present in the data.
   useEffect(() => {
+    if (!columnsLoaded) return;
     if (!safeLeads || safeLeads.length === 0) return;
     setColumns((prev) => {
       const existingSet = new Set(prev);
@@ -65,15 +71,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       });
       return changed ? Array.from(existingSet) : prev;
     });
-  }, [safeLeads]);
+  }, [safeLeads, columnsLoaded]);
 
-
-  // Persist to Postgres so the column set is shared rather than per-browser.
-  // The broadcast channel below already pushed changes to *live* clients; this
-  // is what makes them survive a reload on a device that was not listening.
-  useEffect(() => {
-    if (columns.length > 0) saveKanbanColumns(columns);
-  }, [columns]);
 
   // Load the shared column set once this browser's own copy has been uploaded.
   useEffect(() => {
@@ -81,7 +80,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     (async () => {
       await migrateLocalStores();
       const dbColumns = await fetchKanbanColumns();
-      if (!cancelled && dbColumns?.length) setColumns(dbColumns);
+      if (cancelled) return;
+      if (dbColumns?.length) setColumns(dbColumns);
+      setColumnsLoaded(true);
     })();
     return () => {
       cancelled = true;
@@ -140,9 +141,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
   const handleAddCustomColumn = (colName: string) => {
     if (!columns.includes(colName)) {
-      const updated = [...columns, colName];
-      setColumns(updated);
-      broadcastColumns(updated);
+      commitOrder([...columns, colName]);
     }
   };
 
@@ -151,9 +150,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     if (!newName || !newName.trim() || newName.trim() === oldName) return;
 
     const trimmedNewName = newName.trim();
-    const updated = columns.map((col) => (col === oldName ? trimmedNewName : col));
-    setColumns(updated);
-    broadcastColumns(updated);
+    commitOrder(columns.map((col) => (col === oldName ? trimmedNewName : col)));
 
     safeLeads.forEach((lead) => {
       if (lead && lead.status === oldName) {
