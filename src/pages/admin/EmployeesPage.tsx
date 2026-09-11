@@ -38,11 +38,15 @@ export const EmployeesPage: React.FC = () => {
   const handleSaveEmployee = async (
     data: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }
   ) => {
-    // Editing changes profile fields locally; a password, if one was typed,
-    // has to go through the Edge Function because only service_role may write
-    // to auth.users.
+    // Editing writes the position to public.users; a password, if one was
+    // typed, has to go through the Edge Function because only service_role
+    // may write to auth.users.
     if (data.id) {
-      saveEmployee?.(data);
+      const saved = await saveEmployee?.(data);
+      if (saved && !saved.success) {
+        alert(`Xodim ma’lumotlari saqlanmadi:\n\n${saved.error}`);
+        return;
+      }
 
       const newPassword = (data.password || '').trim();
       if (newPassword) {
@@ -88,6 +92,7 @@ export const EmployeesPage: React.FC = () => {
       role: data.role as ProvisionableRole,
       username: data.username,
       phone: data.phone,
+      specialization: data.specialization,
       password: data.password,
     });
     setIsSaving(false);

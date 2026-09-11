@@ -151,6 +151,8 @@ export interface CreateUserInput {
   role: ProvisionableRole;
   username?: string;
   phone?: string;
+  /** MUTAXASSISLIK / LAVOZIMI — a job title only; it never affects `role`. */
+  specialization?: string;
   password?: string;
   send_invite?: boolean;
   student_id?: string;

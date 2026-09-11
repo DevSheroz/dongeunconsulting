@@ -615,3 +615,8 @@ DROP POLICY IF EXISTS "Public Read Documents Storage"   ON storage.objects;
 DROP POLICY IF EXISTS "Public Insert Documents Storage" ON storage.objects;
 DROP POLICY IF EXISTS "Public Read Avatars Storage"     ON storage.objects;
 DROP POLICY IF EXISTS "Public Insert Avatars Storage"   ON storage.objects;
+
+-- MUTAXASSISLIK / LAVOZIMI: a staff member's job title. Purely descriptive —
+-- permissions come from `role` alone. The edit form used to write this only to
+-- React state because the column did not exist, so every change was lost.
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS specialization TEXT;

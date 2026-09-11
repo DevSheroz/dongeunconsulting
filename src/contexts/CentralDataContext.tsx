@@ -79,7 +79,7 @@ interface CentralDataContextType {
   salesScripts: SalesScript[];
   quizQuestions: QuizQuestion[];
   loading: boolean;
-  saveEmployee: (empData: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }) => void;
+  saveEmployee: (empData: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }) => Promise<CreateUserResult>;
   deleteEmployee: (id: string) => Promise<CreateUserResult>;
   createUser: (input: CreateUserInput) => Promise<CreateUserResult>;
   resetPassword: (userId: string, password: string) => Promise<CreateUserResult>;
@@ -227,15 +227,37 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   // Save Employee with Automatic Cascading Updates Across All CRM Modules
-  const saveEmployee = (empData: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }) => {
+  const saveEmployee = async (
+    empData: Omit<EmployeeRecord, 'id' | 'created_at'> & { id?: string }
+  ): Promise<CreateUserResult> => {
     let oldEmp: EmployeeRecord | undefined;
     if (empData.id) {
       oldEmp = employees.find((e) => e.id === empData.id);
     }
 
+    // Persist the position (MUTAXASSISLIK / LAVOZIMI) before touching local
+    // state. Only `specialization` is written: `role` is left alone, so a job
+    // title change can never alter permissions. `.select()` makes an update
+    // that RLS filtered to zero rows visible instead of a silent no-op.
+    let savedSpecialization = empData.specialization;
+    if (empData.id && isSupabaseConfigured() && supabase) {
+      const { data, error } = await supabase
+        .from('users')
+        .update({ specialization: empData.specialization, updated_at: new Date().toISOString() })
+        .eq('id', empData.id)
+        .select('id, specialization');
+      if (error || !data || data.length === 0) {
+        const message = error?.message || 'Yangilash uchun ruxsat yo‘q yoki xodim topilmadi.';
+        console.error('[Sync] Xodim lavozimini saqlashda xatolik:', error || data);
+        return { success: false, error: message };
+      }
+      savedSpecialization = data[0].specialization ?? empData.specialization;
+    }
+
     const newEmpId = empData.id || 'emp_' + Date.now();
     const updatedEmpRecord: EmployeeRecord = {
       ...empData,
+      specialization: savedSpecialization,
       id: newEmpId,
       created_at: oldEmp ? oldEmp.created_at : new Date().toISOString(),
     };
@@ -337,13 +359,14 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       oldEmp,
       updatedEmpRecord
     );
+    return { success: true };
   };
 
   /**
    * public.users is the authoritative staff list once Supabase is connected —
    * localStorage only ever held browser-local ghosts that could not log in.
-   * public.users has no specialization/status columns, so those are cosmetic
-   * defaults here.
+   * `specialization` (MUTAXASSISLIK / LAVOZIMI) is read from public.users;
+   * there is no status column, so that one is a cosmetic default.
    */
   const refreshEmployees = useCallback(async () => {
     if (!isSupabaseConfigured() || !supabase) return;
