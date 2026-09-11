@@ -87,6 +87,10 @@ export const App: React.FC = () => {
                 {/* Call Center Portal Sub-Routes */}
                 <Route path="/call-center" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
                 <Route path="/call-center/crm" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><CallCenterDashboard /></ProtectedRoute>} />
+                {/* The call centre converts leads into students, so it manages them
+                    too. Account actions are limited to STUDENT targets by the
+                    Edge Functions, not by this route. */}
+                <Route path="/call-center/students" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><ConsultantDashboard /></ProtectedRoute>} />
                 <Route path="/call-center/followups" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><RemindersPage /></ProtectedRoute>} />
                 <Route path="/call-center/tariffs" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
                 <Route path="/call-center/universities" element={<ProtectedRoute allowedRoles={['CALL_CENTER', 'DIRECTOR', 'ADMIN']}><UniversitiesPage /></ProtectedRoute>} />

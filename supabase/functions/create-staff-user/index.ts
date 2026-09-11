@@ -83,8 +83,20 @@ Deno.serve(async (req) => {
     .eq('id', caller.user.id)
     .single();
 
-  if (callerProfile?.role !== 'ADMIN') {
-    return json({ error: 'Faqat ADMIN foydalanuvchi yarata oladi' }, 403);
+  // An ADMIN may create any role. Other staff may create STUDENT accounts and
+  // nothing else — converting a lead into a student is a call-centre job, and
+  // it silently failed while this required an ADMIN.
+  const CREATE_RIGHTS: Record<string, readonly Role[]> = {
+    ADMIN: ALLOWED_ROLES,
+    DIRECTOR: ['STUDENT'],
+    CALL_CENTER: ['STUDENT'],
+    CONSULTANT: ['STUDENT'],
+  };
+  const callerRole = callerProfile?.role ?? '';
+  const mayCreate = CREATE_RIGHTS[callerRole] ?? [];
+
+  if (mayCreate.length === 0) {
+    return json({ error: 'Sizda hisob yaratish huquqi yo‘q' }, 403);
   }
 
   // ---------------------------------------------------------------
@@ -105,6 +117,12 @@ Deno.serve(async (req) => {
   if (!fullName) return json({ error: 'To‘liq ism kiritilmadi' }, 400);
   if (!ALLOWED_ROLES.includes(role)) {
     return json({ error: `Role noto‘g‘ri. Ruxsat etilgan: ${ALLOWED_ROLES.join(', ')}` }, 400);
+  }
+  if (!mayCreate.includes(role)) {
+    return json(
+      { error: `Sizning rolingiz (${callerRole}) faqat quyidagilarni yarata oladi: ${mayCreate.join(', ')}` },
+      403
+    );
   }
   if (!body.send_invite && (!body.password || body.password.length < 8)) {
     return json({ error: 'Parol kamida 8 belgidan iborat bo‘lishi kerak' }, 400);

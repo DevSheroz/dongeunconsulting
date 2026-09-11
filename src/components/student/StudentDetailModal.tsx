@@ -33,7 +33,7 @@ import {
   ExternalLink,
   ArrowLeft,
 } from 'lucide-react';
-import { formatDate } from '../../utils/formatters';
+import { formatDate, generateTempPassword } from '../../utils/formatters';
 
 interface StudentDetailModalProps {
   isOpen: boolean;
@@ -76,6 +76,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   const updateDocumentStatus = centralData?.updateDocumentStatus;
   const updateStudent = centralData?.updateStudent;
   const addPayment = centralData?.addPayment;
+  const createUser = centralData?.createUser;
+  const resetPassword = centralData?.resetPassword;
 
   const roadmap = getStudentRoadmap ? getStudentRoadmap(student.id) : [];
   const documents = getStudentDocuments ? getStudentDocuments(student.id) : [];
@@ -111,6 +113,61 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
       setIsEditing(false);
       alert('O‘quvchi ma’lumotlari muvaffaqiyatli saqlandi va yangilandi!');
     }
+  };
+
+  /**
+   * Students converted from a lead get an account automatically. These two are
+   * for the ones that have none — conversions made while create-staff-user
+   * still required an ADMIN left every student without a login.
+   *
+   * Both go through Edge Functions, which allow staff to act on STUDENT
+   * accounts only. A non-staff caller is refused there, not here.
+   */
+  const [accountBusy, setAccountBusy] = useState(false);
+
+  const handleCreateStudentAccount = async () => {
+    if (!student || !createUser) return;
+    const email = window.prompt(
+      `${student.full_name} uchun email kiriting — u tizimga kirish logini bo‘ladi:`
+    );
+    if (!email || !email.includes('@')) {
+      if (email !== null) alert('Haqiqiy email manzili kerak.');
+      return;
+    }
+    const password = generateTempPassword();
+    setAccountBusy(true);
+    const result = await createUser({
+      email: email.trim(),
+      full_name: student.full_name,
+      role: 'STUDENT',
+      phone: student.phone,
+      password,
+      student_id: student.id,
+    });
+    setAccountBusy(false);
+    if (!result.success) {
+      alert(`Hisob yaratilmadi:\n\n${result.error}`);
+      return;
+    }
+    alert(
+      `${student.full_name} uchun hisob yaratildi.\n\n` +
+        `EMAIL: ${email.trim()}\nPAROL: ${password}\n\n` +
+        'Parolni talabaga xavfsiz yetkazing — u boshqa hech qayerda saqlanmaydi.'
+    );
+  };
+
+  const handleResetStudentPassword = async () => {
+    if (!student?.user_id || !resetPassword) return;
+    const password = generateTempPassword();
+    if (!confirm(`${student.full_name} uchun yangi parol o‘rnatilsinmi?`)) return;
+    setAccountBusy(true);
+    const result = await resetPassword(student.user_id, password);
+    setAccountBusy(false);
+    if (!result.success) {
+      alert(`Parol almashtirilmadi:\n\n${result.error}`);
+      return;
+    }
+    alert(`Yangi parol: ${password}\n\nTalabaga xavfsiz yetkazing.`);
   };
 
   const handleSavePayment = (paymentData: any) => {
@@ -651,11 +708,34 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                         {/* Only the login. Passwords are no longer stored in
                             notes — they are set once at account creation and
                             handed to the student directly. */}
-                        <span className="font-mono font-extrabold text-sky-400 bg-sky-950/80 px-2 py-0.5 rounded border border-sky-800">
-                          {student.notes && student.notes.includes('Login:')
-                            ? student.notes
-                            : 'Hisob yaratilmagan'}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-extrabold text-sky-400 bg-sky-950/80 px-2 py-0.5 rounded border border-sky-800">
+                            {student.user_id
+                              ? student.notes && student.notes.includes('Login:')
+                                ? student.notes
+                                : 'Hisob mavjud'
+                              : 'Hisob yaratilmagan'}
+                          </span>
+                          {student.user_id ? (
+                            <button
+                              type="button"
+                              disabled={accountBusy}
+                              onClick={handleResetStudentPassword}
+                              className="text-[10px] font-bold uppercase tracking-wider text-amber-300 hover:text-amber-200 disabled:opacity-50"
+                            >
+                              Parolni tiklash
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={accountBusy}
+                              onClick={handleCreateStudentAccount}
+                              className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 hover:text-emerald-200 disabled:opacity-50"
+                            >
+                              Hisob yaratish
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <div className="flex items-center justify-between py-1.5">

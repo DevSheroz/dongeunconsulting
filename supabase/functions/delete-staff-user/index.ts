@@ -48,8 +48,16 @@ Deno.serve(async (req) => {
 
   const { data: callerProfile } = await admin
     .from('users').select('role').eq('id', caller.user.id).single();
-  if (callerProfile?.role !== 'ADMIN') {
-    return json({ error: 'Faqat ADMIN foydalanuvchini o‘chira oladi' }, 403);
+  // Staff may manage STUDENT accounts only; an ADMIN may manage anyone. The
+  // target's role is re-read from the database rather than trusted from the
+  // request, so a caller cannot widen their own reach by lying about it.
+  const STAFF_ROLES = ['DIRECTOR', 'CALL_CENTER', 'CONSULTANT'];
+  const callerRole = callerProfile?.role ?? '';
+  const isAdmin = callerRole === 'ADMIN';
+  const isStaff = STAFF_ROLES.includes(callerRole);
+
+  if (!isAdmin && !isStaff) {
+    return json({ error: 'Sizda bu amalni bajarish huquqi yo‘q' }, 403);
   }
 
   let body: { user_id?: string };
@@ -70,6 +78,10 @@ Deno.serve(async (req) => {
   const { data: target } = await admin
     .from('users').select('id, full_name, role').eq('id', targetId).single();
   if (!target) return json({ error: 'Foydalanuvchi topilmadi' }, 404);
+
+  if (!isAdmin && target.role !== 'STUDENT') {
+    return json({ error: 'Siz faqat talaba hisobini o‘chira olasiz' }, 403);
+  }
 
   // Never leave the system without an administrator.
   if (target.role === 'ADMIN') {

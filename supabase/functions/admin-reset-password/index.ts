@@ -57,8 +57,16 @@ Deno.serve(async (req) => {
     .eq('id', caller.user.id)
     .single();
 
-  if (callerProfile?.role !== 'ADMIN') {
-    return json({ error: 'Faqat ADMIN parolni almashtira oladi' }, 403);
+  // Staff may manage STUDENT accounts only; an ADMIN may manage anyone. The
+  // target's role is re-read from the database rather than trusted from the
+  // request, so a caller cannot widen their own reach by lying about it.
+  const STAFF_ROLES = ['DIRECTOR', 'CALL_CENTER', 'CONSULTANT'];
+  const callerRole = callerProfile?.role ?? '';
+  const isAdmin = callerRole === 'ADMIN';
+  const isStaff = STAFF_ROLES.includes(callerRole);
+
+  if (!isAdmin && !isStaff) {
+    return json({ error: 'Sizda bu amalni bajarish huquqi yo‘q' }, 403);
   }
 
   // ---------------------------------------------------------------
@@ -83,10 +91,14 @@ Deno.serve(async (req) => {
   // stale entry rather than a real account.
   const { data: target } = await admin
     .from('users')
-    .select('id, full_name, email')
+    .select('id, full_name, email, role')
     .eq('id', targetId)
     .single();
   if (!target) return json({ error: 'Foydalanuvchi topilmadi' }, 404);
+
+  if (!isAdmin && target.role !== 'STUDENT') {
+    return json({ error: 'Siz faqat talabalar parolini almashtira olasiz' }, 403);
+  }
 
   // ---------------------------------------------------------------
   // 3. SET THE PASSWORD

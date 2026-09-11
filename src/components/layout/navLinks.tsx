@@ -72,6 +72,7 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
           { to: '/sales-scripts', label: 'Sotuv Skriptlari & Test', icon: BrainCircuit },
           { to: '/call-center/crm', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
+          { to: '/call-center/students', label: 'Talabalar', icon: GraduationCap },
           { to: '/call-center/followups', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
           { to: '/call-center/tariffs', label: 'Tariflar Jadvali', icon: Award },
