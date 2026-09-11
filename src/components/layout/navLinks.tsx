@@ -107,6 +107,7 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
           { to: '/admin/universities', label: 'Universitetlar Katalogi', icon: Building2 },
           { to: '/call-center/crm', label: 'Lidlar (CRM)', icon: Kanban },
+          { to: '/director/reports', label: 'Moliya & Tushumlar', icon: DollarSign },
           { to: '/admin/tariffs', label: 'Tariflar Jadvali', icon: Award },
           { to: '/admin/activity', label: 'Tizim Loglari', icon: Activity },
           { to: '/admin/settings', label: 'Baza & Dynamic Ustunlar', icon: Settings },

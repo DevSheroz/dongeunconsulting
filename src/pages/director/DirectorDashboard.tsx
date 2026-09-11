@@ -24,19 +24,67 @@ export const DirectorDashboard: React.FC = () => {
   const totalExpenses = (expenses || []).reduce((acc, e) => acc + (e?.amount || 0), 0);
   const conversionRate = leads.length > 0 ? Math.round((students.length / leads.length) * 100) : 0;
 
-  // Monthly Revenue Chart Data
-  const monthlyData = [
-    { month: 'Yanvar', amount: 14500, percentage: 65 },
-    { month: 'Fevral', amount: 18200, percentage: 80 },
-    { month: 'Mart (Joriy)', amount: Math.max(22000, totalRevenue), percentage: 95 },
+  /**
+   * Both charts below used to be invented. The monthly series carried two
+   * hardcoded months and floored the current one at $22,000
+   * (`Math.max(22000, totalRevenue)`), so it reported revenue the business had
+   * not earned; the category split was a fixed 45/35/20 of the total rather
+   * than a real breakdown, so it showed those same proportions whatever was
+   * actually sold. Both are now derived from the records.
+   */
+  const MONTH_NAMES = [
+    'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
+    'Iyul', 'Avgust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr',
   ];
 
-  // Category Revenue Chart Data
-  const categoryData = [
-    { category: 'Til Kursi (TOPIKsiz & TOPIK 1)', amount: totalRevenue * 0.45, percent: '45%', color: 'bg-blue-600' },
-    { category: 'Bakalavr (TOPIK 3 / IELTS 5.5)', amount: totalRevenue * 0.35, percent: '35%', color: 'bg-emerald-600' },
-    { category: 'Kasbiy Ta’lim & Electron Viza', amount: totalRevenue * 0.20, percent: '20%', color: 'bg-purple-600' },
-  ];
+  // Cash actually received, by month of payment, for the last six months.
+  const monthlyData = (() => {
+    const now = new Date();
+    const buckets: { key: string; month: string; amount: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.push({
+        key: `${d.getFullYear()}-${d.getMonth()}`,
+        month: `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}` + (i === 0 ? ' (joriy)' : ''),
+        amount: 0,
+      });
+    }
+    const index = new Map(buckets.map((b) => [b.key, b]));
+    (payments || []).forEach((p) => {
+      if (!p?.payment_date) return;
+      const d = new Date(p.payment_date);
+      if (Number.isNaN(d.getTime())) return;
+      const bucket = index.get(`${d.getFullYear()}-${d.getMonth()}`);
+      if (bucket) bucket.amount += p.amount || 0;
+    });
+    // Bars are scaled against the best month, so the tallest reads as full.
+    const peak = Math.max(...buckets.map((b) => b.amount), 0);
+    return buckets.map((b) => ({
+      month: b.month,
+      amount: b.amount,
+      percentage: peak > 0 ? Math.round((b.amount / peak) * 100) : 0,
+    }));
+  })();
+
+  // Paid-up revenue grouped by the programme on each contract.
+  const categoryData = (() => {
+    const palette = ['bg-blue-600', 'bg-emerald-600', 'bg-purple-600', 'bg-amber-600', 'bg-rose-600', 'bg-cyan-600'];
+    const byProgram = new Map<string, number>();
+    (contracts || []).forEach((c) => {
+      if (!c) return;
+      const key = c.program || 'Boshqa';
+      byProgram.set(key, (byProgram.get(key) || 0) + (c.paid_amount || 0));
+    });
+    const total = [...byProgram.values()].reduce((a, b) => a + b, 0);
+    return [...byProgram.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([category, amount], i) => ({
+        category,
+        amount,
+        percent: total > 0 ? `${Math.round((amount / total) * 100)}%` : '0%',
+        color: palette[i % palette.length],
+      }));
+  })();
 
   const roleTitle = user?.role === 'BOSH_RAHBAR' ? 'BOSH RAHBAR' : user?.role === 'RAHBAR' ? 'RAHBAR' : 'RAHBAR';
 
@@ -192,6 +240,11 @@ export const DirectorDashboard: React.FC = () => {
           </div>
 
           <div className="space-y-3 pt-1">
+            {categoryData.length === 0 && (
+              <p className="text-xs text-slate-400 text-center py-4">
+                Hali to‘lov qilingan shartnoma yo‘q.
+              </p>
+            )}
             {categoryData.map((cat, idx) => (
               <div key={idx} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2.5">
