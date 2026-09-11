@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
+import { getNavLinks } from './navLinks';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { useAuth } from '../../contexts/AuthContext';
@@ -42,74 +43,9 @@ export const MainLayout: React.FC = () => {
   const fullName = user?.full_name || 'Foydalanuvchi';
   const avatarLetter = fullName ? fullName.charAt(0) : 'U';
 
-  const getNavLinks = () => {
-    switch (role) {
-      case 'STUDENT':
-        return [
-          { to: '/student', label: 'Bosh sahifa', icon: LayoutDashboard },
-          { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
-          { to: '/student/progress', label: 'Konsultatsiya Jarayoni', icon: BookOpen },
-          { to: '/student/documents', label: 'Hujjatlarim', icon: FileText },
-          { to: '/student/payments', label: 'To‘lovlar & Shartnoma', icon: CreditCard },
-          { to: '/student/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/student/universities', label: 'Universitetlar Katalogi', icon: Building2 },
-        ];
-      case 'CONSULTANT':
-        return [
-          { to: '/consultant', label: 'Konsultant Paneli', icon: LayoutDashboard },
-          { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
-          { to: '/consultant/students', label: 'Biriktirilgan Talabalar', icon: Users },
-          { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
-          { to: '/consultant/leads', label: 'Lidlar Ro‘yxati', icon: Kanban },
-          { to: '/consultant/progress', label: '16-Bosqich Yo‘l Xaritasi', icon: Layers },
-          { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/consultant/tariffs', label: 'Tariflar Matritsasi', icon: Award },
-          { to: '/consultant/universities', label: 'Universitetlar Katalogi', icon: Building2 },
-        ];
-      case 'CALL_CENTER':
-        return [
-          { to: '/call-center', label: 'Call Center Paneli', icon: LayoutDashboard },
-          { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
-          { to: '/call-center/crm', label: 'CRM Kanban (10 Ustun)', icon: Kanban },
-          { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
-          { to: '/call-center/followups', label: 'Qayta aloqalar', icon: CalendarCheck },
-          { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/call-center/tariffs', label: 'Tariflar Matritsasi', icon: Award },
-          { to: '/call-center/universities', label: 'Universitetlar Katalogi', icon: Building2 },
-        ];
-      case 'DIRECTOR':
-        return [
-          { to: '/director', label: 'Rahbar Paneli', icon: LayoutDashboard },
-          { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
-          { to: '/director/employees', label: 'Xodimlar Boshqaruvi', icon: Users },
-          { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
-          { to: '/director/reports', label: 'Moliya & Jamlovchi Tushum', icon: DollarSign },
-          { to: '/call-center/crm', label: 'Barcha Lidlar (CRM)', icon: Kanban },
-          { to: '/consultant/students', label: 'Barcha Talabalar', icon: Users },
-          { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/director/tariffs', label: 'Tariflar Matritsasi', icon: Award },
-          { to: '/director/universities', label: 'Universitetlar Katalogi', icon: Building2 },
-        ];
-      case 'ADMIN':
-        return [
-          { to: '/admin', label: 'Admin Paneli', icon: LayoutDashboard },
-          { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
-          { to: '/admin/employees', label: 'Xodimlar Boshqaruvi', icon: Users },
-          { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
-          { to: '/admin/users', label: 'Foydalanuvchilar & Rollar', icon: Users },
-          { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/admin/universities', label: 'Universitetlar Katalogi', icon: Building2 },
-          { to: '/call-center/crm', label: 'CRM Boshqaruvi', icon: Kanban },
-          { to: '/admin/tariffs', label: 'Tariflar Boshqaruvi', icon: Award },
-          { to: '/admin/activity', label: 'Tizim Loglari', icon: Activity },
-          { to: '/admin/settings', label: 'Baza & Dynamic Ustunlar', icon: Settings },
-        ];
-      default:
-        return [];
-    }
-  };
+  // Shared with the desktop sidebar — see ./navLinks.
 
-  const navLinks = getNavLinks();
+  const navLinks = getNavLinks(role);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
