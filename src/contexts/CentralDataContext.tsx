@@ -924,13 +924,13 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           });
           return;
         }
-        // No error but nothing deleted means RLS filtered the row out — only
-        // ADMIN and DIRECTOR may delete a lead.
+        // No error but nothing deleted means RLS filtered the row out — a
+        // STUDENT has no business deleting leads.
         if (count === 0) {
           addNotification({
             target_role: 'ALL',
             title: 'Lid o‘chirilmadi',
-            message: 'Lidni faqat ADMIN yoki RAHBAR o‘chira oladi.',
+            message: 'Sizda lidni o‘chirish huquqi yo‘q.',
             type: 'error',
           });
           return;

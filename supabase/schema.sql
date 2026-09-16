@@ -493,9 +493,21 @@ CREATE POLICY leads_authenticated_insert ON public.leads FOR INSERT TO authentic
 DROP POLICY IF EXISTS leads_authenticated_update ON public.leads;
 CREATE POLICY leads_authenticated_update ON public.leads FOR UPDATE TO authenticated USING (true);
 
+-- Reads the application role from public.users. auth.jwt() ->> 'role' returns
+-- the Postgres role, always the literal 'authenticated', so a policy testing it
+-- against ADMIN/DIRECTOR was false for everyone and nobody could delete at all.
+-- SECURITY DEFINER so the lookup is not itself filtered by RLS on public.users.
+CREATE OR REPLACE FUNCTION public.auth_role()
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$ SELECT role FROM public.users WHERE id = auth.uid() $fn$;
+
+REVOKE ALL ON FUNCTION public.auth_role() FROM public;
+GRANT EXECUTE ON FUNCTION public.auth_role() TO authenticated;
+
+-- Everyone who works the CRM may clear a lead; a STUDENT may not.
 DROP POLICY IF EXISTS leads_authenticated_delete ON public.leads;
 CREATE POLICY leads_authenticated_delete ON public.leads FOR DELETE TO authenticated
-    USING ((auth.jwt() ->> 'role') IN ('ADMIN', 'DIRECTOR'));
+    USING (public.auth_role() IN ('ADMIN', 'DIRECTOR', 'CONSULTANT', 'CALL_CENTER'));
 
 DROP POLICY IF EXISTS "Allow public anon form submission for leads" ON public.leads;
 CREATE POLICY "Allow public anon form submission for leads" ON public.leads
@@ -511,9 +523,11 @@ CREATE POLICY students_authenticated_insert ON public.students FOR INSERT TO aut
 DROP POLICY IF EXISTS students_authenticated_update ON public.students;
 CREATE POLICY students_authenticated_update ON public.students FOR UPDATE TO authenticated USING (true);
 
+-- Deliberately narrower than leads: a student cascades to contracts, payments
+-- and documents.
 DROP POLICY IF EXISTS students_authenticated_delete ON public.students;
 CREATE POLICY students_authenticated_delete ON public.students FOR DELETE TO authenticated
-    USING ((auth.jwt() ->> 'role') IN ('ADMIN', 'DIRECTOR'));
+    USING (public.auth_role() IN ('ADMIN', 'DIRECTOR'));
 
 -- ============================================================================
 -- GRANTS
