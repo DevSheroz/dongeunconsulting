@@ -32,6 +32,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
   const [topikLevel, setTopikLevel] = useState('Yo‘q');
   const [ieltsScore, setIeltsScore] = useState('Yo‘q');
   const [desiredUniversity, setDesiredUniversity] = useState('');
+  const [desiredUniversities, setDesiredUniversities] = useState<string[]>([]);
   const [desiredMajor, setDesiredMajor] = useState('');
   const [leadSource, setLeadSource] = useState<LeadSource>('Instagram');
   const [status, setStatus] = useState<LeadStatus>('Yangi lid');
@@ -53,6 +54,14 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setTopikLevel(initialLead.topik_level || 'Yo‘q');
       setIeltsScore(initialLead.ielts_score || 'Yo‘q');
       setDesiredUniversity(initialLead.desired_university || '');
+      // Fall back to the single field for leads created before multi-select.
+      setDesiredUniversities(
+        initialLead.desired_universities?.length
+          ? initialLead.desired_universities
+          : initialLead.desired_university
+          ? [initialLead.desired_university]
+          : []
+      );
       setDesiredMajor(initialLead.desired_major || '');
       setLeadSource(initialLead.lead_source || 'Instagram');
       setStatus(initialLead.status || 'Yangi lid');
@@ -98,7 +107,10 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       interested_program: interestedProgram,
       topik_level: topikLevel,
       ielts_score: ieltsScore,
-      desired_university: desiredUniversity,
+      // The first pick stays in desired_university so everything reading that
+      // field — the student record above all — keeps working unchanged.
+      desired_university: desiredUniversities[0] || desiredUniversity || '',
+      desired_universities: desiredUniversities,
       desired_major: desiredMajor,
       lead_source: leadSource,
       status,
@@ -330,9 +342,15 @@ export const LeadModal: React.FC<LeadModalProps> = ({
 
         {/* Dynamic PDF Universities Selector */}
         <UniversitySelect
+          multiple
+          selectedValues={desiredUniversities}
+          onChangeMultiple={(names) => {
+            setDesiredUniversities(names);
+            setDesiredUniversity(names[0] || '');
+          }}
           value={desiredUniversity}
           onChange={(uniName) => setDesiredUniversity(uniName)}
-          label="Tavsiya Etilgan Koreya Universitetini Tanlang"
+          label="Tavsiya Etilgan Koreya Universitetlari (bir nechta tanlash mumkin)"
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -398,6 +398,27 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         {/* Program & Qualifications */}
                         <div className="mt-2.5 pt-2 border-t border-slate-100 text-[11px] space-y-1">
                           <p className="font-semibold text-slate-700 truncate">{lead.interested_program}</p>
+                          {/* Target universities. Falls back to the single
+                              field for leads created before multi-select. */}
+                          {(() => {
+                            const unis = lead.desired_universities?.length
+                              ? lead.desired_universities
+                              : lead.desired_university
+                              ? [lead.desired_university]
+                              : [];
+                            if (unis.length === 0) return null;
+                            return (
+                              <p
+                                className="text-[10px] text-dongeun-royal font-semibold truncate"
+                                title={unis.join(', ')}
+                              >
+                                🎓 {unis[0]}
+                                {unis.length > 1 && (
+                                  <span className="text-slate-400 font-bold"> +{unis.length - 1}</span>
+                                )}
+                              </p>
+                            );
+                          })()}
                           <div className="flex items-center gap-2 text-[10px] text-slate-500">
                             <span className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
                               TOPIK: <strong>{lead.topik_level}</strong>

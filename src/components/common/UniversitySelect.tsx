@@ -4,8 +4,16 @@ import { fetchUniversities } from '../../lib/universities';
 import { Search, Building2, Check, Sparkles, MapPin } from 'lucide-react';
 
 interface UniversitySelectProps {
+  /** Single-select value. Ignored when `multiple` is set. */
   value: string;
   onChange: (universityName: string) => void;
+  /**
+   * Opt-in multi-select. Existing single-select callers are unaffected — a lead
+   * may name several target universities, a student has one.
+   */
+  multiple?: boolean;
+  selectedValues?: string[];
+  onChangeMultiple?: (universityNames: string[]) => void;
   label?: string;
   categoryFilter?: 'KOLLEJ' | 'MAGISTRATURA' | 'ALL';
 }
@@ -13,6 +21,9 @@ interface UniversitySelectProps {
 export const UniversitySelect: React.FC<UniversitySelectProps> = ({
   value,
   onChange,
+  multiple = false,
+  selectedValues = [],
+  onChangeMultiple,
   label = 'Tavsiya Etilgan Koreya Universitetini Tanlang',
   categoryFilter = 'ALL',
 }) => {
@@ -39,6 +50,20 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
   });
 
   const selectedItem = options.find((u) => u.name === value);
+  const isPicked = (name: string) => (multiple ? selectedValues.includes(name) : value === name);
+
+  const toggle = (name: string) => {
+    if (!multiple) {
+      onChange(name);
+      setIsOpen(false);
+      return;
+    }
+    // Stays open while picking, so several can be chosen in one pass.
+    const next = selectedValues.includes(name)
+      ? selectedValues.filter((n) => n !== name)
+      : [...selectedValues, name];
+    onChangeMultiple?.(next);
+  };
 
   return (
     <div className="relative w-full">
@@ -48,6 +73,30 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
         </label>
       )}
 
+      {multiple && selectedValues.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-1.5">
+          {selectedValues.map((name) => (
+            <span
+              key={name}
+              className="inline-flex items-center gap-1 text-[10px] font-bold bg-blue-50 text-dongeun-royal border border-dongeun-royal/30 rounded-full pl-2 pr-1 py-0.5"
+            >
+              {name}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChangeMultiple?.(selectedValues.filter((n) => n !== name));
+                }}
+                title="Olib tashlash"
+                className="text-dongeun-royal/60 hover:text-red-600 px-0.5"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Trigger Box */}
       <div
         onClick={() => setIsOpen(!isOpen)}
@@ -55,7 +104,15 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
       >
         <div className="flex items-center gap-2 truncate">
           <Building2 className="w-4 h-4 text-dongeun-royal flex-shrink-0" />
-          {selectedItem ? (
+          {multiple ? (
+            selectedValues.length > 0 ? (
+              <span className="font-semibold text-slate-900 truncate">
+                {selectedValues.length} ta tanlandi — {selectedValues.join(', ')}
+              </span>
+            ) : (
+              <span className="text-slate-400">Universitetlarni tanlang (bir nechta)</span>
+            )
+          ) : selectedItem ? (
             <div className="truncate">
               <span className="font-bold text-slate-900">#{selectedItem.number} {selectedItem.name}</span>
               <span className="text-[10px] text-slate-500 ml-1.5 font-mono">({selectedItem.location})</span>
@@ -93,12 +150,9 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
               filtered.map((u) => (
                 <div
                   key={u.id}
-                  onClick={() => {
-                    onChange(u.name);
-                    setIsOpen(false);
-                  }}
+                  onClick={() => toggle(u.name)}
                   className={`p-2 rounded-lg text-xs cursor-pointer transition-all flex items-center justify-between border ${
-                    value === u.name
+                    isPicked(u.name)
                       ? 'bg-blue-50 border-dongeun-royal font-bold text-dongeun-royal'
                       : 'border-slate-100 hover:bg-slate-50 text-slate-800'
                   }`}

@@ -139,7 +139,13 @@ export interface Lead {
   interested_program: string;
   topik_level: string;
   ielts_score: string;
+  /**
+   * The first choice. Kept alongside desired_universities because it is read
+   * throughout the student side, which remains single-university.
+   */
   desired_university?: string;
+  /** Every university this lead is applying to; the first is the primary. */
+  desired_universities?: string[];
   desired_major?: string;
   lead_source: LeadSource;
   status: LeadStatus;
