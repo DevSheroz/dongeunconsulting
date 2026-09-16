@@ -903,17 +903,46 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const target = safeLeads.find((l) => l.id === leadId);
     if (!target) return;
 
-    setLeads((prev) => (Array.isArray(prev) ? prev : []).filter((l) => l.id !== leadId));
-    logActivity(actorName, `Lid O‘chirildi: ${target.first_name} ${target.last_name}`, 'Leads', leadId, target, null);
-
+    // Delete on the server first. The row used to be removed from local state
+    // immediately and a rejection only reached console.error, so a delete that
+    // RLS refused looked like it had worked until the next refresh brought the
+    // lead back.
     if (isSupabaseConfigured() && supabase) {
       try {
-        const { error } = await supabase.from('leads').delete().eq('id', leadId);
-        if (error) console.error('[Supabase Sync ERROR] Failed to delete lead:', error);
+        const { error, count } = await supabase
+          .from('leads')
+          .delete({ count: 'exact' })
+          .eq('id', leadId);
+
+        if (error) {
+          console.error('[Supabase Sync ERROR] Failed to delete lead:', error);
+          addNotification({
+            target_role: 'ALL',
+            title: 'Lid o‘chirilmadi',
+            message: error.message,
+            type: 'error',
+          });
+          return;
+        }
+        // No error but nothing deleted means RLS filtered the row out — only
+        // ADMIN and DIRECTOR may delete a lead.
+        if (count === 0) {
+          addNotification({
+            target_role: 'ALL',
+            title: 'Lid o‘chirilmadi',
+            message: 'Lidni faqat ADMIN yoki RAHBAR o‘chira oladi.',
+            type: 'error',
+          });
+          return;
+        }
       } catch (err) {
         console.error('Lead delete exception:', err);
+        return;
       }
     }
+
+    setLeads((prev) => (Array.isArray(prev) ? prev : []).filter((l) => l.id !== leadId));
+    logActivity(actorName, `Lid O‘chirildi: ${target.first_name} ${target.last_name}`, 'Leads', leadId, target, null);
   };
 
   const convertLeadToStudent = async (
