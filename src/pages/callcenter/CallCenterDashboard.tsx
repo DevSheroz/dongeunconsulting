@@ -181,9 +181,9 @@ export const CallCenterDashboard: React.FC = () => {
       <KanbanBoard
         leads={safeLeads}
         onUpdateStatus={(id, st) => updateLeadStatus && updateLeadStatus(id, st, user?.full_name)}
-        onConvertToStudent={(id, customUser, customPass, customAmount, email) =>
+        onConvertToStudent={(id, customUser, customPass, customAmount, email, tariffName) =>
           convertLeadToStudent &&
-          convertLeadToStudent(id, user?.full_name, customUser, customPass, customAmount, email)
+          convertLeadToStudent(id, user?.full_name, customUser, customPass, customAmount, email, tariffName)
         }
         onOpenLeadModal={handleOpenLeadModal}
         onDeleteLead={handleDeleteLead}

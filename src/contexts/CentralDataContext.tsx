@@ -98,7 +98,8 @@ interface CentralDataContextType {
     customUsername?: string,
     customPassword?: string,
     customContractAmount?: number,
-    customEmail?: string
+    customEmail?: string,
+    customTariffName?: string
   ) => Promise<Student | null>;
   getStudentRoadmap: (studentId: string) => RoadmapStage[];
   updateRoadmapStage: (studentId: string, stageNumber: number, newStatus: RoadmapStage['status'], percentage: number, actorName?: string) => void;
@@ -959,7 +960,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     customUsername?: string,
     customPassword?: string,
     customContractAmount?: number,
-    customEmail?: string
+    customEmail?: string,
+    customTariffName?: string
   ) => {
     const safeLeads = Array.isArray(leads) ? leads : [];
     const safeStudents = Array.isArray(students) ? students : [];
@@ -1116,14 +1118,12 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         ? 1800
         : 1200;
 
-    const tariffName =
-      calculatedAmount === 1200
-        ? 'Bakalavr / Til Kursi Paket ($1,200)'
-        : calculatedAmount === 3000
-        ? 'Electron Viza Premium Paket ($3,000)'
-        : calculatedAmount === 1800
-        ? 'Magistratura VIP Paket ($1,800)'
-        : `Maxsus Tarif Paket ($${calculatedAmount})`;
+    // The package the operator actually chose. Guessing it back from the
+    // amount mislabelled every contract that shared a price with another
+    // package — $1,200 is Standard under three different categories.
+    const tariffName = customTariffName?.trim()
+      ? customTariffName.trim()
+      : `Maxsus Tarif Paket ($${calculatedAmount})`;
 
     const newContract: Contract = {
       id: 'c_' + Date.now(),

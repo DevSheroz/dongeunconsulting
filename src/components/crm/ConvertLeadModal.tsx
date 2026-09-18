@@ -5,6 +5,7 @@ import { Button } from '../common/Button';
 import { Lead } from '../../types';
 import { User, Lock, Sparkles, Copy, Send, Eye, EyeOff, CheckCircle2, DollarSign } from 'lucide-react';
 import { generateTempPassword } from '../../utils/formatters';
+import { fetchTariffs, TariffCategory } from '../../lib/tariffs';
 
 interface ConvertLeadModalProps {
   isOpen: boolean;
@@ -14,7 +15,8 @@ interface ConvertLeadModalProps {
     customUsername: string,
     customPassword: string,
     customContractAmount: number | undefined,
-    email: string
+    email: string,
+    tariffName: string
   ) => void;
 }
 
@@ -47,6 +49,30 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
     : 1200;
 
   const [contractAmount, setContractAmount] = useState<number>(defaultAmount);
+
+  /**
+   * The package list used to be three hardcoded options that did not exist in
+   * the price list, and the contract's tariff_name was then guessed back from
+   * the amount — so every $1,200 contract was labelled "Bakalavr / Til Kursi"
+   * even when it was the Magistratura or Kasbiy Ta'lim package at the same
+   * price. Both now come from tariff_packages.
+   */
+  const [tariffs, setTariffs] = useState<TariffCategory[]>([]);
+  const [tariffName, setTariffName] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchTariffs().then((rows) => {
+      if (!cancelled) setTariffs(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /** "$10,500" -> 10500. Negotiable prices ("Kelishiladi") yield 0 so the
+   *  operator types the agreed figure into the amount field. */
+  const priceToNumber = (price: string) => Number(String(price).replace(/[^0-9.]/g, '')) || 0;
 
   useEffect(() => {
     if (lead) {
@@ -93,7 +119,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
       alert('Iltimos, Talaba Login va Parolini kiriting!');
       return;
     }
-    onConfirmConvert(username.trim(), password.trim(), contractAmount, email.trim());
+    onConfirmConvert(username.trim(), password.trim(), contractAmount, email.trim(), tariffName);
     onClose();
   };
 
@@ -139,13 +165,30 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">Tayyor Tarif Paketi</label>
               <select
-                value={contractAmount}
-                onChange={(e) => setContractAmount(Number(e.target.value))}
+                value={tariffName}
+                onChange={(e) => {
+                  const picked = e.target.value;
+                  setTariffName(picked);
+                  const [cat, nm] = picked.split(' — ');
+                  const pkg = tariffs.find((c) => c.title === cat)?.items.find((i) => i.name === nm);
+                  // A negotiable package leaves the amount as typed.
+                  if (pkg) {
+                    const value = priceToNumber(pkg.price);
+                    if (value > 0) setContractAmount(value);
+                  }
+                }}
                 className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 font-bold text-slate-900 focus:border-dongeun-royal focus:outline-none"
               >
-                <option value={1200}>🎓 Bakalavr / Til Kursi ($1,200)</option>
-                <option value={1800}>👑 Magistratura VIP ($1,800)</option>
-                <option value={3000}>⚡ Electron Viza Premium ($3,000)</option>
+                <option value="">— Tarif paketini tanlang —</option>
+                {tariffs.map((cat) => (
+                  <optgroup key={cat.title} label={cat.title}>
+                    {cat.items.map((item) => (
+                      <option key={`${cat.title} — ${item.name}`} value={`${cat.title} — ${item.name}`}>
+                        {item.name} ({item.price})
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
             </div>
 

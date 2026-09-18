@@ -32,7 +32,8 @@ interface KanbanBoardProps {
     customUsername?: string,
     customPassword?: string,
     customContractAmount?: number,
-    email?: string
+    email?: string,
+    tariffName?: string
   ) => void;
   onOpenLeadModal: (lead?: Lead) => void;
   onDeleteLead?: (lead: Lead) => void;
@@ -198,10 +199,18 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     customUsername: string,
     customPassword: string,
     customContractAmount: number | undefined,
-    email: string
+    email: string,
+    tariffName: string
   ) => {
     if (selectedLeadForConvert) {
-      onConvertToStudent(selectedLeadForConvert.id, customUsername, customPassword, customContractAmount, email);
+      onConvertToStudent(
+        selectedLeadForConvert.id,
+        customUsername,
+        customPassword,
+        customContractAmount,
+        email,
+        tariffName
+      );
       setSelectedLeadForConvert(null);
     }
   };
