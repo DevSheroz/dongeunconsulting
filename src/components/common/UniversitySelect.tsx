@@ -12,8 +12,13 @@ interface UniversitySelectProps {
    * may name several target universities, a student has one.
    */
   multiple?: boolean;
-  selectedValues?: string[];
-  onChangeMultiple?: (universityNames: string[]) => void;
+  /**
+   * Selected university ids. Names are ambiguous — three universities appear
+   * twice, once per programme level — so selection is tracked by id.
+   */
+  selectedIds?: string[];
+  /** Emits the full records, so a caller can store ids and display names. */
+  onChangeMultiple?: (selected: UniversityItem[]) => void;
   label?: string;
   categoryFilter?: 'KOLLEJ' | 'MAGISTRATURA' | 'ALL';
 }
@@ -22,7 +27,7 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
   value,
   onChange,
   multiple = false,
-  selectedValues = [],
+  selectedIds = [],
   onChangeMultiple,
   label = 'Tavsiya Etilgan Koreya Universitetini Tanlang',
   categoryFilter = 'ALL',
@@ -50,18 +55,23 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
   });
 
   const selectedItem = options.find((u) => u.name === value);
-  const isPicked = (name: string) => (multiple ? selectedValues.includes(name) : value === name);
+  const selectedItems = selectedIds
+    .map((id) => options.find((u) => u.id === id))
+    .filter((u): u is UniversityItem => Boolean(u));
 
-  const toggle = (name: string) => {
+  const isPicked = (u: UniversityItem) =>
+    multiple ? selectedIds.includes(u.id) : value === u.name;
+
+  const toggle = (u: UniversityItem) => {
     if (!multiple) {
-      onChange(name);
+      onChange(u.name);
       setIsOpen(false);
       return;
     }
     // Stays open while picking, so several can be chosen in one pass.
-    const next = selectedValues.includes(name)
-      ? selectedValues.filter((n) => n !== name)
-      : [...selectedValues, name];
+    const next = selectedIds.includes(u.id)
+      ? selectedItems.filter((s) => s.id !== u.id)
+      : [...selectedItems, u];
     onChangeMultiple?.(next);
   };
 
@@ -73,19 +83,20 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
         </label>
       )}
 
-      {multiple && selectedValues.length > 0 && (
+      {multiple && selectedItems.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-1.5">
-          {selectedValues.map((name) => (
+          {selectedItems.map((u) => (
             <span
-              key={name}
+              key={u.id}
               className="inline-flex items-center gap-1 text-[10px] font-bold bg-blue-50 text-dongeun-royal border border-dongeun-royal/30 rounded-full pl-2 pr-1 py-0.5"
             >
-              {name}
+              {u.name}
+              <span className="text-[8px] opacity-70">{u.category}</span>
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onChangeMultiple?.(selectedValues.filter((n) => n !== name));
+                  onChangeMultiple?.(selectedItems.filter((s) => s.id !== u.id));
                 }}
                 title="Olib tashlash"
                 className="text-dongeun-royal/60 hover:text-red-600 px-0.5"
@@ -105,9 +116,9 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
         <div className="flex items-center gap-2 truncate">
           <Building2 className="w-4 h-4 text-dongeun-royal flex-shrink-0" />
           {multiple ? (
-            selectedValues.length > 0 ? (
+            selectedItems.length > 0 ? (
               <span className="font-semibold text-slate-900 truncate">
-                {selectedValues.length} ta tanlandi — {selectedValues.join(', ')}
+                {selectedItems.length} ta tanlandi — {selectedItems.map((u) => u.name).join(', ')}
               </span>
             ) : (
               <span className="text-slate-400">Universitetlarni tanlang (bir nechta)</span>
@@ -150,9 +161,9 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
               filtered.map((u) => (
                 <div
                   key={u.id}
-                  onClick={() => toggle(u.name)}
+                  onClick={() => toggle(u)}
                   className={`p-2 rounded-lg text-xs cursor-pointer transition-all flex items-center justify-between border ${
-                    isPicked(u.name)
+                    isPicked(u)
                       ? 'bg-blue-50 border-dongeun-royal font-bold text-dongeun-royal'
                       : 'border-slate-100 hover:bg-slate-50 text-slate-800'
                   }`}
@@ -163,6 +174,17 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
                         #{u.number}
                       </span>
                       <span>{u.name}</span>
+                      <span
+                        className={`text-[9px] font-extrabold px-1 rounded ${
+                          u.category === 'MAGISTRATURA'
+                            ? 'bg-purple-100 text-purple-800'
+                            : u.category === 'BAKALAVRIAT'
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {u.category}
+                      </span>
                       {u.eVisaAvailable && (
                         <span className="text-[9px] bg-emerald-100 text-emerald-800 font-extrabold px-1 rounded">
                           E-VISA

@@ -144,8 +144,14 @@ export interface Lead {
    * throughout the student side, which remains single-university.
    */
   desired_university?: string;
-  /** Every university this lead is applying to; the first is the primary. */
+  /** Display names of every university this lead is applying to. */
   desired_universities?: string[];
+  /**
+   * The same choices as ids. Names cannot identify a university on their own —
+   * three are listed twice, once per programme level — so ids are what the
+   * selection is actually keyed on. Empty on leads recorded before this.
+   */
+  desired_university_ids?: string[];
   desired_major?: string;
   lead_source: LeadSource;
   status: LeadStatus;

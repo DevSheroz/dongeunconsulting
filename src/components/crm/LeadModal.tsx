@@ -3,6 +3,7 @@ import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { UniversitySelect } from '../common/UniversitySelect';
+import { UniversityItem } from '../../types';
 import { Lead, LeadSource, LeadStatus, CallAttempt } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatDate } from '../../utils/formatters';
@@ -33,6 +34,9 @@ export const LeadModal: React.FC<LeadModalProps> = ({
   const [ieltsScore, setIeltsScore] = useState('Yo‘q');
   const [desiredUniversity, setDesiredUniversity] = useState('');
   const [desiredUniversities, setDesiredUniversities] = useState<string[]>([]);
+  // Ids are the real selection; the names above are the display copy kept in
+  // step with them for everything that renders a university name.
+  const [desiredUniversityIds, setDesiredUniversityIds] = useState<string[]>([]);
   const [desiredMajor, setDesiredMajor] = useState('');
   const [leadSource, setLeadSource] = useState<LeadSource>('Instagram');
   const [status, setStatus] = useState<LeadStatus>('Yangi lid');
@@ -62,6 +66,10 @@ export const LeadModal: React.FC<LeadModalProps> = ({
           ? [initialLead.desired_university]
           : []
       );
+      // Leads saved before ids existed, and the two whose name matched more
+      // than one university, have none — the picker simply starts empty for
+      // those and the stored names stay visible until it is set again.
+      setDesiredUniversityIds(initialLead.desired_university_ids || []);
       setDesiredMajor(initialLead.desired_major || '');
       setLeadSource(initialLead.lead_source || 'Instagram');
       setStatus(initialLead.status || 'Yangi lid');
@@ -111,6 +119,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       // field — the student record above all — keeps working unchanged.
       desired_university: desiredUniversities[0] || desiredUniversity || '',
       desired_universities: desiredUniversities,
+      desired_university_ids: desiredUniversityIds,
       desired_major: desiredMajor,
       lead_source: leadSource,
       status,
@@ -343,8 +352,10 @@ export const LeadModal: React.FC<LeadModalProps> = ({
         {/* Dynamic PDF Universities Selector */}
         <UniversitySelect
           multiple
-          selectedValues={desiredUniversities}
-          onChangeMultiple={(names) => {
+          selectedIds={desiredUniversityIds}
+          onChangeMultiple={(items: UniversityItem[]) => {
+            setDesiredUniversityIds(items.map((u) => u.id));
+            const names = items.map((u) => u.name);
             setDesiredUniversities(names);
             setDesiredUniversity(names[0] || '');
           }}
