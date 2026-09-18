@@ -426,8 +426,35 @@ CREATE POLICY users_authenticated_access ON public.users FOR ALL TO authenticate
 DROP POLICY IF EXISTS consultants_authenticated_access ON public.consultants;
 CREATE POLICY consultants_authenticated_access ON public.consultants FOR ALL TO authenticated USING (true);
 
+-- Split by command. A single FOR ALL USING (true) policy let any signed-in
+-- user write here, so a STUDENT could set their own paid_amount to the contract
+-- total and clear their balance. Reads stay open — a student must see their own
+-- contract, and narrowing that needs a student-to-user mapping.
 DROP POLICY IF EXISTS contracts_authenticated_access ON public.contracts;
-CREATE POLICY contracts_authenticated_access ON public.contracts FOR ALL TO authenticated USING (true);
+
+DROP POLICY IF EXISTS contracts_select ON public.contracts;
+CREATE POLICY contracts_select ON public.contracts
+    FOR SELECT TO authenticated USING (true);
+
+-- All four staff roles: recording a payment updates the contract totals, so
+-- write access cannot be limited to the managers who edit the agreement itself.
+DROP POLICY IF EXISTS contracts_staff_insert ON public.contracts;
+CREATE POLICY contracts_staff_insert ON public.contracts
+    FOR INSERT TO authenticated
+    WITH CHECK (public.auth_role() IN ('ADMIN', 'DIRECTOR', 'CONSULTANT', 'CALL_CENTER'));
+
+DROP POLICY IF EXISTS contracts_staff_update ON public.contracts;
+CREATE POLICY contracts_staff_update ON public.contracts
+    FOR UPDATE TO authenticated
+    USING (public.auth_role() IN ('ADMIN', 'DIRECTOR', 'CONSULTANT', 'CALL_CENTER'));
+
+-- NOTE: payments.contract_id is ON DELETE SET NULL, so removing a contract
+-- leaves its payments behind, detached from any agreement.
+DROP POLICY IF EXISTS contracts_manager_delete ON public.contracts;
+DROP POLICY IF EXISTS contracts_staff_delete ON public.contracts;
+CREATE POLICY contracts_staff_delete ON public.contracts
+    FOR DELETE TO authenticated
+    USING (public.auth_role() IN ('ADMIN', 'DIRECTOR', 'CONSULTANT', 'CALL_CENTER'));
 
 DROP POLICY IF EXISTS payments_authenticated_access ON public.payments;
 CREATE POLICY payments_authenticated_access ON public.payments FOR ALL TO authenticated USING (true);
