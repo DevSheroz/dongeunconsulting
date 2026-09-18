@@ -138,6 +138,13 @@ export interface Lead {
   dob?: string;
   interested_program: string;
   topik_level: string;
+  /**
+   * Sejong Korean Language Assessment — the King Sejong Institute's Korean
+   * test and an alternative to TOPIK. Six named levels (Beginner/Intermediate/
+   * Advanced 1-2) rather than TOPIK's numbers, and it always includes speaking.
+   * Independent of topik_level: an applicant may hold one, both or neither.
+   */
+  ska_level?: string;
   ielts_score: string;
   /**
    * The first choice. Kept alongside desired_universities because it is read
@@ -176,6 +183,13 @@ export interface Student {
   dob?: string;
   passport_info?: string;
   topik_level: string;
+  /**
+   * Sejong Korean Language Assessment — the King Sejong Institute's Korean
+   * test and an alternative to TOPIK. Six named levels (Beginner/Intermediate/
+   * Advanced 1-2) rather than TOPIK's numbers, and it always includes speaking.
+   * Independent of topik_level: an applicant may hold one, both or neither.
+   */
+  ska_level?: string;
   ielts_score: string;
   education?: string;
   desired_university?: string;

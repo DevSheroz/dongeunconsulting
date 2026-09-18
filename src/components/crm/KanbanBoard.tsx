@@ -432,6 +432,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                             <span className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
                               TOPIK: <strong>{lead.topik_level}</strong>
                             </span>
+                            {lead.ska_level && lead.ska_level !== 'Yo‘q' && (
+                              <span className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                                <strong>{lead.ska_level}</strong>
+                              </span>
+                            )}
                             <span className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
                               IELTS: <strong>{lead.ielts_score}</strong>
                             </span>

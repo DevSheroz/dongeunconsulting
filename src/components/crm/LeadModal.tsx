@@ -31,6 +31,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
   const [dob, setDob] = useState('');
   const [interestedProgram, setInterestedProgram] = useState('TIL KURSI — TOPIKSIZ');
   const [topikLevel, setTopikLevel] = useState('Yo‘q');
+  const [skaLevel, setSkaLevel] = useState('Yo‘q');
   const [ieltsScore, setIeltsScore] = useState('Yo‘q');
   const [desiredUniversity, setDesiredUniversity] = useState('');
   const [desiredUniversities, setDesiredUniversities] = useState<string[]>([]);
@@ -56,6 +57,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setDob(initialLead.dob || '');
       setInterestedProgram(initialLead.interested_program || 'TIL KURSI — TOPIKSIZ');
       setTopikLevel(initialLead.topik_level || 'Yo‘q');
+      setSkaLevel(initialLead.ska_level || 'Yo‘q');
       setIeltsScore(initialLead.ielts_score || 'Yo‘q');
       setDesiredUniversity(initialLead.desired_university || '');
       // Fall back to the single field for leads created before multi-select.
@@ -114,6 +116,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       dob,
       interested_program: interestedProgram,
       topik_level: topikLevel,
+      ska_level: skaLevel,
       ielts_score: ieltsScore,
       // The first pick stays in desired_university so everything reading that
       // field — the student record above all — keeps working unchanged.
@@ -327,6 +330,26 @@ export const LeadModal: React.FC<LeadModalProps> = ({
               <option value="TOPIK 4">TOPIK 4</option>
               <option value="TOPIK 5">TOPIK 5</option>
               <option value="TOPIK 6">TOPIK 6</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              SKA Darajasi
+            </label>
+            {/* Sejong Korean Language Assessment — named tiers, not numbers. */}
+            <select
+              value={skaLevel}
+              onChange={(e) => setSkaLevel(e.target.value)}
+              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-semibold"
+            >
+              <option value="Yo‘q">Yo‘q</option>
+              <option value="SKA Beginner 1">SKA Beginner 1</option>
+              <option value="SKA Beginner 2">SKA Beginner 2</option>
+              <option value="SKA Intermediate 1">SKA Intermediate 1</option>
+              <option value="SKA Intermediate 2">SKA Intermediate 2</option>
+              <option value="SKA Advanced 1">SKA Advanced 1</option>
+              <option value="SKA Advanced 2">SKA Advanced 2</option>
             </select>
           </div>
 
