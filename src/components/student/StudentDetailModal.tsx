@@ -33,7 +33,7 @@ import {
   ExternalLink,
   ArrowLeft,
 } from 'lucide-react';
-import { formatDate, generateTempPassword } from '../../utils/formatters';
+import { formatDate, formatCurrency, generateTempPassword } from '../../utils/formatters';
 
 interface StudentDetailModalProps {
   isOpen: boolean;
@@ -56,7 +56,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   onOpenPayment,
   onSaveStudent,
 }) => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const centralData = useCentralData();
 
   const [activeTab, setActiveTab] = useState<'info' | 'roadmap' | 'documents'>('info');
@@ -76,6 +76,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   const updateDocumentStatus = centralData?.updateDocumentStatus;
   const updateStudent = centralData?.updateStudent;
   const addPayment = centralData?.addPayment;
+  const updateContract = centralData?.updateContract;
   const createUser = centralData?.createUser;
   const resetPassword = centralData?.resetPassword;
 
@@ -124,6 +125,56 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
    * accounts only. A non-staff caller is refused there, not here.
    */
   const [accountBusy, setAccountBusy] = useState(false);
+
+  /**
+   * Contract editing is for ADMIN and DIRECTOR only — it changes what a student
+   * owes. Staff below that record payments instead, which adjusts the totals
+   * through addPayment rather than rewriting the agreement.
+   */
+  const canEditContract = role === 'ADMIN' || role === 'DIRECTOR';
+  const [isEditingContract, setIsEditingContract] = useState(false);
+  const [contractForm, setContractForm] = useState({ code: '', amount: 0, paid: 0, tariff: '' });
+  const [contractBusy, setContractBusy] = useState(false);
+
+  const openContractEditor = () => {
+    if (!activeContract) return;
+    setContractForm({
+      code: activeContract.contract_code || '',
+      amount: activeContract.contract_amount || 0,
+      paid: activeContract.paid_amount || 0,
+      tariff: activeContract.tariff_name || '',
+    });
+    setIsEditingContract(true);
+  };
+
+  const saveContract = async () => {
+    if (!activeContract || !updateContract) return;
+    if (contractForm.amount < 0 || contractForm.paid < 0) {
+      alert('Summalar manfiy bo‘lishi mumkin emas.');
+      return;
+    }
+    if (contractForm.paid > contractForm.amount) {
+      alert('To‘langan summa shartnoma summasidan katta bo‘lishi mumkin emas.');
+      return;
+    }
+    setContractBusy(true);
+    const result = await updateContract(
+      activeContract.id,
+      {
+        contract_code: contractForm.code.trim(),
+        contract_amount: contractForm.amount,
+        paid_amount: contractForm.paid,
+        tariff_name: contractForm.tariff.trim(),
+      },
+      user?.full_name || 'Rahbar'
+    );
+    setContractBusy(false);
+    if (!result.success) {
+      alert(`Shartnoma saqlanmadi:\n\n${result.error}`);
+      return;
+    }
+    setIsEditingContract(false);
+  };
 
   const handleCreateStudentAccount = async () => {
     if (!student || !createUser) return;
@@ -179,8 +230,10 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   };
 
   // Financial calculations
-  const totalAmount = activeContract ? activeContract.contract_amount : 1800;
-  const paidAmount = activeContract ? activeContract.paid_amount : 600;
+  // Placeholder figures here misreported a student's balance to staff as well;
+  // without a contract there is nothing to owe or to have paid.
+  const totalAmount = activeContract ? activeContract.contract_amount : 0;
+  const paidAmount = activeContract ? activeContract.paid_amount : 0;
   const remainingAmount = activeContract ? activeContract.remaining_amount : Math.max(0, totalAmount - paidAmount);
   const paymentPercentage = Math.round((paidAmount / (totalAmount || 1)) * 100);
 
@@ -651,10 +704,102 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     <div className="space-y-2 text-xs">
                       <div className="flex items-center justify-between py-1.5 border-b border-slate-700/50">
                         <span className="text-slate-400 font-medium">Shartnoma Kodi:</span>
-                        <span className="font-mono font-black text-white bg-slate-900 px-2 py-0.5 rounded border border-slate-700">
-                          {activeContract ? activeContract.contract_code : `CN-${student.student_code}`}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-black text-white bg-slate-900 px-2 py-0.5 rounded border border-slate-700">
+                            {activeContract ? activeContract.contract_code : 'Shartnoma tuzilmagan'}
+                          </span>
+                          {canEditContract && activeContract && !isEditingContract && (
+                            <button
+                              type="button"
+                              onClick={openContractEditor}
+                              className="text-[10px] font-bold uppercase tracking-wider text-amber-300 hover:text-amber-200"
+                            >
+                              Tahrirlash
+                            </button>
+                          )}
+                        </div>
                       </div>
+
+                      {isEditingContract && activeContract && (
+                        <div className="my-2 p-3 rounded-lg bg-slate-950 border border-amber-500/40 space-y-2">
+                          <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                            Shartnomani tahrirlash
+                          </div>
+
+                          <label className="block text-[10px] text-slate-400">
+                            Shartnoma kodi
+                            <input
+                              value={contractForm.code}
+                              onChange={(e) => setContractForm({ ...contractForm, code: e.target.value })}
+                              className="mt-0.5 w-full text-xs rounded border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-white"
+                            />
+                          </label>
+
+                          <label className="block text-[10px] text-slate-400">
+                            Tarif paketi
+                            <input
+                              value={contractForm.tariff}
+                              onChange={(e) => setContractForm({ ...contractForm, tariff: e.target.value })}
+                              className="mt-0.5 w-full text-xs rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-white"
+                            />
+                          </label>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <label className="block text-[10px] text-slate-400">
+                              Shartnoma summasi ($)
+                              <input
+                                type="number"
+                                min={0}
+                                value={contractForm.amount}
+                                onChange={(e) =>
+                                  setContractForm({ ...contractForm, amount: Number(e.target.value) })
+                                }
+                                className="mt-0.5 w-full text-xs rounded border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-white"
+                              />
+                            </label>
+                            <label className="block text-[10px] text-slate-400">
+                              To‘langan ($)
+                              <input
+                                type="number"
+                                min={0}
+                                value={contractForm.paid}
+                                onChange={(e) =>
+                                  setContractForm({ ...contractForm, paid: Number(e.target.value) })
+                                }
+                                className="mt-0.5 w-full text-xs rounded border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-white"
+                              />
+                            </label>
+                          </div>
+
+                          {/* Derived, never typed — the balance and status are
+                              recomputed on save so the figures cannot disagree. */}
+                          <p className="text-[10px] text-slate-400">
+                            Qoldiq:{' '}
+                            <span className="font-mono font-bold text-amber-300">
+                              {formatCurrency(Math.max(0, contractForm.amount - contractForm.paid))}
+                            </span>
+                          </p>
+
+                          <div className="flex gap-2 pt-1">
+                            <button
+                              type="button"
+                              disabled={contractBusy}
+                              onClick={saveContract}
+                              className="flex-1 text-[11px] font-bold rounded bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 disabled:opacity-50"
+                            >
+                              {contractBusy ? 'Saqlanmoqda...' : 'Saqlash'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={contractBusy}
+                              onClick={() => setIsEditingContract(false)}
+                              className="flex-1 text-[11px] font-bold rounded border border-slate-600 text-slate-300 py-1.5 disabled:opacity-50"
+                            >
+                              Bekor qilish
+                            </button>
+                          </div>
+                        </div>
+                      )}
 
                       <div className="flex items-center justify-between py-1.5 border-b border-slate-700/50">
                         <span className="text-slate-400 font-medium">Tarif Paketi:</span>

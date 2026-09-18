@@ -104,7 +104,13 @@ interface CentralDataContextType {
   updateRoadmapStage: (studentId: string, stageNumber: number, newStatus: RoadmapStage['status'], percentage: number, actorName?: string) => void;
   getStudentDocuments: (studentId: string) => DocumentItem[];
   updateDocumentStatus: (studentId: string, docType: string, newStatus: DocumentItem['status'], notes?: string, actorName?: string, fileName?: string) => void;
+
   addPayment: (paymentData: Omit<Payment, 'id'>, actorName?: string) => void;
+  updateContract: (
+    contractId: string,
+    changes: Partial<Contract>,
+    actorName?: string
+  ) => Promise<CreateUserResult>;
   addFollowUp: (followUp: Omit<FollowUp, 'id' | 'created_at'>) => Promise<FollowUp>;
   updateFollowUp: (id: string, updates: Partial<FollowUp>) => Promise<void>;
   deleteFollowUp: (id: string) => Promise<void>;
@@ -1370,6 +1376,88 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     logActivity(actorName, `Hujjat statusi: ${docType} (${newStatus})`, 'Documents', studentId, null, { docType, newStatus, fileName });
   };
 
+  /**
+   * Edits the agreement itself — amount, code, tariff, dates, status.
+   *
+   * remaining_amount and payment_status are derived here rather than taken from
+   * the caller, so the three figures a student sees can never contradict each
+   * other. RLS restricts writes to staff; the edit form is shown only to
+   * ADMIN and DIRECTOR.
+   */
+  const updateContract = async (
+    contractId: string,
+    changes: Partial<Contract>,
+    actorName: string = 'Rahbar'
+  ): Promise<CreateUserResult> => {
+    const safeContracts = Array.isArray(contracts) ? contracts : [];
+    const current = safeContracts.find((c) => c.id === contractId);
+    if (!current) return { success: false, error: 'Shartnoma topilmadi.' };
+
+    const merged = { ...current, ...changes } as Contract;
+    const amount = Number(merged.contract_amount) || 0;
+    const paid = Math.min(Number(merged.paid_amount) || 0, amount);
+    const remaining = Math.max(0, amount - paid);
+    const payment_status: Contract['payment_status'] =
+      remaining === 0 && amount > 0
+        ? 'To‘liq to‘langan'
+        : paid > 0
+        ? 'Qisman to‘langan'
+        : 'To‘lanmagan';
+
+    const next: Contract = {
+      ...merged,
+      contract_amount: amount,
+      paid_amount: paid,
+      remaining_amount: remaining,
+      payment_status,
+    };
+
+    const looksLikeUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      contractId
+    );
+    if (isSupabaseConfigured() && supabase && looksLikeUuid) {
+      const { data, error } = await supabase
+        .from('contracts')
+        .update({
+          contract_code: next.contract_code,
+          program: next.program,
+          tariff_name: next.tariff_name,
+          contract_amount: next.contract_amount,
+          paid_amount: next.paid_amount,
+          remaining_amount: next.remaining_amount,
+          payment_status: next.payment_status,
+          status: next.status,
+          notes: next.notes,
+          // The column exists in Postgres even though Contract does not model it.
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', contractId)
+        .select('id');
+
+      if (error) {
+        console.error('[Sync] Shartnomani yangilashda xatolik:', error);
+        return { success: false, error: error.message };
+      }
+      // Zero rows means RLS filtered the update out rather than failing it.
+      if (!data || data.length === 0) {
+        return { success: false, error: 'Shartnomani tahrirlash huquqi yo‘q.' };
+      }
+    }
+
+    setContracts((prev) =>
+      (Array.isArray(prev) ? prev : []).map((c) => (c.id === contractId ? next : c))
+    );
+    logActivity(
+      actorName,
+      `Shartnoma tahrirlandi: ${next.contract_code} (${next.contract_amount})`,
+      'Contracts',
+      contractId,
+      current,
+      next
+    );
+    return { success: true };
+  };
+
   const addPayment = async (paymentData: Omit<Payment, 'id'>, actorName: string = 'Kassa / Rahbar') => {
     let newPayment: Payment = {
       ...paymentData,
@@ -1766,6 +1854,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         getStudentDocuments,
         updateDocumentStatus,
         addPayment,
+        updateContract,
         addFollowUp,
         updateFollowUp,
         deleteFollowUp,

@@ -162,7 +162,9 @@ export const StudentDashboard: React.FC = () => {
   }
 
   // Exact Financial Calculator Logic (Contract Amount - Paid Amount)
-  const contractTotal = contract?.contract_amount ?? 1800;
+  // No contract means nothing is owed. This defaulted to 1800, so a student
+  // without an agreement was shown a debt that had never been agreed.
+  const contractTotal = contract?.contract_amount ?? 0;
   const paidTotal = contract?.paid_amount ?? 0;
   const remainingTotal = Math.max(0, contractTotal - paidTotal);
   const isFullyPaid = remainingTotal === 0;
@@ -253,7 +255,7 @@ export const StudentDashboard: React.FC = () => {
             </span>
           </div>
           <div className="text-xl font-black text-slate-900 mt-1">{formatCurrency(contractTotal)}</div>
-          <div className="text-xs text-slate-500 mt-0.5">Shartnoma kodi: {contract?.contract_code || 'CN-DE-2026-001'}</div>
+          <div className="text-xs text-slate-500 mt-0.5">Shartnoma kodi: {contract?.contract_code || 'Shartnoma tuzilmagan'}</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
