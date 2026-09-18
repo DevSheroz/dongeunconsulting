@@ -744,7 +744,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                             />
                           </label>
 
-                          <div className="grid grid-cols-2 gap-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <label className="block text-[10px] text-slate-400">
                               Shartnoma summasi ($)
                               <input
