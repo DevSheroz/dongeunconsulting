@@ -7,7 +7,7 @@ import { PaymentModal } from '../../components/finance/PaymentModal';
 import { StudentDetailModal } from '../../components/student/StudentDetailModal';
 import { PendingTariffRequestsWidget } from '../../components/crm/PendingTariffRequestsWidget';
 import { Student, StageStatus, DocumentStatus, Contract } from '../../types';
-import { Users, Layers, FileCheck, Search, Filter, Phone, UserCheck, DollarSign, Plus, User as UserIcon, Eye } from 'lucide-react';
+import { Users, Layers, FileCheck, Search, Filter, Phone, UserCheck, DollarSign, Plus, User as UserIcon, Eye, Trash2 } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 
 export const ConsultantDashboard: React.FC = () => {
@@ -21,6 +21,31 @@ export const ConsultantDashboard: React.FC = () => {
   const getStudentDocuments = centralData?.getStudentDocuments;
   const updateDocumentStatus = centralData?.updateDocumentStatus;
   const addPayment = centralData?.addPayment;
+  const deleteStudent = centralData?.deleteStudent;
+
+  /**
+   * Removing a student takes their contracts, payments, documents, follow-ups
+   * and roadmap progress with them, so the confirmation spells that out. The
+   * server refuses anything the caller may not delete — a student who is not
+   * theirs, or one who has already paid.
+   */
+  const handleDeleteStudent = async (student: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!deleteStudent) return;
+    if (
+      !confirm(
+        `${student.full_name} butunlay o‘chiriladi.\n\n` +
+          'Shartnoma, to‘lovlar, hujjatlar va yo‘l xaritasi ham o‘chadi. ' +
+          'Bu amalni ortga qaytarib bo‘lmaydi. Davom etasizmi?'
+      )
+    ) {
+      return;
+    }
+    const result = await deleteStudent(student.id, user?.full_name || 'Konsultant');
+    if (!result.success) {
+      alert(`O‘chirilmadi:\n\n${result.error}`);
+    }
+  };
 
   const safeStudents = Array.isArray(students) ? students : [];
   const safeContracts = Array.isArray(contracts) ? contracts : [];
@@ -228,6 +253,17 @@ export const ConsultantDashboard: React.FC = () => {
                       <span className={`text-[10px] font-semibold ${isSelected ? 'text-sky-200' : 'text-slate-400'}`}>
                         🎓 {student?.desired_university || 'Koreya Univ.'}
                       </span>
+                      <button
+                        onClick={(e) => handleDeleteStudent(student, e)}
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold transition-all mr-1 ${
+                          isSelected
+                            ? 'text-sky-100 hover:bg-red-500 hover:text-white'
+                            : 'text-slate-400 hover:bg-red-600 hover:text-white'
+                        }`}
+                        title="Talabani o‘chirish"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
                       <button
                         onClick={(e) => handleOpenDetailModal(student, e)}
                         className={`px-2 py-0.5 rounded text-[10px] font-extrabold flex items-center gap-1 transition-all ${

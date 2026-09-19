@@ -124,6 +124,7 @@ interface CentralDataContextType {
   approveTariffChangeRequest: (requestId: string, reviewerName?: string) => void;
   rejectTariffChangeRequest: (requestId: string, reviewerName?: string) => void;
   updateStudent: (updatedStudent: Student, actorName?: string) => Promise<void>;
+  deleteStudent: (studentId: string, actorName?: string) => Promise<CreateUserResult>;
   logActivity: (userName: string, action: string, entity: string, entityId?: string, prev?: any, next?: any) => void;
 }
 
@@ -1180,6 +1181,53 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return newStudent;
   };
 
+  /**
+   * Removes a student and everything hanging off them — contracts, payments,
+   * documents, follow-ups, notifications and roadmap progress all cascade.
+   *
+   * The server decides who may do this: managers unconditionally, a consultant
+   * only for a student assigned to them and only while no payment exists. The
+   * row is removed locally after the server confirms, never before, so a
+   * refusal cannot look like success.
+   */
+  const deleteStudent = async (
+    studentId: string,
+    actorName: string = 'Xodim'
+  ): Promise<CreateUserResult> => {
+    const safeStudents = Array.isArray(students) ? students : [];
+    const target = safeStudents.find((s) => s.id === studentId);
+    if (!target) return { success: false, error: 'Talaba topilmadi.' };
+
+    const looksLikeUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      studentId
+    );
+
+    if (isSupabaseConfigured() && supabase && looksLikeUuid) {
+      const { data, error } = await supabase
+        .from('students')
+        .delete()
+        .eq('id', studentId)
+        .select('id');
+
+      if (error) {
+        console.error('[Sync] Talabani o‘chirishda xatolik:', error);
+        return { success: false, error: error.message };
+      }
+      // Nothing deleted means RLS filtered the row out rather than failing.
+      if (!data || data.length === 0) {
+        return {
+          success: false,
+          error:
+            'Bu talabani o‘chira olmaysiz — u sizga biriktirilmagan yoki to‘lovlari mavjud.',
+        };
+      }
+    }
+
+    setStudents((prev) => (Array.isArray(prev) ? prev : []).filter((s) => s.id !== studentId));
+    logActivity(actorName, `Talaba o‘chirildi: ${target.full_name}`, 'Students', studentId, target, null);
+    return { success: true };
+  };
+
   const updateStudent = async (updatedStudent: Student, actorName: string = 'Xodim') => {
     setStudents((prev) => (Array.isArray(prev) ? prev : []).map((s) => (s.id === updatedStudent.id ? updatedStudent : s)));
     logActivity(actorName, `Talaba Ma'lumotlari Yangilandi: ${updatedStudent.full_name}`, 'Students', updatedStudent.id, null, updatedStudent);
@@ -1874,6 +1922,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         approveTariffChangeRequest,
         rejectTariffChangeRequest,
         updateStudent,
+        deleteStudent,
         logActivity,
       }}
     >
