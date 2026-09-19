@@ -125,3 +125,27 @@ export const generateTempPassword = (): string => {
   crypto.getRandomValues(bytes);
   return 'DE-' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 };
+
+/**
+ * Receipt reference for a payment: PAY-260919-K3F9QX.
+ *
+ * The date makes it readable and sortable; the six random characters make a
+ * collision vanishingly unlikely. The previous form was
+ * `PAY-${Math.floor(100000 + Math.random() * 900000)}` evaluated in a
+ * useState initializer, and because PaymentModal is rendered unconditionally
+ * it never remounts — so one reference was generated per page load and every
+ * payment taken in that session reused it, across different students. A
+ * receipt number that repeats cannot identify the payment it belongs to.
+ */
+export const generateReceiptRef = (): string => {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint32Array(6);
+  crypto.getRandomValues(bytes);
+  const suffix = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${String(now.getFullYear()).slice(-2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+
+  return `PAY-${stamp}-${suffix}`;
+};

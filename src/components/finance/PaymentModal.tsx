@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { Student } from '../../types';
+import { generateReceiptRef } from '../../utils/formatters';
 import { DollarSign, CreditCard, Receipt, FileText, CheckCircle2 } from 'lucide-react';
 
 interface PaymentModalProps {
@@ -34,8 +35,22 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 }) => {
   const [amount, setAmount] = useState<number | ''>(600);
   const [paymentMethod, setPaymentMethod] = useState<'Naqd' | 'Bank O‘tkazmasi' | 'Karta' | 'Boshqa'>('Naqd');
-  const [receiptRef, setReceiptRef] = useState(`PAY-${Math.floor(100000 + Math.random() * 900000)}`);
+  const [receiptRef, setReceiptRef] = useState(generateReceiptRef);
   const [notes, setNotes] = useState('To‘lov qabul qilindi');
+
+  /**
+   * Nothing here remounts between payments — the parents render PaymentModal
+   * unconditionally and only toggle isOpen — so the form has to be cleared on
+   * each open. Left alone, the second payment of a session reused the first
+   * one's receipt reference and its amount.
+   */
+  useEffect(() => {
+    if (!isOpen) return;
+    setReceiptRef(generateReceiptRef());
+    setAmount('');
+    setPaymentMethod('Naqd');
+    setNotes('To‘lov qabul qilindi');
+  }, [isOpen]);
 
   const resolvedId = student?.id || studentId || 's-201';
   const resolvedName = student?.full_name || studentName || 'Talaba';

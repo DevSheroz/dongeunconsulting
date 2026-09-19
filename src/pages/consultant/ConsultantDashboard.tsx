@@ -98,11 +98,14 @@ export const ConsultantDashboard: React.FC = () => {
   const roadmap = activeStudent && getStudentRoadmap ? getStudentRoadmap(activeStudent.id) : [];
   const documents = activeStudent && getStudentDocuments ? getStudentDocuments(activeStudent.id) : [];
 
-  const handleSavePayment = (paymentData: any) => {
-    if (addPayment) {
-      addPayment(paymentData, user?.full_name || 'Konsultant');
-      alert(`$${paymentData.amount} miqdoridagi to‘lov muvaffaqiyatli qabul qilindi! Kvitansiya: ${paymentData.receipt_ref}`);
+  const handleSavePayment = async (paymentData: any) => {
+    if (!addPayment) return;
+    const result = await addPayment(paymentData, user?.full_name || 'Konsultant');
+    if (!result?.success) {
+      alert(`To‘lov qabul qilinmadi:\n\n${result?.error || 'Noma’lum xatolik'}`);
+      return;
     }
+    alert(`$${paymentData.amount} miqdoridagi to‘lov muvaffaqiyatli qabul qilindi! Kvitansiya: ${paymentData.receipt_ref}`);
   };
 
   const handleOpenDetailModal = (student: Student, e?: React.MouseEvent) => {

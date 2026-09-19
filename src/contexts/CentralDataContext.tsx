@@ -107,7 +107,7 @@ interface CentralDataContextType {
   getStudentDocuments: (studentId: string) => DocumentItem[];
   updateDocumentStatus: (studentId: string, docType: string, newStatus: DocumentItem['status'], notes?: string, actorName?: string, fileName?: string) => void;
 
-  addPayment: (paymentData: Omit<Payment, 'id'>, actorName?: string) => void;
+  addPayment: (paymentData: Omit<Payment, 'id'>, actorName?: string) => Promise<CreateUserResult>;
   updateContract: (
     contractId: string,
     changes: Partial<Contract>,
@@ -1541,7 +1541,10 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return { success: true };
   };
 
-  const addPayment = async (paymentData: Omit<Payment, 'id'>, actorName: string = 'Kassa / Rahbar') => {
+  const addPayment = async (
+    paymentData: Omit<Payment, 'id'>,
+    actorName: string = 'Kassa / Rahbar'
+  ): Promise<CreateUserResult> => {
     let newPayment: Payment = {
       ...paymentData,
       id: 'p_' + Date.now(),
@@ -1593,12 +1596,24 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       try {
         const { data, error } = await supabase.from('payments').insert([dbPayload]).select();
         if (error) {
+          // The contract used to be credited even when this failed, which is
+          // how paid_amount drifted away from the payments that back it.
+          // Nothing is recorded unless the row is stored.
           console.error('[Supabase ERROR] Payment insert failed:', error);
-        } else if (data && data.length > 0) {
+          return {
+            success: false,
+            error: `To‘lov saqlanmadi: ${error.message}`,
+          };
+        }
+        if (data && data.length > 0) {
           newPayment = data[0] as Payment;
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('[Supabase Exception] Payment insert exception:', err);
+        return {
+          success: false,
+          error: `To‘lov saqlanmadi: ${err?.message || 'kutilmagan xatolik'}`,
+        };
       }
     }
 
@@ -1628,6 +1643,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     );
 
     logActivity(actorName, `To‘lov Qabul Qilindi: $${paymentData.amount}`, 'Payments', newPayment.id, null, newPayment);
+
+    return { success: true };
   };
 
   const addFollowUp = async (item: Omit<FollowUp, 'id' | 'created_at'>): Promise<FollowUp> => {

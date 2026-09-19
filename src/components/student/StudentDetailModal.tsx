@@ -241,12 +241,15 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
     alert(`Yangi parol: ${password}\n\nTalabaga xavfsiz yetkazing.`);
   };
 
-  const handleSavePayment = (paymentData: any) => {
-    if (addPayment) {
-      addPayment(paymentData, user?.full_name || 'Xodim');
-      alert(`$${paymentData.amount} miqdoridagi to‘lov muvaffaqiyatli qabul qilindi! Kvitansiya: ${paymentData.receipt_ref}`);
-      setIsPaymentModalOpen(false);
+  const handleSavePayment = async (paymentData: any) => {
+    if (!addPayment) return;
+    const result = await addPayment(paymentData, user?.full_name || 'Xodim');
+    if (!result?.success) {
+      alert(`To‘lov qabul qilinmadi:\n\n${result?.error || 'Noma’lum xatolik'}`);
+      return;
     }
+    alert(`$${paymentData.amount} miqdoridagi to‘lov muvaffaqiyatli qabul qilindi! Kvitansiya: ${paymentData.receipt_ref}`);
+    setIsPaymentModalOpen(false);
   };
 
   // Financial calculations

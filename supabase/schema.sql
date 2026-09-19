@@ -395,6 +395,13 @@ CREATE INDEX IF NOT EXISTS idx_notifications_student     ON public.notifications
 -- without being granted read access to public.consultants.
 ALTER TABLE public.students ADD COLUMN IF NOT EXISTS consultant_name TEXT;
 
+-- A receipt reference identifies one payment. The client once generated it in
+-- a useState initializer on a modal that never unmounts, so a single reference
+-- was reused for every payment taken in a browser session, across students.
+CREATE UNIQUE INDEX IF NOT EXISTS payments_receipt_ref_key
+    ON public.payments (receipt_ref)
+    WHERE receipt_ref IS NOT NULL;
+
 -- ============================================================================
 -- ROW LEVEL SECURITY
 -- ============================================================================
