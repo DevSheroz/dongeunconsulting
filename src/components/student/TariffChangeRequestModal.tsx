@@ -1,8 +1,31 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useCentralDataContext } from '../../contexts/CentralDataContext';
-import { Award, Sparkles, Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { fetchTariffs, TariffCategory } from '../../lib/tariffs';
+import { Send, CheckCircle2, AlertCircle } from 'lucide-react';
+
+/**
+ * TARIFF CHANGE REQUEST
+ *
+ * The package list is read from public.tariff_packages, the same catalogue the
+ * consultants quote from and the tariff matrix edits. It used to be a 16-entry
+ * array hardcoded in this file, which had drifted from the real catalogue: the
+ * $3,000 "Standart+ Paket" exists in four categories but the array carried it
+ * only under Electron Viza, so a student could not request it for Kasbiy
+ * Ta'lim, Bakalavr or Magistratura. A price edited in the matrix never reached
+ * this dropdown either.
+ */
+
+/** "$3,000" -> 3000. "Kelishiladi" carries no figure, so it settles at 0. */
+const toNumeric = (price: string): number => {
+  const digits = (price || '').replace(/[^0-9.]/g, '');
+  const value = parseFloat(digits);
+  return Number.isFinite(value) ? value : 0;
+};
+
+/** Category titles are stored numbered ("4. KASBIY TA'LIM …") for ordering. */
+const stripNumber = (title: string): string => title.replace(/^\s*\d+\.\s*/, '');
 
 interface TariffChangeRequestModalProps {
   isOpen: boolean;
@@ -11,36 +34,6 @@ interface TariffChangeRequestModalProps {
   studentName: string;
   currentPackage: string;
 }
-
-const ALL_OFFICIAL_PACKAGES = [
-  // 1. TIL KURSI — TOPIKSIZ
-  { category: '1. TIL KURSI — TOPIKSIZ', name: 'Til Kursi (TOPIKSIZ) — Premium Paket', price: '$10,500', numeric: 10500 },
-  { category: '1. TIL KURSI — TOPIKSIZ', name: 'Til Kursi (TOPIKSIZ) — Standard Paket', price: '$1,800', numeric: 1800 },
-  
-  // 2. TIL KURSI — TOPIK 1
-  { category: '2. TIL KURSI — TOPIK 1', name: 'Til Kursi (TOPIK 1) — Premium Paket', price: '$10,500', numeric: 10500 },
-  { category: '2. TIL KURSI — TOPIK 1', name: 'Til Kursi (TOPIK 1) — Standard Paket', price: '$1,800', numeric: 1800 },
-  
-  // 3. KASBIY TA’LIM — TOPIK 2 / IELTS 5.5
-  { category: '3. KASBIY TA’LIM — TOPIK 2 / IELTS 5.5', name: 'Kasbiy Ta’lim — Premium Paket', price: '$5,000', numeric: 5000 },
-  { category: '3. KASBIY TA’LIM — TOPIK 2 / IELTS 5.5', name: 'Kasbiy Ta’lim — Standard Paket', price: '$1,200', numeric: 1200 },
-  { category: '3. KASBIY TA’LIM — TOPIK 2 / IELTS 5.5', name: 'Kasbiy Ta’lim — Econom Paket', price: '$400', numeric: 400 },
-  
-  // 4. KASBIY TA’LIM ELECTRON VIZA — TOPIK 3 / IELTS 5.5
-  { category: '4. KASBIY TA’LIM ELECTRON VIZA', name: 'Electron Viza — Premium Paket', price: '$5,500', numeric: 5500 },
-  { category: '4. KASBIY TA’LIM ELECTRON VIZA', name: 'Electron Viza — Standart+ Paket', price: '$3,000', numeric: 3000 },
-  { category: '4. KASBIY TA’LIM ELECTRON VIZA', name: 'Electron Viza — Standard Paket', price: '$1,500', numeric: 1500 },
-  
-  // 5. BAKALAVR — TOPIK 3 / IELTS 5.5
-  { category: '5. BAKALAVR — TOPIK 3 / IELTS 5.5', name: 'Bakalavr — Premium Paket', price: 'Kelishiladi', numeric: 0 },
-  { category: '5. BAKALAVR — TOPIK 3 / IELTS 5.5', name: 'Bakalavr — Standard Paket', price: '$1,200', numeric: 1200 },
-  { category: '5. BAKALAVR — TOPIK 3 / IELTS 5.5', name: 'Bakalavr — Econom Paket', price: '$400', numeric: 400 },
-  
-  // 6. MAGISTRATURA — TOPIK 3 / IELTS 5.5
-  { category: '6. MAGISTRATURA — TOPIK 3 / IELTS 5.5', name: 'Magistratura — Premium Paket', price: 'Kelishiladi', numeric: 0 },
-  { category: '6. MAGISTRATURA — TOPIK 3 / IELTS 5.5', name: 'Magistratura — Standard Paket', price: '$1,200', numeric: 1200 },
-  { category: '6. MAGISTRATURA — TOPIK 3 / IELTS 5.5', name: 'Magistratura — Econom Paket', price: '$400', numeric: 400 },
-];
 
 export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> = ({
   isOpen,
@@ -51,21 +44,63 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
 }) => {
   const { submitTariffChangeRequest } = useCentralDataContext();
 
-  const [selectedPackage, setSelectedPackage] = useState(ALL_OFFICIAL_PACKAGES[0]);
+  const [categories, setCategories] = useState<TariffCategory[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedKey, setSelectedKey] = useState('');
   const [reason, setReason] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const categories = Array.from(new Set(ALL_OFFICIAL_PACKAGES.map((p) => p.category)));
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      const data = await fetchTariffs();
+      if (cancelled) return;
+      setCategories(data);
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  /**
+   * Package names repeat across categories — six categories each offer a
+   * "Standard Paket" — so the option value is the position, not the name.
+   * Selecting by name would always resolve to the first match.
+   */
+  const options = useMemo(
+    () =>
+      categories.flatMap((cat, catIdx) =>
+        cat.items.map((item, itemIdx) => ({
+          key: `${catIdx}:${itemIdx}`,
+          category: stripNumber(cat.title),
+          label: `${item.name} — ${item.price}`,
+          fullName: `${stripNumber(cat.title)} — ${item.name}`,
+          price: item.price,
+          numeric: toNumeric(item.price),
+        }))
+      ),
+    [categories]
+  );
+
+  useEffect(() => {
+    if (!selectedKey && options.length > 0) setSelectedKey(options[0].key);
+  }, [options, selectedKey]);
+
+  const selected = options.find((o) => o.key === selectedKey) || null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selected) return;
     submitTariffChangeRequest(
       studentId,
       studentName,
       currentPackage,
-      selectedPackage.name,
-      selectedPackage.price,
-      selectedPackage.numeric,
+      selected.fullName,
+      selected.price,
+      selected.numeric,
       reason
     );
     setSubmitted(true);
@@ -102,26 +137,38 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
 
             <div className="border-t border-slate-200 pt-3">
               <label className="block text-[11px] font-extrabold text-slate-900 uppercase mb-1.5">
-                O‘tmoqchi Bo‘lgan Yangi Paketni Tanlang (Barcha 6 Ta Toifa):
+                O‘tmoqchi Bo‘lgan Yangi Paketni Tanlang:
               </label>
-              <select
-                value={selectedPackage.name}
-                onChange={(e) => {
-                  const found = ALL_OFFICIAL_PACKAGES.find((p) => p.name === e.target.value);
-                  if (found) setSelectedPackage(found);
-                }}
-                className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2.5 font-bold text-slate-900 focus:outline-none focus:border-dongeun-royal"
-              >
-                {categories.map((cat, catIdx) => (
-                  <optgroup key={catIdx} label={cat} className="font-bold text-slate-900 bg-slate-100">
-                    {ALL_OFFICIAL_PACKAGES.filter((p) => p.category === cat).map((pkg, pkgIdx) => (
-                      <option key={pkgIdx} value={pkg.name} className="font-medium bg-white text-slate-800">
-                        {pkg.name} — {pkg.price}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+
+              {loading ? (
+                <div className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-slate-400 font-bold">
+                  Paketlar yuklanmoqda…
+                </div>
+              ) : options.length === 0 ? (
+                <div className="w-full rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-amber-800 font-bold">
+                  Tarif paketlari topilmadi. Konsultantingizga murojaat qiling.
+                </div>
+              ) : (
+                <select
+                  value={selectedKey}
+                  onChange={(e) => setSelectedKey(e.target.value)}
+                  className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2.5 font-bold text-slate-900 focus:outline-none focus:border-dongeun-royal"
+                >
+                  {categories.map((cat, catIdx) => (
+                    <optgroup key={catIdx} label={cat.title} className="font-bold text-slate-900 bg-slate-100">
+                      {cat.items.map((item, itemIdx) => (
+                        <option
+                          key={itemIdx}
+                          value={`${catIdx}:${itemIdx}`}
+                          className="font-medium bg-white text-slate-800"
+                        >
+                          {item.name} — {item.price}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div>
@@ -149,7 +196,7 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
             <Button variant="outline" type="button" onClick={onClose}>
               Bekor qilish
             </Button>
-            <Button variant="primary" type="submit" icon={<Send className="w-4 h-4" />}>
+            <Button variant="primary" type="submit" disabled={!selected} icon={<Send className="w-4 h-4" />}>
               So‘rovni Yuborish
             </Button>
           </div>

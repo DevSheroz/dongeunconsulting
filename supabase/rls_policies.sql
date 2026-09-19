@@ -447,3 +447,29 @@ create policy avatars_storage_write on storage.objects
 -- create policy students_callcenter_insert on public.students
 --   for insert to authenticated
 --   with check (public.auth_role() = 'CALL_CENTER');
+
+-- ---------------------------------------------------------------------
+-- TARIFF CATALOGUE
+--
+-- A published price list: everyone signed in reads it, including students,
+-- whose tariff-change modal offers the packages from public.tariff_packages.
+-- Only staff set prices. Previously both tables carried FOR ALL USING (true),
+-- so a student could rewrite a price and then request that figure.
+-- ---------------------------------------------------------------------
+drop policy if exists tariff_packages_authenticated_access on public.tariff_packages;
+drop policy if exists tariff_packages_select on public.tariff_packages;
+drop policy if exists tariff_packages_manage on public.tariff_packages;
+create policy tariff_packages_select on public.tariff_packages
+  for select to authenticated using (true);
+create policy tariff_packages_manage on public.tariff_packages
+  for all to authenticated
+  using (public.is_staff()) with check (public.is_staff());
+
+drop policy if exists tariffs_authenticated_access on public.tariffs;
+drop policy if exists tariffs_select on public.tariffs;
+drop policy if exists tariffs_manage on public.tariffs;
+create policy tariffs_select on public.tariffs
+  for select to authenticated using (true);
+create policy tariffs_manage on public.tariffs
+  for all to authenticated
+  using (public.is_staff()) with check (public.is_staff());
