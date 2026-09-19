@@ -79,6 +79,26 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   const updateContract = centralData?.updateContract;
   const createUser = centralData?.createUser;
   const resetPassword = centralData?.resetPassword;
+  const consultants = centralData?.consultants || [];
+
+  // consultant_id is what the students_delete policy checks, so an unassigned
+  // student belongs to nobody and no consultant can act on them. Managers set
+  // it here.
+  const canAssignConsultant = role === 'ADMIN' || role === 'DIRECTOR';
+  const assignedConsultant = consultants.find((c) => c.id === student.consultant_id) || null;
+
+  const handleAssignConsultant = async (consultantId: string) => {
+    if (!updateStudent) return;
+    const next = consultants.find((c) => c.id === consultantId) || null;
+    await updateStudent(
+      {
+        ...student,
+        consultant_id: next ? next.id : undefined,
+        consultant_name: next ? next.full_name : undefined,
+      },
+      user?.full_name || 'Xodim'
+    );
+  };
 
   const roadmap = getStudentRoadmap ? getStudentRoadmap(student.id) : [];
   const documents = getStudentDocuments ? getStudentDocuments(student.id) : [];
@@ -527,9 +547,26 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md">
                         <UserCheck className="w-5 h-5" />
                       </div>
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Mas'ul Konsultant</span>
-                        <h4 className="text-sm font-black text-white mt-0.5">{student.consultant_name || 'Botirali Kholikov'}</h4>
+                        {canAssignConsultant ? (
+                          <select
+                            value={student.consultant_id || ''}
+                            onChange={(e) => handleAssignConsultant(e.target.value)}
+                            className="mt-1 w-full bg-slate-900/80 border border-slate-600 rounded-lg px-2 py-1 text-sm font-bold text-white focus:outline-none focus:border-sky-500"
+                          >
+                            <option value="">Biriktirilmagan</option>
+                            {consultants.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.full_name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <h4 className="text-sm font-black text-white mt-0.5 truncate">
+                            {assignedConsultant?.full_name || student.consultant_name || 'Biriktirilmagan'}
+                          </h4>
+                        )}
                       </div>
                     </div>
                   </div>

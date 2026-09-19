@@ -390,6 +390,11 @@ CREATE INDEX IF NOT EXISTS idx_quiz_questions_related  ON public.quiz_questions(
 CREATE INDEX IF NOT EXISTS idx_notifications_target_role ON public.notifications(target_role);
 CREATE INDEX IF NOT EXISTS idx_notifications_student     ON public.notifications(student_id);
 
+-- Who is responsible for this student. consultant_id is what RLS matches on;
+-- the name is denormalised beside it so a student can see their consultant
+-- without being granted read access to public.consultants.
+ALTER TABLE public.students ADD COLUMN IF NOT EXISTS consultant_name TEXT;
+
 -- ============================================================================
 -- ROW LEVEL SECURITY
 -- ============================================================================

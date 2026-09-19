@@ -33,6 +33,7 @@ import { migrateLocalStores, purgeRetiredKeys, fetchCollection, upsertRow, delet
 import { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { OFFICIAL_ROADMAP_STAGES, OFFICIAL_DOCUMENT_TYPES, generateTempPassword } from '../utils/formatters';
 import { useNotifications } from './NotificationContext';
+import { useAuth } from './AuthContext';
 
 export interface EmployeeRecord {
   id: string;
@@ -152,6 +153,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [documents, setDocuments] = useState<Record<string, DocumentItem[]>>({});
 
   const [universities, setUniversities] = useState<University[]>([]);
+  const { user } = useAuth();
   const [consultants, setConsultants] = useState<Consultant[]>([]);
   const [followUps, setFollowUps] = useState<FollowUp[]>([]);
 
@@ -974,6 +976,12 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const lead = safeLeads.find((l) => l.id === leadId);
     if (!lead) return null;
 
+    // A consultant converting a lead keeps the student. Anyone else (call
+    // centre, director) leaves them unassigned for a manager to hand out —
+    // better an empty field than a name nobody chose.
+    const actingConsultant =
+      (Array.isArray(consultants) ? consultants : []).find((c) => c.user_id && c.user_id === user?.id) || null;
+
     const leadDigits = (lead.phone || '').replace(/\D/g, '');
     const existing = safeStudents.find((s) => {
       const sDigits = (s.phone || '').replace(/\D/g, '');
@@ -1035,7 +1043,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       desired_university: lead.desired_university,
       desired_major: lead.desired_major,
       program: lead.interested_program,
-      consultant_name: 'Botirali Kholikov',
+      consultant_id: actingConsultant?.id,
+      consultant_name: actingConsultant?.full_name,
       contract_status: 'Active',
       payment_status: 'To‘lanmagan',
       notes: `Login: ${username}`,
@@ -1064,6 +1073,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         desired_university: lead.desired_university || null,
         desired_major: lead.desired_major || null,
         program: lead.interested_program,
+        consultant_id: actingConsultant?.id || null,
+        consultant_name: actingConsultant?.full_name || null,
         contract_status: 'Active',
         payment_status: 'To‘lanmagan',
         notes: `Login: ${username}`,
@@ -1218,7 +1229,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         return {
           success: false,
           error:
-            'Bu talabani o‘chira olmaysiz — u sizga biriktirilmagan yoki to‘lovlari mavjud.',
+            'Bu talabani o‘chira olmaysiz — u sizga biriktirilmagan.',
         };
       }
     }
@@ -1248,6 +1259,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             desired_university: updatedStudent.desired_university || null,
             desired_major: updatedStudent.desired_major || null,
             program: updatedStudent.program,
+            // Decides who may delete this student, so it has to reach the row.
+            consultant_id: updatedStudent.consultant_id || null,
+            consultant_name: updatedStudent.consultant_name || null,
             updated_at: new Date().toISOString(),
           })
           .eq('id', updatedStudent.id);

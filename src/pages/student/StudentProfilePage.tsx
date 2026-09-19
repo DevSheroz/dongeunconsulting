@@ -47,7 +47,7 @@ export const StudentProfilePage: React.FC = () => {
 
         <div className="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 backdrop-blur-xs text-xs">
           <div className="text-[10px] text-slate-400 font-semibold uppercase">Biriktirilgan Konsultant</div>
-          <div className="font-bold text-white text-sm">{student.consultant_name || 'Sardor Rahimov'}</div>
+          <div className="font-bold text-white text-sm">{student.consultant_name || 'Hali biriktirilmagan'}</div>
           <div className="text-slate-300 font-mono text-xs">+998 91 234-56-78</div>
         </div>
       </div>

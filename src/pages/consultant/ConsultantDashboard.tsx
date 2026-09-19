@@ -8,10 +8,11 @@ import { StudentDetailModal } from '../../components/student/StudentDetailModal'
 import { PendingTariffRequestsWidget } from '../../components/crm/PendingTariffRequestsWidget';
 import { Student, StageStatus, DocumentStatus, Contract } from '../../types';
 import { Users, Layers, FileCheck, Search, Filter, Phone, UserCheck, DollarSign, Plus, User as UserIcon, Eye, Trash2 } from 'lucide-react';
+import { formatCurrency } from '../../utils/formatters';
 import { Button } from '../../components/common/Button';
 
 export const ConsultantDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const centralData = useCentralData();
 
   const students = centralData?.students || [];
@@ -22,21 +23,35 @@ export const ConsultantDashboard: React.FC = () => {
   const updateDocumentStatus = centralData?.updateDocumentStatus;
   const addPayment = centralData?.addPayment;
   const deleteStudent = centralData?.deleteStudent;
+  const consultants = centralData?.consultants || [];
+
+  /** The consultants row for whoever is signed in — what RLS matches on. */
+  const myConsultantId = consultants.find((c: any) => c?.user_id === user?.id)?.id;
 
   /**
    * Removing a student takes their contracts, payments, documents, follow-ups
    * and roadmap progress with them, so the confirmation spells that out. The
-   * server refuses anything the caller may not delete — a student who is not
-   * theirs, or one who has already paid.
+   * server refuses anything the caller may not delete — a consultant may only
+   * remove a student assigned to them.
    */
   const handleDeleteStudent = async (student: any, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!deleteStudent) return;
+    const paid = (contracts || [])
+      .filter((c: any) => c?.student_id === student.id)
+      .reduce((sum: number, c: any) => sum + (c?.paid_amount || 0), 0);
+
+    const warning = paid > 0
+      ? `\n\n⚠️ DIQQAT: bu talaba ${formatCurrency(paid)} to‘lagan. O‘chirilsa, bu to‘lov hisobotlardan butunlay yo‘qoladi.`
+      : '';
+
     if (
       !confirm(
         `${student.full_name} butunlay o‘chiriladi.\n\n` +
           'Shartnoma, to‘lovlar, hujjatlar va yo‘l xaritasi ham o‘chadi. ' +
-          'Bu amalni ortga qaytarib bo‘lmaydi. Davom etasizmi?'
+          'Bu amalni ortga qaytarib bo‘lmaydi.' +
+          warning +
+          '\n\nDavom etasizmi?'
       )
     ) {
       return;
@@ -59,6 +74,16 @@ export const ConsultantDashboard: React.FC = () => {
 
   const activeStudentsList = safeStudents.filter((s) => s.contract_status !== 'Completed' && !s.notes?.includes('Koreyaga ketgan'));
   const koreaStudentsList = safeStudents.filter((s) => s.contract_status === 'Completed' || s.notes?.includes('Koreyaga ketgan'));
+
+  /**
+   * ADMIN and DIRECTOR may remove anyone; a consultant only their own
+   * students. Mirrors the students_delete policy — the server is still the
+   * authority, this just hides a button that would always be refused.
+   */
+  const canDelete = (student: any) =>
+    role === 'ADMIN' ||
+    role === 'DIRECTOR' ||
+    (role === 'CONSULTANT' && !!myConsultantId && student?.consultant_id === myConsultantId);
 
   const filteredStudents =
     studentFilterTab === 'active'
@@ -253,6 +278,7 @@ export const ConsultantDashboard: React.FC = () => {
                       <span className={`text-[10px] font-semibold ${isSelected ? 'text-sky-200' : 'text-slate-400'}`}>
                         🎓 {student?.desired_university || 'Koreya Univ.'}
                       </span>
+                      {canDelete(student) && (
                       <button
                         onClick={(e) => handleDeleteStudent(student, e)}
                         className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold transition-all mr-1 ${
@@ -264,6 +290,7 @@ export const ConsultantDashboard: React.FC = () => {
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
+                      )}
                       <button
                         onClick={(e) => handleOpenDetailModal(student, e)}
                         className={`px-2 py-0.5 rounded text-[10px] font-extrabold flex items-center gap-1 transition-all ${

@@ -196,9 +196,22 @@ create policy students_consultant_update on public.students
   for update to authenticated
   using (public.is_manager() or consultant_id = public.my_consultant_id());
 
+-- Students cancel or change their minds, so the consultant who owns the
+-- record can remove it themselves rather than queueing behind a manager.
+-- Deleting cascades to the student's contracts, payments, documents,
+-- follow-ups, notifications and roadmap progress.
 drop policy if exists students_manager_delete on public.students;
-create policy students_manager_delete on public.students
-  for delete to authenticated using (public.is_manager());
+drop policy if exists students_delete on public.students;
+create policy students_delete on public.students
+  for delete to authenticated
+  using (
+    public.is_manager()
+    or (
+      public.auth_role() = 'CONSULTANT'
+      and consultant_id is not null
+      and consultant_id = public.my_consultant_id()
+    )
+  );
 
 -- ---------------------------------------------------------------------
 -- 6. CONTRACTS & PAYMENTS (finance)
