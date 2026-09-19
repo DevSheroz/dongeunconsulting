@@ -59,7 +59,11 @@ export const AdminDashboard: React.FC = () => {
     // has to go through the Edge Function because only service_role may write
     // to auth.users.
     if (data.id) {
-      saveEmployee?.(data);
+      const saved = await saveEmployee?.(data);
+      if (saved && !saved.success) {
+        alert(`Xodim ma’lumotlari saqlanmadi:\n\n${saved.error}`);
+        return;
+      }
 
       const newPassword = (data.password || '').trim();
       if (newPassword) {
@@ -203,7 +207,7 @@ export const AdminDashboard: React.FC = () => {
             </Button>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto hidden md:block">
             <table className="w-full text-left text-xs text-slate-700">
               <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-500">
                 <tr>
@@ -243,6 +247,48 @@ export const AdminDashboard: React.FC = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Same data as the table above, stacked for narrow screens. */}
+          <div className="md:hidden space-y-2">
+            {safeEmployees.map((u) => (
+              <div
+                key={u.id}
+                className="rounded-xl border border-slate-200 bg-white p-3 shadow-xs space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 text-sm truncate">{u.full_name}</p>
+                    <p className="font-mono text-[11px] text-dongeun-royal truncate">{u.username}</p>
+                  </div>
+                  <span className="bg-blue-100 text-blue-800 text-[10px] font-extrabold px-2 py-0.5 rounded border border-blue-200 flex-shrink-0">
+                    {u.role}
+                  </span>
+                </div>
+
+                {u.phone && (
+                  <p className="font-mono text-[11px] text-slate-500">{u.phone}</p>
+                )}
+
+                <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleOpenModal(u as any)}
+                    className="flex-1 text-xs"
+                  >
+                    ✏️ Tahrirlash
+                  </Button>
+                  <button
+                    onClick={() => handleDeleteEmployee(u.id)}
+                    className="text-slate-400 hover:text-red-600 p-2 transition-colors flex-shrink-0"
+                    title="Xodimni o‘chirish"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
