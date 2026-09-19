@@ -641,6 +641,37 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             return next;
           });
         }
+        /**
+         * 9b. Fetch the document checklist.
+         *
+         * This read did not exist. setDocuments() was only ever called by
+         * updateDocumentStatus(), so the map started empty on every load and
+         * getStudentDocuments() fell back to synthesising all 14 entries as
+         * 'Required'. A consultant's ticks reached the table but nobody ever
+         * read them back: the student saw 0/14, and the consultant's own
+         * screen reverted on refresh.
+         */
+        const { data: dbDocs, error: docsErr } = await supabase.from('documents').select('*');
+        if (docsErr) {
+          console.error('[Supabase Sync ERROR] Fetching documents failed:', docsErr);
+        } else if (dbDocs && dbDocs.length > 0) {
+          const groupedDocs: Record<string, DocumentItem[]> = {};
+          dbDocs.forEach((row: any) => {
+            if (!row?.student_id) return;
+            if (!groupedDocs[row.student_id]) groupedDocs[row.student_id] = [];
+            groupedDocs[row.student_id].push({
+              id: row.id,
+              student_id: row.student_id,
+              doc_type: row.doc_type,
+              status: row.status,
+              file_name: row.file_url || undefined,
+              file_url: row.file_url || undefined,
+              notes: row.notes || undefined,
+              updated_at: row.updated_at || new Date().toISOString(),
+            });
+          });
+          setDocuments((prev) => ({ ...prev, ...groupedDocs }));
+        }
       } catch (err) {
         console.error('[Supabase Sync Exception] Initial load failed:', err);
       } finally {
@@ -753,6 +784,33 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             return { ...prev, [sId]: updated };
           });
         }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'documents' }, (payload: RealtimePostgresChangesPayload<any>) => {
+        // So a student watching their checklist sees a tick land without
+        // having to reload.
+        const row = payload.new as any;
+        if (!row?.student_id || !row?.doc_type) return;
+        const sId = row.student_id;
+        setDocuments((prev) => {
+          const current = prev[sId] || [];
+          const withoutIt = current.filter((d) => d.doc_type !== row.doc_type);
+          return {
+            ...prev,
+            [sId]: [
+              ...withoutIt,
+              {
+                id: row.id,
+                student_id: sId,
+                doc_type: row.doc_type,
+                status: row.status,
+                file_name: row.file_url || undefined,
+                file_url: row.file_url || undefined,
+                notes: row.notes || undefined,
+                updated_at: row.updated_at || new Date().toISOString(),
+              },
+            ],
+          };
+        });
       })
       .subscribe();
 
@@ -1395,8 +1453,18 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const isCompletedStudent = targetStudent?.contract_status === 'Completed' || targetStudent?.notes?.includes('Koreyaga ketgan');
 
     return OFFICIAL_DOCUMENT_TYPES.map((officialDocName, index) => {
+      // Matched on doc_type only. The old `|| existing[index]` positional
+      // fallback was harmless while this list was always built locally in
+      // official order, but rows now arrive from the table in arbitrary order,
+      // where falling back to position attaches one document's status to a
+      // different document's name.
       const existingDoc = Array.isArray(existing)
-        ? existing.find((d) => d && (d.doc_type === officialDocName || d.doc_type?.includes(officialDocName.slice(0, 10)))) || existing[index]
+        ? existing.find(
+            (d) =>
+              d &&
+              (d.doc_type === officialDocName ||
+                d.doc_type?.includes(officialDocName.slice(0, 10)))
+          )
         : undefined;
 
       const defaultStatus = isCompletedStudent ? 'Verified' : 'Required';
