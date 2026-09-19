@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Award, CheckCircle2, XCircle, Clock, ArrowRight } from 'lucide-react';
@@ -13,7 +13,27 @@ export const PendingTariffRequestsWidget: React.FC = () => {
   const approveTariffChangeRequest = centralData?.approveTariffChangeRequest;
   const rejectTariffChangeRequest = centralData?.rejectTariffChangeRequest;
 
+  const [busyId, setBusyId] = useState<string | null>(null);
+
   const pendingList = (tariffRequests || []).filter((r) => r && r.status === 'PENDING');
+
+  /**
+   * Approval moves a contract figure, so it can be refused — a student with no
+   * contract has nothing to change. Say so instead of reporting success and
+   * leaving the request closed over a change that never happened.
+   */
+  const handleApprove = async (requestId: string) => {
+    if (!approveTariffChangeRequest || busyId) return;
+    setBusyId(requestId);
+    try {
+      const result = await approveTariffChangeRequest(requestId, user?.full_name);
+      if (!result?.success) {
+        alert(`Tasdiqlab bo‘lmadi:\n\n${result?.error || 'Noma’lum xatolik'}`);
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   if (pendingList.length === 0) return null;
 
@@ -54,6 +74,7 @@ export const PendingTariffRequestsWidget: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => rejectTariffChangeRequest && rejectTariffChangeRequest(req.id, user?.full_name)}
+                disabled={busyId === req.id}
                 icon={<XCircle className="w-3.5 h-3.5 text-red-600" />}
                 className="border-red-200 bg-red-50 text-red-700 font-bold hover:bg-red-100 text-xs"
               >
@@ -63,11 +84,12 @@ export const PendingTariffRequestsWidget: React.FC = () => {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => approveTariffChangeRequest && approveTariffChangeRequest(req.id, user?.full_name)}
+                onClick={() => handleApprove(req.id)}
+                disabled={busyId === req.id}
                 icon={<CheckCircle2 className="w-4 h-4" />}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
               >
-                ✅ Rozilik Berish (Tasdiqlash)
+                {busyId === req.id ? 'Tasdiqlanmoqda…' : '✅ Rozilik Berish (Tasdiqlash)'}
               </Button>
             </div>
           </div>

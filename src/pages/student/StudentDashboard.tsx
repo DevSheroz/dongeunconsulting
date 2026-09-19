@@ -167,7 +167,8 @@ export const StudentDashboard: React.FC = () => {
   const contractTotal = contract?.contract_amount ?? 0;
   const paidTotal = contract?.paid_amount ?? 0;
   const remainingTotal = Math.max(0, contractTotal - paidTotal);
-  const isFullyPaid = remainingTotal === 0;
+  const hasContract = !!contract;
+  const isFullyPaid = hasContract && contractTotal > 0 && remainingTotal === 0;
 
   return (
     <div className="space-y-6 font-sans">
@@ -224,7 +225,16 @@ export const StudentDashboard: React.FC = () => {
               variant="outline"
               size="md"
               type="button"
-              onClick={() => setIsTariffModalOpen(true)}
+              onClick={() => {
+                if (pendingRequest) {
+                  alert(
+                    'Sizning tarif o‘zgartirish so‘rovingiz allaqachon ko‘rib chiqilmoqda. ' +
+                      'Javobni kuting.'
+                  );
+                  return;
+                }
+                setIsTariffModalOpen(true);
+              }}
               icon={<RefreshCw className={`w-4 h-4 text-sky-400 ${pendingRequest ? 'animate-spin' : ''}`} />}
               className="bg-slate-900/90 border-sky-400/50 text-sky-300 font-bold hover:bg-slate-800 text-xs py-2.5"
             >
@@ -255,14 +265,23 @@ export const StudentDashboard: React.FC = () => {
             </span>
           </div>
           <div className="text-xl font-black text-slate-900 mt-1">{formatCurrency(contractTotal)}</div>
-          <div className="text-xs text-slate-500 mt-0.5">Shartnoma kodi: {contract?.contract_code || 'Shartnoma tuzilmagan'}</div>
+          <div className="text-xs text-slate-500 mt-0.5">
+            {hasContract
+              ? `Shartnoma kodi: ${contract?.contract_code || '—'}`
+              : 'Shartnoma hali tuzilmagan — konsultantingizga murojaat qiling'}
+          </div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="text-[10px] font-bold uppercase text-slate-400">To‘langan Summa</div>
           <div className="text-xl font-black text-emerald-600 mt-1">{formatCurrency(paidTotal)}</div>
           <div className="text-xs text-emerald-700 font-semibold mt-0.5">
-            Status: {isFullyPaid ? "To‘liq to‘langan" : contract?.payment_status || "Qisman to‘langan"}
+            Status:{' '}
+            {!hasContract
+              ? 'Shartnoma tuzilmagan'
+              : isFullyPaid
+              ? 'To‘liq to‘langan'
+              : contract?.payment_status || 'To‘lanmagan'}
           </div>
         </div>
 

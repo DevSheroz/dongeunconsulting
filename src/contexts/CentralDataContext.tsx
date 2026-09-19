@@ -122,7 +122,7 @@ interface CentralDataContextType {
   addSalesScript: (scriptData: Omit<SalesScript, 'id'>, actorName?: string) => void;
   addQuizQuestion: (questionData: Omit<QuizQuestion, 'id'>, actorName?: string) => void;
   submitTariffChangeRequest: (studentId: string, studentName: string, oldPackage: string, newPackage: string, newPriceDisplay: string, numericPrice: number, reason?: string) => void;
-  approveTariffChangeRequest: (requestId: string, reviewerName?: string) => void;
+  approveTariffChangeRequest: (requestId: string, reviewerName?: string) => Promise<CreateUserResult>;
   rejectTariffChangeRequest: (requestId: string, reviewerName?: string) => void;
   updateStudent: (updatedStudent: Student, actorName?: string) => Promise<void>;
   deleteStudent: (studentId: string, actorName?: string) => Promise<CreateUserResult>;
@@ -1143,7 +1143,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       ? customTariffName.trim()
       : `Maxsus Tarif Paket ($${calculatedAmount})`;
 
-    const newContract: Contract = {
+    let newContract: Contract = {
       id: 'c_' + Date.now(),
       contract_code: `CN-${studentCode}`,
       student_id: newStudent.id,
@@ -1175,7 +1175,21 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         status: 'Active',
       };
       const { data: cData, error: cErr } = await supabase.from('contracts').insert([contractPayload]).select();
-      if (cErr) console.error('[Supabase Sync ERROR] Contract insert failed:', cErr);
+      if (cErr) {
+        // Swallowing this left the student with a contract that existed only
+        // in the converting browser: the figures showed until the next reload
+        // and then read $0 / "Shartnoma tuzilmagan" forever, with nobody aware
+        // anything had gone wrong.
+        console.error('[Supabase Sync ERROR] Contract insert failed:', cErr);
+        alert(
+          `${newStudent.full_name} talaba sifatida saqlandi, lekin SHARTNOMA ` +
+            `yaratilmadi:\n\n${cErr.message}\n\nShartnomani qo‘lda tuzing.`
+        );
+      } else if (cData && cData.length > 0) {
+        // Keep the row the database returned — its real id is what later
+        // edits and payments are keyed on.
+        newContract = cData[0] as Contract;
+      }
     }
 
     setContracts((prev) => [newContract, ...(Array.isArray(prev) ? prev : [])]);
@@ -1732,13 +1746,56 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   };
 
-  // Approve Tariff Change Request & Automatically Update Contract Amount + Dashboard Metrics
-  const approveTariffChangeRequest = (requestId: string, reviewerName: string = 'Konsultant / Rahbar') => {
+  /**
+   * Approving a tariff change is a contract change: the agreed figure moves.
+   *
+   * It used to mark the request APPROVED in the database and then adjust the
+   * contract and the student with setContracts()/setStudents() alone — state
+   * that vanished on the next refresh. The request stayed approved forever
+   * while the money never moved, so a student kept being billed the old
+   * amount and re-sent the request, which is how the same change came to be
+   * approved three times over.
+   *
+   * The contract now goes through updateContract(), which writes the row and
+   * recomputes the balance, and a student with no contract is refused instead
+   * of silently matching nothing.
+   */
+  const approveTariffChangeRequest = async (
+    requestId: string,
+    reviewerName: string = 'Konsultant / Rahbar'
+  ): Promise<CreateUserResult> => {
     const safeReqs = Array.isArray(tariffRequests) ? tariffRequests : [];
     const req = safeReqs.find((r) => r.id === requestId);
-    if (!req) return;
+    if (!req) return { success: false, error: 'So‘rov topilmadi.' };
 
-    // 1. Update request status to APPROVED
+    const safeContracts = Array.isArray(contracts) ? contracts : [];
+    const contract = safeContracts.find((c) => c.student_id === req.student_id);
+    if (!contract) {
+      return {
+        success: false,
+        error:
+          `${req.student_name} uchun shartnoma tuzilmagan, shuning uchun tarifni ` +
+          'o‘zgartirib bo‘lmaydi. Avval talabaga shartnoma yarating.',
+      };
+    }
+
+    // The contract first: if this fails the request stays PENDING and can be
+    // approved again, rather than being closed over a change that never landed.
+    const contractResult = await updateContract(
+      contract.id,
+      {
+        tariff_name: `${req.new_package} (${req.new_price})`,
+        contract_amount: req.numeric_price || contract.contract_amount,
+      },
+      reviewerName
+    );
+    if (!contractResult.success) {
+      return {
+        success: false,
+        error: contractResult.error || 'Shartnomani yangilab bo‘lmadi.',
+      };
+    }
+
     const approvedReq: TariffChangeRequest = {
       ...req,
       status: 'APPROVED',
@@ -1750,48 +1807,30 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     );
     upsertRow('tariff_requests', approvedReq);
 
-    // 2. Automatically update Contract Amount and Payment Status
-    setContracts((prev) =>
-      (Array.isArray(prev) ? prev : []).map((c) => {
-        if (c.student_id === req.student_id) {
-          const newAmount = req.numeric_price || c.contract_amount;
-          const newRem = Math.max(0, newAmount - c.paid_amount);
-          const payStatus = newRem === 0 ? 'To‘liq to‘langan' : c.paid_amount > 0 ? 'Qisman to‘langan' : 'To‘lanmagan';
-          return {
-            ...c,
-            tariff_name: `${req.new_package} (${req.new_price})`,
-            contract_amount: newAmount,
-            remaining_amount: newRem,
-            payment_status: payStatus,
-          };
-        }
-        return c;
-      })
-    );
-
-    // 3. Automatically update Student Profile Program
-    setStudents((prev) =>
-      (Array.isArray(prev) ? prev : []).map((s) => (s.id === req.student_id ? { ...s, program: req.new_package, updated_at: new Date().toISOString() } : s))
-    );
+    const safeStudents = Array.isArray(students) ? students : [];
+    const student = safeStudents.find((st) => st.id === req.student_id);
+    if (student) {
+      await updateStudent({ ...student, program: req.new_package }, reviewerName);
+    }
 
     logActivity(reviewerName, `Tarif So‘rovi Tasdiqlandi (${req.new_package})`, 'TariffChangeRequests', requestId, req.old_package, req.new_package);
 
-    // Notify Student
     addNotification({
       target_role: 'STUDENT',
       student_id: req.student_id,
       title: 'Tarifingiz Muvaffaqiyatli Yangilandi! 🎉',
-      message: `Tarif paketiz tasdiqlandi va rasman "${req.new_package}" (${req.new_price}) ga o‘zgartirildi. Shartnoma balansingiz avtomatik yangilandi.`,
+      message: `Tarif paketingiz tasdiqlandi va rasman "${req.new_package}" (${req.new_price}) ga o‘zgartirildi. Shartnoma balansingiz avtomatik yangilandi.`,
       type: 'success',
     });
 
-    // Notify Director & Team
     addNotification({
       target_role: 'DIRECTOR',
       title: 'Tarif O‘zgarishi va Shartnoma Yangilandi 💵',
-      message: `Xodim ${reviewerName} talabaning ${req.student_name} tarifini "${req.new_package}" ($${req.numeric_price}) ga tasdiqladi.`,
+      message: `Xodim ${reviewerName} talabaning ${req.student_name} tarifini "${req.new_package}" (${req.new_price}) ga tasdiqladi.`,
       type: 'success',
     });
+
+    return { success: true };
   };
 
   // Reject Tariff Change Request
