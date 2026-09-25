@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/common/Button';
-import { Eye, EyeOff, Lock, User, ArrowRight, Headphones, Phone, Sun, Moon } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Headphones, Phone, Sun, Moon } from 'lucide-react';
 import { ConsultationFormModal } from '../../components/public/ConsultationFormModal';
 
 /* ─── Official Logo Component (Light / Dark Mode aware) ─── */

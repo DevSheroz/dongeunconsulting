@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
-import { ExternalLink, ShieldCheck, Search, Globe, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ExternalLink, Globe, Plane, Search, ShieldCheck } from 'lucide-react';
 
 interface VisaCheckModalProps {
   isOpen: boolean;
@@ -41,7 +41,7 @@ export const VisaCheckModal: React.FC<VisaCheckModalProps> = ({
         <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-4 rounded-xl shadow-md border border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-dongeun-gold/20 flex items-center justify-center text-dongeun-gold font-extrabold text-lg border border-dongeun-gold/40">
-              ✈️
+              <Plane className="w-8 h-8" />
             </div>
             <div>
               <h4 className="text-xs font-extrabold text-dongeun-gold uppercase tracking-wider">

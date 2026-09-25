@@ -3,21 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useCentralData } from '../../hooks/useCentralData';
 import { FollowUp, Lead, Student } from '../../types';
 import { formatDate } from '../../utils/formatters';
-import {
-  Bell,
-  Clock,
-  Calendar,
-  Phone,
-  CheckCircle2,
-  Plus,
-  Search,
-  Filter,
-  Trash2,
-  User,
-  AlertCircle,
-  Sparkles,
-  PhoneCall
-} from 'lucide-react';
+import { Bell, BellRing, Calendar, CheckCircle2, Clock, Filter, PhoneCall, Plus, Search, Trash2, User } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { Modal } from '../../components/common/Modal';
@@ -184,7 +170,7 @@ export const RemindersPage: React.FC = () => {
             icon={<Plus className="w-4 h-4" />}
             className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-2.5 shadow-lg shadow-amber-950/40 border border-amber-400/40"
           >
-            + Yangi Eslatma Qo‘shish
+            Yangi Eslatma Qo‘shish
           </Button>
         </div>
       </div>
@@ -198,7 +184,7 @@ export const RemindersPage: React.FC = () => {
             </div>
             <div>
               <h4 className="text-xs font-black text-amber-900 uppercase tracking-wider">
-                🔔 DIQQAT! Bugun Qo‘ng‘iroq Qilinishi Kerak Bo‘lgan {urgentTodayCalls.length} Ta Eslatma Mavjud!
+                <BellRing className="w-4 h-4 inline-block mr-1.5 -mt-0.5" />DIQQAT! Bugun Qo‘ng‘iroq Qilinishi Kerak Bo‘lgan {urgentTodayCalls.length} Ta Eslatma Mavjud!
               </h4>
               <p className="text-[11px] text-amber-800 font-semibold mt-0.5">
                 Mijozlar belgilagan soat bo‘yicha zudlik bilan aloqaga chiqing.
@@ -356,11 +342,11 @@ export const RemindersPage: React.FC = () => {
 
                     {item.completed ? (
                       <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300">
-                        ✅ Bajarildi
+                        <CheckCircle2 className="w-3 h-3" /> Bajarildi
                       </span>
                     ) : isTodayOrPast ? (
                       <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 animate-pulse">
-                        🔔 Bugun Qo‘ng‘iroq Qiling!
+                        <BellRing className="w-3 h-3" /> Bugun Qo‘ng‘iroq Qiling!
                       </span>
                     ) : (
                       <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-blue-100 text-blue-800">

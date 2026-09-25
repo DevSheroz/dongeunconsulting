@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationContext';
-import { LogOut, Bell, User as UserIcon, Shield, Check, Sparkles, Camera } from 'lucide-react';
+import { LogOut, Bell, Shield, Check, Camera } from 'lucide-react';
 import { Button } from '../common/Button';
 import { ProfileAvatarModal } from '../profile/ProfileAvatarModal';
 

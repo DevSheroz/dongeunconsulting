@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { UniversityItem } from '../../types';
 import { fetchUniversities } from '../../lib/universities';
-import { Search, Building2, Check, Sparkles, MapPin } from 'lucide-react';
+import { Building2, Check, MapPin, Search, X } from 'lucide-react';
 
 interface UniversitySelectProps {
   /** Single-select value. Ignored when `multiple` is set. */
@@ -101,7 +101,7 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
                 title="Olib tashlash"
                 className="text-dongeun-royal/60 hover:text-red-600 px-0.5"
               >
-                ×
+                <X className="w-3 h-3" />
               </button>
             </span>
           ))}

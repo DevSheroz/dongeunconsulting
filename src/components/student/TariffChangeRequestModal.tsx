@@ -3,7 +3,7 @@ import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { fetchTariffs, TariffCategory } from '../../lib/tariffs';
-import { Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw, Send } from 'lucide-react';
 
 /**
  * TARIFF CHANGE REQUEST
@@ -114,7 +114,7 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="🔄 TARIF PAKETINI O‘ZGARTIRISH SO‘ROVI"
+      title={<><RefreshCw className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TARIF PAKETINI O‘ZGARTIRISH SO‘ROVI</>}
       maxWidth="md"
     >
       {submitted ? (

@@ -1,7 +1,7 @@
 import React from 'react';
 import { RoadmapStage, StageStatus } from '../../types';
 import { getStageStatusColor, formatDate } from '../../utils/formatters';
-import { CheckCircle2, Clock, AlertTriangle, Layers } from 'lucide-react';
+import { Layers } from 'lucide-react';
 
 interface RoadmapTrackerProps {
   roadmap?: RoadmapStage[];

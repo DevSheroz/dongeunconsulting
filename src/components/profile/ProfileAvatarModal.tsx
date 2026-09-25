@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import { Camera, Trash2, CheckCircle2, User as UserIcon, Upload, Sparkles } from 'lucide-react';
+import { Camera, CheckCircle2, Image as ImageIcon, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface ProfileAvatarModalProps {
@@ -68,7 +68,7 @@ export const ProfileAvatarModal: React.FC<ProfileAvatarModalProps> = ({ isOpen, 
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="🖼️ Profil Rasmini O‘zgartirish"
+      title={<><ImageIcon className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> Profil Rasmini O‘zgartirish</>}
       maxWidth="md"
     >
       <div className="space-y-6 text-xs text-slate-800">
@@ -111,7 +111,7 @@ export const ProfileAvatarModal: React.FC<ProfileAvatarModalProps> = ({ isOpen, 
           <div className="flex gap-2">
             <label className="flex-1 flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 border-2 border-dashed border-slate-300 hover:border-dongeun-royal p-3 rounded-xl cursor-pointer transition-all text-slate-700 font-bold text-xs">
               <Upload className="w-4 h-4 text-dongeun-royal" />
-              <span>📷 Fayl Tanlash (JPG, PNG, WEBP)</span>
+              <span className="inline-flex items-center gap-1.5"><Camera className="w-4 h-4" /> Fayl Tanlash (JPG, PNG, WEBP)</span>
               <input type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
             </label>
           </div>

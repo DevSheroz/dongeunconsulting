@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Plus, GraduationCap, Search, CheckCircle2, UserPlus, Trash2, UserCheck, Building2, Info, FolderPlus, Archive, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Archive, BookOpen, CheckCircle2, ChevronLeft, FolderPlus, GraduationCap, Info, Pin, RefreshCw, RotateCcw, Search, Trash2, UserPlus, Users, X, Zap } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import { useCentralData } from '../../hooks/useCentralData';
@@ -257,8 +257,8 @@ export const GroupsPage: React.FC = () => {
             <Users className="w-4 h-4 text-sky-400" />
             <span>XODIMLAR UCHUN GURUHLAR BOSHGARUVI (CRM)</span>
           </div>
-          <h2 className="text-xl font-black mt-1 text-white">
-            👥 Guruhlar Boshqaruvi va Talaba Biriktirish Paneli
+          <h2 className="text-xl font-black mt-1 text-white flex items-center gap-2">
+            <Users className="w-5 h-5" /> Guruhlar Boshqaruvi va Talaba Biriktirish Paneli
           </h2>
           <p className="text-xs text-slate-300 mt-0.5">
             Til kursi, Bakalavr, Magistratura va Kasbiy ta'lim guruhlarini yarating va talabalarni biriktiring
@@ -278,7 +278,10 @@ export const GroupsPage: React.FC = () => {
               title="Faqat Admin va Rahbar uchun ruxsat berilgan"
             >
               <Archive className="w-4 h-4" />
-              <span>{showArchived ? '◀ Faol Guruhlarga Qaytish' : `🗄️ Arxivlangan Guruhlar (${archivedCount})`}</span>
+              <span className="inline-flex items-center gap-1.5">
+                {showArchived ? <ChevronLeft className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
+                {showArchived ? 'Faol Guruhlarga Qaytish' : `Arxivlangan Guruhlar (${archivedCount})`}
+              </span>
             </button>
           )}
 
@@ -289,7 +292,7 @@ export const GroupsPage: React.FC = () => {
             icon={<FolderPlus className="w-4 h-4" />}
             className="bg-gradient-to-r from-dongeun-royal to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white font-bold text-xs py-2.5 shadow-lg shadow-blue-900/40"
           >
-            + Yangi Guruh Yaratish
+            Yangi Guruh Yaratish
           </Button>
         </div>
       </div>
@@ -314,7 +317,7 @@ export const GroupsPage: React.FC = () => {
             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
               <button
                 onClick={() => setCategoryFilter('ALL')}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all inline-flex items-center gap-1.5 ${
                   categoryFilter === 'ALL' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -322,27 +325,27 @@ export const GroupsPage: React.FC = () => {
               </button>
               <button
                 onClick={() => setCategoryFilter('TIL KURSI')}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all inline-flex items-center gap-1.5 ${
                   categoryFilter === 'TIL KURSI' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                📚 Til Kursi
+                <BookOpen className="w-3.5 h-3.5" /> Til Kursi
               </button>
               <button
                 onClick={() => setCategoryFilter('BAKALAVRIAT')}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all inline-flex items-center gap-1.5 ${
                   categoryFilter === 'BAKALAVRIAT' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                🎓 Bakalavriat
+                <GraduationCap className="w-3.5 h-3.5" /> Bakalavriat
               </button>
               <button
                 onClick={() => setCategoryFilter('KASBIY TA’LIM (E-VISA)')}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all inline-flex items-center gap-1.5 ${
                   categoryFilter === 'KASBIY TA’LIM (E-VISA)' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                ⚡ E-VISA Guruhlari
+                <Zap className="w-3.5 h-3.5" /> E-VISA Guruhlari
               </button>
             </div>
           </div>
@@ -354,7 +357,7 @@ export const GroupsPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <Archive className="w-5 h-5 text-amber-400 flex-shrink-0" />
             <span>
-              <strong>Admin / Rahbar Arxiv Paneli:</strong> Bu yerda o‘chirilgan guruhlar saqlanadi. Istalgan guruhni <strong>"🔄 Qaytarish"</strong> tugmasi orqali faol holatga qaytarishingiz mumkin!
+              <strong>Admin / Rahbar Arxiv Paneli:</strong> Bu yerda o‘chirilgan guruhlar saqlanadi. Istalgan guruhni <strong>"Qaytarish"</strong> tugmasi orqali faol holatga qaytarishingiz mumkin!
             </span>
           </div>
         </div>
@@ -447,7 +450,7 @@ export const GroupsPage: React.FC = () => {
                           >
                             <div className="min-w-0 flex-1">
                               <div className="text-[11px] font-bold text-slate-100 truncate">
-                                🎓 {s.full_name}
+                                <GraduationCap className="w-3 h-3 inline-block mr-1 -mt-0.5" />{s.full_name}
                               </div>
                               <div className="flex items-center gap-2 mt-0.5 text-[10px] font-semibold">
                                 <span className="text-slate-400 truncate">
@@ -468,10 +471,10 @@ export const GroupsPage: React.FC = () => {
                             {!isArchived && (
                               <button
                                 onClick={() => handleRemoveStudentFromGroup(group.id, s.id)}
-                                className="text-red-400 hover:text-red-300 font-black text-sm leading-none flex-shrink-0"
+                                className="text-red-400 hover:text-red-300 flex-shrink-0"
                                 title="Guruhdan chiqarish"
                               >
-                                ×
+                                <X className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </div>
@@ -493,7 +496,7 @@ export const GroupsPage: React.FC = () => {
                       className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-all shadow-md flex-1 justify-center"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
-                      <span>🔄 Qaytarish (Tiklash)</span>
+                      <span className="inline-flex items-center gap-1.5"><RotateCcw className="w-3.5 h-3.5" /> Qaytarish (Tiklash)</span>
                     </button>
 
                     <button
@@ -501,7 +504,7 @@ export const GroupsPage: React.FC = () => {
                       className="bg-red-950/60 hover:bg-red-900 text-red-300 font-bold text-xs px-3 py-2 rounded-xl border border-red-800 transition-colors"
                       title="Butunlay o'chirish"
                     >
-                      ❌ O‘chirish
+                      <Trash2 className="w-3.5 h-3.5" /> O‘chirish
                     </button>
                   </>
                 ) : (
@@ -511,7 +514,7 @@ export const GroupsPage: React.FC = () => {
                       className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-all shadow-md flex-1 justify-center"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
-                      <span>+ Talaba Biriktirish</span>
+                      <span>Talaba Biriktirish</span>
                     </button>
 
                     <button
@@ -538,7 +541,7 @@ export const GroupsPage: React.FC = () => {
       <Modal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        title="👥 YANGI TALABA GURUHI YARATISH"
+        title={<><Users className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> YANGI TALABA GURUHI YARATISH</>}
         maxWidth="md"
       >
         <form onSubmit={handleCreateGroup} className="space-y-4 text-xs text-slate-800">
@@ -664,7 +667,7 @@ export const GroupsPage: React.FC = () => {
         <Modal
           isOpen={!!assigningGroup}
           onClose={() => setAssigningGroup(null)}
-          title={`👥 TALABA BIRIKTIRISH — ${assigningGroup.name}`}
+          title={<><UserPlus className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TALABA BIRIKTIRISH — {assigningGroup.name}</>}
           maxWidth="md"
         >
           <form onSubmit={handleAddStudentToGroup} className="space-y-4 text-xs text-slate-800">
@@ -685,7 +688,7 @@ export const GroupsPage: React.FC = () => {
                 <option value="">-- Talabani Tanlang --</option>
                 {students.map((s) => (
                   <option key={s.id} value={s.id}>
-                    🎓 {s.full_name} ({s.phone || 'Tel kiritilmagan'}) | {s.program} | {s.desired_university || 'Koreya'}
+                    <GraduationCap className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" />{s.full_name} ({s.phone || 'Tel kiritilmagan'}) | {s.program} | {s.desired_university || 'Koreya'}
                   </option>
                 ))}
               </select>
@@ -708,7 +711,7 @@ export const GroupsPage: React.FC = () => {
         <Modal
           isOpen={!!viewDetailGroup}
           onClose={() => setViewDetailGroup(null)}
-          title={`👥 GURUH BATAFSIL MA’LUMOTLARI — ${viewDetailGroup.name}`}
+          title={<><Info className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> GURUH BATAFSIL MA’LUMOTLARI — {viewDetailGroup.name}</>}
           maxWidth="md"
         >
           <div className="space-y-4 text-xs text-slate-800">
@@ -722,7 +725,7 @@ export const GroupsPage: React.FC = () => {
               </p>
               {viewDetailGroup.notes && (
                 <p className="text-[11px] text-sky-300 italic bg-slate-950 p-2 rounded border border-slate-800">
-                  📌 {viewDetailGroup.notes}
+                  <Pin className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" />{viewDetailGroup.notes}
                 </p>
               )}
             </div>
@@ -739,7 +742,7 @@ export const GroupsPage: React.FC = () => {
                   }}
                   icon={<UserPlus className="w-3.5 h-3.5" />}
                 >
-                  + Qo‘shish
+                  Qo‘shish
                 </Button>
               </h4>
 
@@ -752,7 +755,7 @@ export const GroupsPage: React.FC = () => {
                       return (
                       <div key={s.id} className="py-2 flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="font-bold text-slate-900">🎓 {s.full_name}</div>
+                          <div className="font-bold text-slate-900 flex items-center gap-1.5"><GraduationCap className="w-4 h-4 text-dongeun-royal" />{s.full_name}</div>
                           <div className="text-[10px] text-slate-500">
                             {s.phone || 'Tel. yo‘q'} | {s.program} | {s.desired_university}
                           </div>

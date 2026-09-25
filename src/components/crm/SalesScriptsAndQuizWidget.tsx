@@ -5,28 +5,7 @@ import { UniversityFlashcard } from '../../types';
 import { fetchFlashcards } from '../../lib/flashcards';
 import { fetchPassedQuizIds, recordPassedQuizzes } from '../../lib/quizProgress';
 import { SalesScriptCategory, SalesScript, QuizQuestion } from '../../types';
-import {
-  BookOpen,
-  GraduationCap,
-  Award,
-  CheckCircle2,
-  XCircle,
-  HelpCircle,
-  Sparkles,
-  Search,
-  Check,
-  Zap,
-  ShieldCheck,
-  TrendingUp,
-  BrainCircuit,
-  MessageSquare,
-  Building2,
-  FileCheck,
-  RotateCcw,
-  Plus,
-  X,
-  PlusCircle,
-} from 'lucide-react';
+import { AlertCircle, Award, BrainCircuit, Building2, Check, CheckCircle2, FileCheck, Lightbulb, MessageSquare, PartyPopper, PenLine, Plus, PlusCircle, Rocket, RotateCcw, Search, Target, TrendingUp, X, XCircle } from 'lucide-react';
 
 export const SalesScriptsAndQuizWidget: React.FC = () => {
   const { user } = useAuth();
@@ -96,11 +75,11 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
 
   // Calculate Rank Title based on percentage
   const getRankBadge = (pct: number) => {
-    if (pct >= 90) return { title: 'Ekspert Mutaxassis 👑', color: 'bg-emerald-500 text-white border-emerald-400' };
-    if (pct >= 75) return { title: 'Tajribali Sotuvchi 🎯', color: 'bg-blue-600 text-white border-blue-400' };
-    if (pct >= 50) return { title: 'O‘rta Daraja (50% O‘zlashtirildi) 📈', color: 'bg-amber-500 text-slate-950 border-amber-300' };
-    if (pct >= 25) return { title: 'Boshlang‘ich Daraja 🚀', color: 'bg-sky-500 text-white border-sky-300' };
-    return { title: 'Yangi Operator 🔰', color: 'bg-slate-700 text-white border-slate-600' };
+    if (pct >= 90) return { title: 'Ekspert Mutaxassis', color: 'bg-emerald-500 text-white border-emerald-400' };
+    if (pct >= 75) return { title: 'Tajribali Sotuvchi', color: 'bg-blue-600 text-white border-blue-400' };
+    if (pct >= 50) return { title: 'O‘rta Daraja (50% O‘zlashtirildi)', color: 'bg-amber-500 text-slate-950 border-amber-300' };
+    if (pct >= 25) return { title: 'Boshlang‘ich Daraja', color: 'bg-sky-500 text-white border-sky-300' };
+    return { title: 'Yangi Operator', color: 'bg-slate-700 text-white border-slate-600' };
   };
 
   const rankInfo = getRankBadge(progressPercentage);
@@ -221,7 +200,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
               <span>Sotuv Skriptlari va Bilim Testi Ko‘rsatkichi</span>
             </h2>
             <p className="text-xs text-slate-300 mt-0.5">
-              Skript va universitetlarni o‘rganib test topshiring — Ko‘rsatkich foizingiz (0% ➔ 50% ➔ 100%) test natijasiga qarab o‘sadi!
+              Skript va universitetlarni o‘rganib test topshiring — Ko‘rsatkich foizingiz (0% → 50% → 100%) test natijasiga qarab o‘sadi!
             </p>
           </div>
 
@@ -304,7 +283,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
             }`}
           >
             <FileCheck className="w-4 h-4 text-emerald-400" />
-            <span>✍️ BILIM TESTI ({quizQuestions.length})</span>
+            <span className="inline-flex items-center gap-1.5"><PenLine className="w-3.5 h-3.5" /> BILIM TESTI ({quizQuestions.length})</span>
           </button>
         </div>
 
@@ -317,7 +296,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
               className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-sm transition-all border border-amber-400 cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[3]" />
-              <span>+ Skript Qo‘shish</span>
+              <span>Skript Qo‘shish</span>
             </button>
 
             <button
@@ -326,7 +305,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
               className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-sm transition-all border border-emerald-400 cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>+ Test Qo‘shish</span>
+              <span>Test Qo‘shish</span>
             </button>
           </div>
         )}
@@ -378,16 +357,16 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
 
                   {/* Customer Objection Box */}
                   <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-1">
-                    <span className="text-[10px] font-extrabold uppercase text-rose-700 block">
-                      🔴 Mijoz E’tirozi / Savoli:
+                    <span className="text-[10px] font-extrabold uppercase text-rose-700 flex items-center gap-1.5">
+                      <AlertCircle className="w-3 h-3" /> Mijoz E’tirozi / Savoli:
                     </span>
                     <p className="text-xs font-bold text-rose-950 italic">"{script.customer_objection}"</p>
                   </div>
 
                   {/* Recommended Answer Box */}
                   <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
-                    <span className="text-[10px] font-extrabold uppercase text-emerald-700 block">
-                      🟢 Tavsiya Etilgan Professional Javob:
+                    <span className="text-[10px] font-extrabold uppercase text-emerald-700 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3 h-3" /> Tavsiya Etilgan Professional Javob:
                     </span>
                     <p className="text-xs font-semibold text-emerald-950 leading-relaxed">
                       {script.recommended_answer}
@@ -396,8 +375,8 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
 
                   {/* Selling Points */}
                   <div className="space-y-1 pt-1">
-                    <span className="text-[10px] font-black uppercase text-slate-500 block">
-                      💡 Kalit Argumentlar:
+                    <span className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-1.5">
+                      <Lightbulb className="w-3 h-3" /> Kalit Argumentlar:
                     </span>
                     <ul className="space-y-1">
                       {script.key_selling_points.map((pt, i) => (
@@ -421,7 +400,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                     className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl font-extrabold text-xs shadow-xs transition-all cursor-pointer"
                   >
                     <FileCheck className="w-3.5 h-3.5" />
-                    <span>✍️ Test Topshirish</span>
+                    <span className="inline-flex items-center gap-1.5"><PenLine className="w-3.5 h-3.5" /> Test Topshirish</span>
                   </button>
                 </div>
               </div>
@@ -458,8 +437,8 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                 </div>
 
                 <div>
-                  <span className="text-[10px] font-black uppercase text-slate-500 block mb-1">
-                    🎯 TOP Yo‘nalishlar:
+                  <span className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-1.5 mb-1">
+                    <Target className="w-3 h-3" /> TOP Yo‘nalishlar:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {univ.top_majors.map((m, i) => (
@@ -485,7 +464,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                   className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl font-extrabold text-xs shadow-xs transition-all cursor-pointer"
                 >
                   <FileCheck className="w-3.5 h-3.5" />
-                  <span>✍️ Test Topshirish</span>
+                  <span className="inline-flex items-center gap-1.5"><PenLine className="w-3.5 h-3.5" /> Test Topshirish</span>
                 </button>
               </div>
             </div>
@@ -503,7 +482,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                 <span>Call Center Xodimlari Bilim Testi</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Har bir to‘g‘ri javob berilgan test uchun Ko‘rsatkich foizingiz (0% ➔ 50% ➔ 100%) test natijasiga qarab o‘sadi!
+                Har bir to‘g‘ri javob berilgan test uchun Ko‘rsatkich foizingiz (0% → 50% → 100%) test natijasiga qarab o‘sadi!
               </p>
             </div>
 
@@ -574,7 +553,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                   {/* Explanation after submission */}
                   {quizSubmitted && (
                     <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-950 font-medium">
-                      💡 <strong>Izoh:</strong> {q.explanation}
+                      <Lightbulb className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" /><strong>Izoh:</strong> {q.explanation}
                     </div>
                   )}
                 </div>
@@ -587,12 +566,12 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                   type="submit"
                   className="bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg border border-emerald-400 transition-all cursor-pointer"
                 >
-                  Test Natijasini Saqlash va Ko‘rsatkichni Yangilash 🚀
+                  <span className="inline-flex items-center gap-2">Test Natijasini Saqlash va Ko‘rsatkichni Yangilash <Rocket className="w-4 h-4" /></span>
                 </button>
               </div>
             ) : (
               <div className="p-4 rounded-2xl bg-emerald-500 text-white text-center space-y-1 shadow-lg">
-                <h4 className="text-base font-black uppercase">🎉 Test Yakunlandi!</h4>
+                <h4 className="text-base font-black uppercase flex items-center justify-center gap-2"><PartyPopper className="w-5 h-5" /> Test Yakunlandi!</h4>
                 <p className="text-xs font-bold">
                   Ko‘rsatkich foizingiz real-vaqtda yangilandi: <span className="font-black text-amber-300 font-mono text-sm">{progressPercentage}%</span> O‘zlashtirildi!
                 </p>
@@ -657,7 +636,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
 
               <div>
                 <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  🔴 Mijoz E’tirozi / Savoli *
+                  <AlertCircle className="w-3 h-3 inline-block mr-1 -mt-0.5" />Mijoz E’tirozi / Savoli *
                 </label>
                 <textarea
                   rows={2}
@@ -671,7 +650,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
 
               <div>
                 <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  🟢 Tavsiya Etilgan Professional Javob *
+                  <CheckCircle2 className="w-3 h-3 inline-block mr-1 -mt-0.5" />Tavsiya Etilgan Professional Javob *
                 </label>
                 <textarea
                   rows={3}

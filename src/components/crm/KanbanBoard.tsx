@@ -2,23 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Lead, LeadStatus } from '../../types';
 import { getLeadStatusBadgeColor, formatDate } from '../../utils/formatters';
 import { migrateLocalStores, fetchKanbanColumns, saveKanbanColumns } from '../../lib/cloudSync';
-import {
-  Phone,
-  MessageSquare,
-  UserCheck,
-  UserPlus,
-  ArrowRight,
-  Search,
-  Filter,
-  Plus,
-  Sparkles,
-  Award,
-  Edit3,
-  Kanban as KanbanIcon,
-  ChevronLeft,
-  ChevronRight,
-  GripVertical
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Edit3, Filter, GraduationCap, GripVertical, Kanban as KanbanIcon, Phone, Plus, Search, Sparkles, UserCheck } from 'lucide-react';
 import { Button } from '../common/Button';
 import { DynamicColumnModal } from './DynamicColumnModal';
 import { ConvertLeadModal } from './ConvertLeadModal';
@@ -421,7 +405,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                 className="text-[10px] text-dongeun-royal font-semibold truncate"
                                 title={unis.join(', ')}
                               >
-                                🎓 {unis[0]}
+                                <GraduationCap className="w-3 h-3 inline-block mr-1 -mt-0.5" />{unis[0]}
                                 {unis.length > 1 && (
                                   <span className="text-slate-400 font-bold"> +{unis.length - 1}</span>
                                 )}
@@ -454,7 +438,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                           return (
                             <div className="mt-2 flex items-center justify-between text-[10px] bg-slate-900 text-white p-1.5 rounded-lg border border-slate-800 shadow-xs">
                               <span className="font-bold text-amber-400 flex items-center gap-1">
-                                📞 Qo‘ng‘iroq: {count}/5
+                                <Phone className="w-3 h-3 inline-block mr-1 -mt-0.5" />Qo‘ng‘iroq: {count}/5
                               </span>
                               <span
                                 className={`font-extrabold px-1.5 py-0.5 rounded text-[9px] ${

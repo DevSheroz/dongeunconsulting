@@ -3,7 +3,7 @@ import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { Lead } from '../../types';
-import { User, Lock, Sparkles, Copy, Send, Eye, EyeOff, CheckCircle2, DollarSign } from 'lucide-react';
+import { Check, CheckCircle2, Copy, DollarSign, Eye, EyeOff, GraduationCap, Lock, Send, Sparkles, User } from 'lucide-react';
 import { generateTempPassword } from '../../utils/formatters';
 import { fetchTariffs, TariffCategory } from '../../lib/tariffs';
 
@@ -129,7 +129,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`🎓 TALABAGA AYLANTIRISH — ${firstName} ${lastName}`}
+      title={<><GraduationCap className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TALABAGA AYLANTIRISH — {firstName} {lastName}</>}
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
@@ -262,10 +262,12 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
             size="sm"
             type="button"
             onClick={handleCopyCredentials}
-            icon={<Copy className="w-3.5 h-3.5 text-slate-600" />}
+            icon={copied
+              ? <Check className="w-3.5 h-3.5 text-emerald-600" />
+              : <Copy className="w-3.5 h-3.5 text-slate-600" />}
             className="flex-1 text-xs justify-center"
           >
-            {copied ? '✅ Nusxalandi!' : '📋 Login va Parolni Nusxalash'}
+            {copied ? 'Nusxalandi!' : 'Login va Parolni Nusxalash'}
           </Button>
 
           <Button
@@ -276,7 +278,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
             icon={<Send className="w-3.5 h-3.5 text-blue-500" />}
             className="flex-1 text-xs justify-center border-blue-200 bg-blue-50/50 text-blue-800"
           >
-            💬 Telegram Orqali Yuborish
+            Telegram Orqali Yuborish
           </Button>
         </div>
 

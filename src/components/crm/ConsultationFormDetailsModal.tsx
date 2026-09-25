@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, FileText, CheckCircle2, User, GraduationCap, Compass, DollarSign, HelpCircle, Phone, Calendar, MapPin, Award } from 'lucide-react';
+import { Compass, DollarSign, FileText, GraduationCap, HelpCircle, User, X } from 'lucide-react';
 
 interface ConsultationFormDetailsModalProps {
   isOpen: boolean;
@@ -38,7 +38,7 @@ export const ConsultationFormDetailsModal: React.FC<ConsultationFormDetailsModal
                 </span>
               </h2>
               <p className="text-xs text-amber-400 font-bold tracking-wide">
-                📝 Bepul Maslahat So'rovnomasi Ma'lumotlari (5 Bo'lim)
+                <FileText className="w-4 h-4 inline-block mr-1.5 -mt-0.5" />Bepul Maslahat So'rovnomasi Ma'lumotlari (5 Bo'lim)
               </p>
             </div>
           </div>

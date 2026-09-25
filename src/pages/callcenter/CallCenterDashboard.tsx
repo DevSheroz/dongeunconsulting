@@ -4,7 +4,7 @@ import { useCentralData } from '../../hooks/useCentralData';
 import { KanbanBoard } from '../../components/crm/KanbanBoard';
 import { LeadModal } from '../../components/crm/LeadModal';
 import { Lead } from '../../types';
-import { PhoneCall, UserPlus, CheckCircle2, TrendingUp, CalendarCheck, LogOut, BrainCircuit } from 'lucide-react';
+import { BrainCircuit, LogOut, PhoneCall, Rocket } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/common/Button';
 
@@ -173,7 +173,7 @@ export const CallCenterDashboard: React.FC = () => {
           className="w-full sm:w-auto flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl uppercase tracking-wider transition-all shadow-md cursor-pointer border border-amber-300 whitespace-nowrap"
         >
           <BrainCircuit className="w-4 h-4" />
-          <span>Skriptlar & Testni Ochish 🚀</span>
+          <span className="inline-flex items-center gap-1.5">Skriptlar &amp; Testni Ochish <Rocket className="w-4 h-4" /></span>
         </button>
       </div>
 

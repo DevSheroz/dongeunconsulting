@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Award, Check, Sparkles, ExternalLink, Edit3 } from 'lucide-react';
+import { ArrowRight, Dot } from 'lucide-react';
 import { Button } from '../common/Button';
 import { TariffDetailModal, TariffItemDetail } from './TariffDetailModal';
 import { EditTariffModal, EditableTariff } from './EditTariffModal';
@@ -150,8 +150,9 @@ export const TariffMatrix: React.FC = () => {
                     <div className="text-xl font-black text-dongeun-royal my-1.5">{item.price}</div>
                     <ul className="space-y-1.5 mt-3 text-[11px] text-slate-600">
                       {(Array.isArray(item.includes) ? item.includes : []).map((inc, incIdx) => (
-                        <li key={incIdx} className="leading-snug">
-                          <span>• {inc}</span>
+                        <li key={incIdx} className="leading-snug flex items-start gap-1.5">
+                          <Dot className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-slate-400" />
+                          <span>{inc}</span>
                         </li>
                       ))}
                     </ul>
@@ -162,7 +163,7 @@ export const TariffMatrix: React.FC = () => {
                       onClick={() => handleCardClick(catIdx, itemIdx, cat.title, cat.subtitle, item)}
                       className="text-dongeun-royal hover:underline flex items-center gap-1"
                     >
-                      <span>Batafsil →</span>
+                      <span className="inline-flex items-center gap-1">Batafsil <ArrowRight className="w-3.5 h-3.5" /></span>
                     </button>
 
                     {/* Edit Button for Employees ONLY */}

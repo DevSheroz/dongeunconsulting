@@ -1,7 +1,7 @@
 import React from 'react';
 import { DocumentItem, DocumentStatus } from '../../types';
 import { formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
-import { ShieldCheck, FileCheck, CheckCircle2, Clock } from 'lucide-react';
+import { CheckCircle2, Clock, FileCheck, ShieldCheck } from 'lucide-react';
 
 interface DocumentChecklistProps {
   documents?: DocumentItem[];
@@ -106,7 +106,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                         : 'bg-amber-500 text-slate-950 border-amber-600'
                     }`}
                   >
-                    <option value="Verified">✅ Topshirildi</option>
+                    <option value="Verified">Topshirildi</option>
                     <option value="Required">⏳ Hali topshirmadi</option>
                   </select>
                 ) : (
@@ -117,7 +117,9 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                         : 'bg-amber-100 text-amber-800 border-amber-300'
                     }`}
                   >
-                    {isSubmitted ? '✅ Topshirildi' : '⏳ Hali topshirmadi'}
+                    {isSubmitted
+                      ? <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Topshirildi</span>
+                      : <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Hali topshirmadi</span>}
                   </span>
                 )}
               </div>
@@ -172,7 +174,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                               : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
                           }`}
                         >
-                          <option value="Verified">✅ Topshirildi</option>
+                          <option value="Verified">Topshirildi</option>
                           <option value="Required">⏳ Hali topshirmadi</option>
                         </select>
                       ) : (
@@ -183,7 +185,9 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                               : 'bg-amber-100 text-amber-800 border-amber-300'
                           }`}
                         >
-                          {isSubmitted ? '✅ Topshirildi' : '⏳ Hali topshirmadi'}
+                          {isSubmitted
+                            ? <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Topshirildi</span>
+                            : <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Hali topshirmadi</span>}
                         </span>
                       )}
                     </td>

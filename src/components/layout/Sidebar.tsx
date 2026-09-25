@@ -1,28 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import {
-  LayoutDashboard,
-  Users,
-  Kanban,
-  FileText,
-  CreditCard,
-  Settings,
-  LogOut,
-  GraduationCap,
-  CalendarCheck,
-  Activity,
-  Layers,
-  Award,
-  BookOpen,
-  Building2,
-  DollarSign,
-  Landmark,
-  UserCheck,
-  User as UserIcon,
-  Bell,
-  BrainCircuit
-} from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { Button } from '../common/Button';
 import { getNavLinks } from './navLinks';
 

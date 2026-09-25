@@ -1,25 +1,4 @@
-import {
-  LayoutDashboard,
-  Users,
-  Kanban,
-  FileText,
-  CreditCard,
-  Settings,
-  LogOut,
-  GraduationCap,
-  CalendarCheck,
-  Activity,
-  Layers,
-  Award,
-  BookOpen,
-  Building2,
-  DollarSign,
-  Landmark,
-  UserCheck,
-  User as UserIcon,
-  Bell,
-  BrainCircuit
-} from 'lucide-react';
+import { LayoutDashboard, Users, Kanban, FileText, CreditCard, Settings, GraduationCap, Activity, Layers, Award, BookOpen, Building2, DollarSign, Landmark, UserCheck, User as UserIcon, Bell, BrainCircuit } from 'lucide-react';
 import { UserRole } from '../../types';
 
 /**

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { UniversityItem } from '../../types';
 import { fetchUniversities, saveUniversity } from '../../lib/universities';
-import { Search, Building2, MapPin, Sparkles, Filter, CheckCircle2, GraduationCap, DollarSign, Award, Edit3, Plus } from 'lucide-react';
+import { Award, CheckCircle2, DollarSign, Edit3, Filter, GraduationCap, Landmark, MapPin, Plus, ScrollText, Search, Sparkles } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { EditUniversityModal } from '../../components/admin/EditUniversityModal';
 import { useAuth } from '../../contexts/AuthContext';
@@ -126,7 +126,7 @@ export const UniversitiesPage: React.FC = () => {
                 categoryFilter === 'BAKALAVRIAT' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              🎓 Bakalavriat ({bakCount})
+              <GraduationCap className="w-3.5 h-3.5" /> Bakalavriat ({bakCount})
             </button>
             <button
               onClick={() => setCategoryFilter('KOLLEJ')}
@@ -134,7 +134,7 @@ export const UniversitiesPage: React.FC = () => {
                 categoryFilter === 'KOLLEJ' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              🏛️ Kollejlar ({colCount})
+              <Landmark className="w-3.5 h-3.5" /> Kollejlar ({colCount})
             </button>
             <button
               onClick={() => setCategoryFilter('MAGISTRATURA')}
@@ -142,7 +142,7 @@ export const UniversitiesPage: React.FC = () => {
                 categoryFilter === 'MAGISTRATURA' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              📜 Magistratura ({magCount})
+              <ScrollText className="w-3.5 h-3.5" /> Magistratura ({magCount})
             </button>
           </div>
 
@@ -273,7 +273,7 @@ export const UniversitiesPage: React.FC = () => {
                     icon={<Edit3 className="w-3.5 h-3.5 text-sky-400" />}
                     className="border-slate-700 bg-slate-800 text-white"
                   >
-                    ✏️ Tahrirlash
+                    Tahrirlash
                   </Button>
                 )}
               </div>

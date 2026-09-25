@@ -5,7 +5,7 @@ import { useCentralData } from '../../hooks/useCentralData';
 import { TariffMatrix } from '../../components/finance/TariffMatrix';
 import { EditEmployeeModal, EmployeeRecord } from '../../components/admin/EditEmployeeModal';
 import { PROVISIONABLE_ROLES, ProvisionableRole } from '../../lib/supabase';
-import { ShieldCheck, Users, Activity, Settings, Database, Plus, Trash2, Award } from 'lucide-react';
+import { Activity, Award, Database, Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { formatDate } from '../../utils/formatters';
@@ -203,7 +203,7 @@ export const AdminDashboard: React.FC = () => {
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-extrabold uppercase text-slate-800">Mavjud Tizim Xodimlari</h3>
             <Button variant="primary" size="sm" onClick={() => handleOpenModal()} icon={<Plus className="w-4 h-4" />}>
-              + Yangi Xodim Yaratish
+              Yangi Xodim Yaratish
             </Button>
           </div>
 
@@ -232,7 +232,7 @@ export const AdminDashboard: React.FC = () => {
                     <td className="p-3 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Button variant="outline" size="sm" onClick={() => handleOpenModal(u as any)}>
-                          ✏️ Tahrirlash
+                          <Pencil className="w-3.5 h-3.5" /> Tahrirlash
                         </Button>
                         <button
                           onClick={() => handleDeleteEmployee(u.id)}
@@ -277,7 +277,7 @@ export const AdminDashboard: React.FC = () => {
                     onClick={() => handleOpenModal(u as any)}
                     className="flex-1 text-xs"
                   >
-                    ✏️ Tahrirlash
+                    <Pencil className="w-3.5 h-3.5" /> Tahrirlash
                   </Button>
                   <button
                     onClick={() => handleDeleteEmployee(u.id)}

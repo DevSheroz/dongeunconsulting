@@ -7,30 +7,7 @@ import { Footer } from './Footer';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationContext';
 import { ProfileAvatarModal } from '../profile/ProfileAvatarModal';
-import {
-  Menu,
-  X,
-  LogOut,
-  Bell,
-  Check,
-  LayoutDashboard,
-  Users,
-  Kanban,
-  Layers,
-  CalendarCheck,
-  Activity,
-  Award,
-  GraduationCap,
-  BookOpen,
-  FileText,
-  CreditCard,
-  Building2,
-  DollarSign,
-  Landmark,
-  UserCheck,
-  User as UserIcon,
-  Settings
-} from 'lucide-react';
+import { Menu, X, LogOut, Bell, Check } from 'lucide-react';
 import { Button } from '../common/Button';
 
 export const MainLayout: React.FC = () => {

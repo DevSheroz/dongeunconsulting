@@ -7,32 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { RoadmapTracker } from './RoadmapTracker';
 import { DocumentChecklist } from './DocumentChecklist';
 import { PaymentModal } from '../finance/PaymentModal';
-import {
-  User,
-  Phone,
-  Send,
-  Calendar,
-  CreditCard,
-  Award,
-  BookOpen,
-  GraduationCap,
-  Building,
-  UserCheck,
-  DollarSign,
-  Layers,
-  FileCheck,
-  Edit3,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  FileText,
-  Copy,
-  Check,
-  ShieldCheck,
-  Sparkles,
-  ExternalLink,
-  ArrowLeft,
-} from 'lucide-react';
+import { Building, Check, CheckCircle2, Clock, Copy, DollarSign, Edit3, FileCheck, FileText, GraduationCap, Layers, Plane, Save, Send, ShieldCheck, User, UserCheck } from 'lucide-react';
 import { formatDate, formatCurrency, generateTempPassword } from '../../utils/formatters';
 
 interface StudentDetailModalProps {
@@ -308,7 +283,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       🆔 {student.student_code}
                     </span>
                     <span className="text-xs font-extrabold bg-blue-500/20 text-blue-200 px-3 py-0.5 rounded-full border border-blue-400/30 backdrop-blur-md">
-                      🎓 {student.program}
+                      <GraduationCap className="w-3 h-3 inline-block mr-1 -mt-0.5" />{student.program}
                     </span>
                   </div>
 
@@ -500,7 +475,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     Bekor Qilish
                   </Button>
                   <Button variant="primary" size="sm" type="submit" className="bg-sky-600 hover:bg-sky-500 font-bold">
-                    💾 Saqlash
+                    <Save className="w-3.5 h-3.5" /> Saqlash
                   </Button>
                 </div>
               </form>
@@ -944,7 +919,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       icon={<Edit3 className="w-4 h-4 text-amber-400" />}
                       className="text-xs font-bold text-amber-300 border-amber-500/30 bg-amber-950/30 hover:bg-amber-900/50 cursor-pointer"
                     >
-                      ✏️ Tahrirlash
+                      Tahrirlash
                     </Button>
 
                     <Button
@@ -953,7 +928,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       onClick={handleMarkAsInKorea}
                       className="text-xs font-black bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white shadow-lg shadow-sky-950/50 cursor-pointer border border-sky-400/40"
                     >
-                      ✈️ Koreyaga Ketgan Deb Belgilash
+                      <Plane className="w-3.5 h-3.5" /> Koreyaga Ketgan Deb Belgilash
                     </Button>
                   </div>
 
@@ -968,7 +943,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       icon={<Layers className="w-4 h-4" />}
                       className="bg-gradient-to-r from-dongeun-royal to-blue-600 hover:from-blue-600 hover:to-indigo-600 text-white font-black shadow-lg shadow-blue-950/50 cursor-pointer"
                     >
-                      🗺️ 16-Bosqich Yo‘l Xaritasi
+                      16-Bosqich Yo‘l Xaritasi
                     </Button>
 
                     <Button
@@ -981,7 +956,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       icon={<FileCheck className="w-4 h-4 text-purple-400" />}
                       className="text-xs font-bold text-purple-300 border-purple-500/30 bg-purple-950/30 hover:bg-purple-900/50 cursor-pointer"
                     >
-                      📁 Hujjatlar Tekshiruvi
+                      Hujjatlar Tekshiruvi
                     </Button>
 
                     <Button

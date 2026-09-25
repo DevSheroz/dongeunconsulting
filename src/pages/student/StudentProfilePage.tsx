@@ -1,7 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCentralData } from '../../hooks/useCentralData';
-import { GraduationCap, Phone, User, Award, BookOpen, FileText, ShieldCheck, Mail, Calendar, MapPin } from 'lucide-react';
+import { Award, GraduationCap, User } from 'lucide-react';
 import { formatDate } from '../../utils/formatters';
 
 export const StudentProfilePage: React.FC = () => {
@@ -31,7 +31,7 @@ export const StudentProfilePage: React.FC = () => {
       <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-950 text-sky-400 font-extrabold text-2xl shadow-lg border border-sky-400/40">
-            🎓
+            <GraduationCap className="w-8 h-8" />
           </div>
           <div>
             <div className="flex items-center gap-2">

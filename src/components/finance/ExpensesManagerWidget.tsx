@@ -3,26 +3,7 @@ import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Expense, ExpenseCategory, ExpensePeriod } from '../../types';
 import { formatCurrency, formatDate } from '../../utils/formatters';
-import {
-  TrendingDown,
-  Plus,
-  Calendar,
-  Filter,
-  Search,
-  Pencil,
-  PieChart,
-  BarChart3,
-  DollarSign,
-  Briefcase,
-  Megaphone,
-  Building2,
-  FileText,
-  Truck,
-  Check,
-  X,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
+import { Plus, Calendar, Filter, Search, Pencil, PieChart, BarChart3, DollarSign, Briefcase, Megaphone, Building2, FileText, Truck, X, ShieldCheck, Users } from 'lucide-react';
 
 const CATEGORY_COLORS: Record<ExpenseCategory, { bg: string; text: string; border: string; icon: React.ReactNode }> = {
   'Ofis Ijarasi': {
@@ -252,7 +233,7 @@ export const ExpensesManagerWidget: React.FC = () => {
             className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-3 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg transition-all border border-amber-300 cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
-            <span>+ Yangi Xarajat Yozish</span>
+            <span>Yangi Xarajat Yozish</span>
           </button>
         </div>
       </div>

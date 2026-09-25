@@ -5,7 +5,7 @@ import { Button } from '../common/Button';
 import { UserRole } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { generateTempPassword } from '../../utils/formatters';
-import { User, Phone, Mail, Lock, Shield, Award, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { Award, CheckCircle2, Eye, EyeOff, Lock, Mail, Pencil, Phone, Shield, User, UserPlus } from 'lucide-react';
 
 export interface EmployeeRecord {
   id: string;
@@ -120,7 +120,9 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={employee ? `✏️ XODIM MA’LUMOTLARINI TAHRIRLASH` : `➕ YANGI XODIM QO‘SHISH`}
+      title={employee
+        ? <><Pencil className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> XODIM MA’LUMOTLARINI TAHRIRLASH</>
+        : <><UserPlus className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> YANGI XODIM QO‘SHISH</>}
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
@@ -206,10 +208,10 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
               title={canSetPassword ? undefined : 'Rolni faqat ADMIN o‘zgartira oladi'}
               className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2.5 font-bold text-slate-900 focus:outline-none focus:border-dongeun-royal disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
             >
-              <option value="CONSULTANT">👨‍💼 KONSULTANT</option>
-              <option value="CALL_CENTER">📞 CALL CENTER OPERATORI</option>
-              <option value="DIRECTOR">👔 RAHBAR (DIRECTOR)</option>
-              <option value="ADMIN">⚡ ADMIN (ADMINISTRATOR)</option>
+              <option value="CONSULTANT">‍ KONSULTANT</option>
+              <option value="CALL_CENTER">CALL CENTER OPERATORI</option>
+              <option value="DIRECTOR">RAHBAR (DIRECTOR)</option>
+              <option value="ADMIN">ADMIN (ADMINISTRATOR)</option>
             </select>
           </div>
 

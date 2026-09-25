@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { User as UserIcon, Shield, Phone, Mail, Camera, Key, Save, CheckCircle2, Lock, Sparkles, Award } from 'lucide-react';
+import { Camera, CheckCircle2, Key, Lock, Save, Shield, User as UserIcon, UserCircle } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { ProfileAvatarModal } from '../../components/profile/ProfileAvatarModal';
@@ -49,7 +49,7 @@ export const UserProfilePage: React.FC = () => {
       alert('Yangi parollar mos kelmadi! Iltimos, qayta tekshiring.');
       return;
     }
-    setPassSuccessMsg('✅ Parolingiz muvaffaqiyatli yangilandi!');
+    setPassSuccessMsg('Parolingiz muvaffaqiyatli yangilandi!');
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
@@ -65,7 +65,7 @@ export const UserProfilePage: React.FC = () => {
             <UserIcon className="w-4 h-4 text-sky-400" />
             <span>SHAXSIY PROFIL BOSHGARUVI</span>
           </div>
-          <h2 className="text-xl font-black mt-1 text-white">👤 Mening Profilim va Xavfsizlik Paneli</h2>
+          <h2 className="text-xl font-black mt-1 text-white flex items-center gap-2"><UserCircle className="w-5 h-5" /> Mening Profilim va Xavfsizlik Paneli</h2>
           <p className="text-xs text-slate-300 mt-0.5">
             Profil rasmingiz, shaxsiy ma’lumotlaringiz hamda parolingizni boshqarish bo‘limi
           </p>
@@ -78,7 +78,7 @@ export const UserProfilePage: React.FC = () => {
           icon={<Camera className="w-4 h-4" />}
           className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold text-xs py-2.5 shadow-lg shadow-sky-900/40"
         >
-          📷 Profil Rasmini O‘zgartirish
+          Profil Rasmini O‘zgartirish
         </Button>
       </div>
 
@@ -130,7 +130,7 @@ export const UserProfilePage: React.FC = () => {
             onClick={() => setIsAvatarModalOpen(true)}
             className="w-full mt-6 border-slate-700 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs py-2 justify-center"
           >
-            📷 Rasm Yuklash / O‘chirish
+            <Camera className="w-3.5 h-3.5" /> Rasm Yuklash / O‘chirish
           </Button>
         </div>
 

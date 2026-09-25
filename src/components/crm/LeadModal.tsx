@@ -7,7 +7,7 @@ import { UniversityItem } from '../../types';
 import { Lead, LeadSource, LeadStatus, CallAttempt } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatDate } from '../../utils/formatters';
-import { PhoneCall, Clock, CheckCircle2, User, AlertCircle } from 'lucide-react';
+import { PhoneCall } from 'lucide-react';
 
 interface LeadModalProps {
   isOpen: boolean;
@@ -214,7 +214,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                   <div>{num}-Qo‘ng‘iroq</div>
                   {existing && (
                     <span className="block text-[10px] font-bold truncate mt-0.5 opacity-90">
-                      {existing.call_status === 'Javob Berdi' ? '🟢 Javob Berdi' : existing.call_status === 'Gushakni ko‘tarmadi' ? '🔴 Ko‘tarmadi' : '🟡 ' + existing.call_status}
+                      {existing.call_status === 'Javob Berdi' ? 'Javob Berdi' : existing.call_status === 'Gushakni ko‘tarmadi' ? 'Ko‘tarmadi' : existing.call_status}
                     </span>
                   )}
                 </button>
@@ -269,10 +269,10 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                       onChange={(e) => updateCurrentAttempt({ call_status: e.target.value as any })}
                       className="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white text-slate-900 p-2.5 focus:outline-none focus:border-sky-500 font-bold"
                     >
-                      <option value="Javob Berdi">🟢 Javob Berdi (Gaplashildi)</option>
-                      <option value="Gushakni ko‘tarmadi">🔴 Gushakni ko‘tarmadi / Band</option>
-                      <option value="O‘chirilgan">🟡 O‘chirilgan / Xizmat doirasida emas</option>
-                      <option value="Qayta bog‘lanishni so‘radi">🔵 Qayta bog‘lanishni so‘radi</option>
+                      <option value="Javob Berdi">Javob Berdi (Gaplashildi)</option>
+                      <option value="Gushakni ko‘tarmadi">Gushakni ko‘tarmadi / Band</option>
+                      <option value="O‘chirilgan">O‘chirilgan / Xizmat doirasida emas</option>
+                      <option value="Qayta bog‘lanishni so‘radi">Qayta bog‘lanishni so‘radi</option>
                     </select>
                   </div>
 
@@ -397,14 +397,14 @@ export const LeadModal: React.FC<LeadModalProps> = ({
               onChange={(e) => setLeadSource(e.target.value as LeadSource)}
               className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-bold"
             >
-              <option value="Instagram">📸 Instagram Business</option>
-              <option value="Telegram">✈️ Telegram Bot / Kanal</option>
-              <option value="Website">🌐 Rasmiy Vebsayt</option>
-              <option value="Banner">🪧 Banner / Reklama</option>
-              <option value="Call Center">📞 Call Center Qo‘ng‘iroq</option>
-              <option value="Referral">🤝 Do‘st Taklifi (Referral)</option>
-              <option value="Friend">👤 Tanishlar Tavsiyasi</option>
-              <option value="Other">🔍 Boshqa Manba</option>
+              <option value="Instagram">Instagram Business</option>
+              <option value="Telegram">Telegram Bot / Kanal</option>
+              <option value="Website">Rasmiy Vebsayt</option>
+              <option value="Banner">Banner / Reklama</option>
+              <option value="Call Center">Call Center Qo‘ng‘iroq</option>
+              <option value="Referral">Do‘st Taklifi (Referral)</option>
+              <option value="Friend">Tanishlar Tavsiyasi</option>
+              <option value="Other">Boshqa Manba</option>
             </select>
           </div>
           <Input

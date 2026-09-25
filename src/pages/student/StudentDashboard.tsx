@@ -6,7 +6,7 @@ import { RoadmapTracker } from '../../components/student/RoadmapTracker';
 import { DocumentChecklist } from '../../components/student/DocumentChecklist';
 import { TariffChangeRequestModal } from '../../components/student/TariffChangeRequestModal';
 import { KdbBankInfoPage } from '../kdb/KdbBankInfoPage';
-import { GraduationCap, Phone, User, FileText, CreditCard, Layers, ExternalLink, ShieldCheck, Globe, RefreshCw, Camera, Upload, Landmark } from 'lucide-react';
+import { Camera, CreditCard, FileText, Globe, GraduationCap, Landmark, Layers, RefreshCw, Upload } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { Button } from '../../components/common/Button';
 import { uploadAvatarFile, getSignedAvatarUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
@@ -193,7 +193,7 @@ export const StudentDashboard: React.FC = () => {
                 {avatarUrl ? (
                   <img src={avatarUrl} alt="Talaba surati" className="h-full w-full object-cover" />
                 ) : (
-                  <span>🎓</span>
+                  <GraduationCap className="w-5 h-5" />
                 )}
                 {/* Overlay Camera Icon on Hover */}
                 <div className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity">
@@ -238,7 +238,7 @@ export const StudentDashboard: React.FC = () => {
               icon={<RefreshCw className={`w-4 h-4 text-sky-400 ${pendingRequest ? 'animate-spin' : ''}`} />}
               className="bg-slate-900/90 border-sky-400/50 text-sky-300 font-bold hover:bg-slate-800 text-xs py-2.5"
             >
-              {pendingRequest ? '⏳ So‘rov Yuborildi (Kutilmoqda)' : '🔄 Tarifimni O‘zgartirish So‘rovi'}
+              {pendingRequest ? 'So‘rov Yuborildi (Kutilmoqda)' : 'Tarifimni O‘zgartirish So‘rovi'}
             </Button>
 
             <Button

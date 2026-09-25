@@ -4,7 +4,7 @@ import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { Student } from '../../types';
 import { generateReceiptRef } from '../../utils/formatters';
-import { DollarSign, CreditCard, Receipt, FileText, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, CreditCard, DollarSign, Receipt } from 'lucide-react';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -83,7 +83,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`💳 To‘lov Qabul Qilish — ${resolvedName}`}
+      title={<><CreditCard className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> To‘lov Qabul Qilish — {resolvedName}</>}
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
@@ -123,10 +123,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             onChange={(e) => setPaymentMethod(e.target.value as any)}
             className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2.5 text-slate-900 font-semibold focus:border-dongeun-royal focus:outline-none"
           >
-            <option value="Naqd">💵 Naqd Pul (Kassa)</option>
-            <option value="Bank O‘tkazmasi">🏦 Bank O‘tkazmasi (Rasmiy)</option>
-            <option value="Karta">💳 Terminal / Bank Kartasi</option>
-            <option value="Boshqa">📌 Boshqa To‘lov Usuli</option>
+            <option value="Naqd">Naqd Pul (Kassa)</option>
+            <option value="Bank O‘tkazmasi">Bank O‘tkazmasi (Rasmiy)</option>
+            <option value="Karta">Terminal / Bank Kartasi</option>
+            <option value="Boshqa">Boshqa To‘lov Usuli</option>
           </select>
         </div>
 

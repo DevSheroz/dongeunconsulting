@@ -1,5 +1,5 @@
 import React from 'react';
-import { Landmark, AlertTriangle, CheckCircle2, Info, GraduationCap, Briefcase } from 'lucide-react';
+import { AlertTriangle, Briefcase, CheckCircle2, GraduationCap, Info, Landmark } from 'lucide-react';
 
 export const KdbBankInfoPage: React.FC = () => {
   return (
@@ -12,7 +12,7 @@ export const KdbBankInfoPage: React.FC = () => {
             <span>DONG-EUN CONSULTING RASMIY MA’LUMOTNOMASI</span>
           </div>
           <h2 className="text-xl font-black mt-1 text-white">
-            🏛️ KDB BANK SHO‘T MA’LUMOTLARI VA VIZA DEPOZIT SHARTLARI (KOREYA)
+            <Landmark className="w-5 h-5 inline-block mr-2 -mt-1" />KDB BANK SHO‘T MA’LUMOTLARI VA VIZA DEPOZIT SHARTLARI (KOREYA)
           </h2>
           <p className="text-xs text-slate-300 mt-0.5">
             Koreya elchixonasi va universitetlari talab qiladigan bank depozit muzlatish va moliyaviy kafolat ko‘rsatkichlari

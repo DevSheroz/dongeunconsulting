@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { EditEmployeeModal, EmployeeRecord } from '../../components/admin/EditEmployeeModal';
-import { Search, Plus, UserCheck, Shield, Phone, Mail, Award, Edit3, Trash2, Users } from 'lucide-react';
+import { Edit3, Plus, Search, Trash2, Users } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { useCentralData } from '../../hooks/useCentralData';
 import { PROVISIONABLE_ROLES, ProvisionableRole } from '../../lib/supabase';
@@ -151,7 +151,7 @@ ${result.error}`);
           icon={<Plus className="w-4 h-4" />}
           className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg shadow-emerald-950/40 text-xs py-2.5"
         >
-          + Yangi Xodim Qo‘shish
+          Yangi Xodim Qo‘shish
         </Button>
       </div>
 
@@ -257,7 +257,7 @@ ${result.error}`);
                 icon={<Edit3 className="w-3.5 h-3.5 text-dongeun-royal" />}
                 className="text-xs font-bold text-dongeun-royal border-dongeun-royal/30 hover:bg-blue-50"
               >
-                ✏️ Xodimni Tahrirlash
+                Xodimni Tahrirlash
               </Button>
 
               <button

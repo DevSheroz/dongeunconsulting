@@ -7,7 +7,7 @@ import { PaymentModal } from '../../components/finance/PaymentModal';
 import { StudentDetailModal } from '../../components/student/StudentDetailModal';
 import { PendingTariffRequestsWidget } from '../../components/crm/PendingTariffRequestsWidget';
 import { Student, StageStatus, DocumentStatus, Contract } from '../../types';
-import { Users, Layers, FileCheck, Search, Filter, Phone, UserCheck, DollarSign, Plus, User as UserIcon, Eye, Trash2 } from 'lucide-react';
+import { CircleDot, DollarSign, FileCheck, Filter, GraduationCap, Layers, Plane, Trash2, User as UserIcon, UserCheck, Users } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
 import { Button } from '../../components/common/Button';
 
@@ -146,7 +146,7 @@ export const ConsultantDashboard: React.FC = () => {
             icon={<DollarSign className="w-4 h-4" />}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 shadow-lg shadow-emerald-950/40"
           >
-            + To‘lov Qabul Qilish (Kassa)
+            To‘lov Qabul Qilish (Kassa)
           </Button>
         </div>
       </div>
@@ -173,7 +173,7 @@ export const ConsultantDashboard: React.FC = () => {
           </div>
 
           <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
-            <div className="text-[10px] font-bold text-slate-400 uppercase">✈️ Koreyaga Ketgan</div>
+            <div className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1.5"><Plane className="w-3 h-3" /> Koreyaga Ketgan</div>
             <div className="text-base sm:text-lg font-black text-emerald-400 mt-1">{koreaStudentsList.length} ta</div>
           </div>
 
@@ -212,7 +212,7 @@ export const ConsultantDashboard: React.FC = () => {
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                🟢 Aktiv ({activeStudentsList.length})
+                <CircleDot className="w-3.5 h-3.5" /> Aktiv ({activeStudentsList.length})
               </button>
 
               <button
@@ -224,7 +224,7 @@ export const ConsultantDashboard: React.FC = () => {
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                ✈️ Koreyada ({koreaStudentsList.length})
+                <Plane className="w-3.5 h-3.5" /> Koreyada ({koreaStudentsList.length})
               </button>
 
               <button
@@ -268,7 +268,7 @@ export const ConsultantDashboard: React.FC = () => {
                         <span className="font-extrabold text-sm truncate">{student?.full_name || 'Talaba'}</span>
                         {isInKorea && (
                           <span className="text-[9px] font-black bg-sky-500 text-white px-1.5 py-0.2 rounded-full">
-                            ✈️ KOREYADA
+                            <Plane className="w-2.5 h-2.5" /> KOREYADA
                           </span>
                         )}
                       </div>
@@ -279,7 +279,7 @@ export const ConsultantDashboard: React.FC = () => {
 
                     <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between">
                       <span className={`text-[10px] font-semibold ${isSelected ? 'text-sky-200' : 'text-slate-400'}`}>
-                        🎓 {student?.desired_university || 'Koreya Univ.'}
+                        <GraduationCap className="w-3 h-3 inline-block mr-1 -mt-0.5" />{student?.desired_university || 'Koreya Univ.'}
                       </span>
                       {canDelete(student) && (
                       <button

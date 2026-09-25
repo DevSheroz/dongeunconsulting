@@ -1440,7 +1440,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     addNotification({
       target_role: 'STUDENT',
       student_id: studentId,
-      title: 'Yo‘l Xaritangiz Yangilandi 🎓',
+      title: 'Yo‘l Xaritangiz Yangilandi',
       message: `Konsultatsiyangiz ${stageNumber}-bosqich: "${stageName}" ga (${newStatus}) o‘tkazildi.`,
       type: 'info',
     });
@@ -1831,7 +1831,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     ['CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN'].forEach((r) => {
       addNotification({
         target_role: r as any,
-        title: '🔔 TARIFNI O‘ZGARTIRISH SO‘ROVI',
+        title: 'TARIFNI O‘ZGARTIRISH SO‘ROVI',
         message: notifyMessage,
         type: 'warning',
       });
@@ -1910,14 +1910,14 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     addNotification({
       target_role: 'STUDENT',
       student_id: req.student_id,
-      title: 'Tarifingiz Muvaffaqiyatli Yangilandi! 🎉',
+      title: 'Tarifingiz Muvaffaqiyatli Yangilandi!',
       message: `Tarif paketingiz tasdiqlandi va rasman "${req.new_package}" (${req.new_price}) ga o‘zgartirildi. Shartnoma balansingiz avtomatik yangilandi.`,
       type: 'success',
     });
 
     addNotification({
       target_role: 'DIRECTOR',
-      title: 'Tarif O‘zgarishi va Shartnoma Yangilandi 💵',
+      title: 'Tarif O‘zgarishi va Shartnoma Yangilandi',
       message: `Xodim ${reviewerName} talabaning ${req.student_name} tarifini "${req.new_package}" (${req.new_price}) ga tasdiqladi.`,
       type: 'success',
     });
@@ -1947,7 +1947,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     addNotification({
       target_role: 'STUDENT',
       student_id: req.student_id,
-      title: 'Tarif So‘rovingiz Rad Etildi ⚠️',
+      title: 'Tarif So‘rovingiz Rad Etildi',
       message: `Tarifingizni "${req.new_package}" ga o‘zgartirish so‘rovi xodimlar tomonidan rad etildi. Qo‘shimcha ma’lumot uchun konsultantingizga murojaat qiling.`,
       type: 'error',
     });
@@ -1964,7 +1964,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     logActivity(expenseData.logged_by, 'Xarajat Kiritildi', 'Expenses', newExpense.id, null, newExpense);
     addNotification({
       target_role: 'DIRECTOR',
-      title: '💳 YANGI XARAJAT KIRITILDI',
+      title: 'YANGI XARAJAT KIRITILDI',
       message: `${expenseData.logged_by} tomonidan "${expenseData.title}" ($${expenseData.amount}) xarajati kiritildi.`,
       type: 'info',
     });

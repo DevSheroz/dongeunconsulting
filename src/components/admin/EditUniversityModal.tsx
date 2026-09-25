@@ -3,7 +3,7 @@ import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { UniversityItem } from '../../types';
-import { Building2, MapPin, DollarSign, Sparkles, CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { Check, CheckCircle2, Pencil, Plus, Trash2, X, XCircle, Zap } from 'lucide-react';
 
 interface EditUniversityModalProps {
   isOpen: boolean;
@@ -120,7 +120,9 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={university ? `✏️ UNIVERSITET TAHRIRLASH (#${university.number})` : '➕ YANGI KOREYA UNIVERSITETINI QO‘SHISH'}
+      title={university
+        ? <><Pencil className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> UNIVERSITET TAHRIRLASH (#{university.number})</>
+        : <><Plus className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> YANGI KOREYA UNIVERSITETINI QO‘SHISH</>}
       maxWidth="xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
@@ -152,9 +154,9 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
               onChange={(e) => setCategory(e.target.value as 'KOLLEJ' | 'MAGISTRATURA' | 'BAKALAVRIAT')}
               className="w-full text-xs rounded-xl border-2 border-slate-300 bg-white p-3 font-black text-slate-900 focus:outline-none focus:border-sky-500 shadow-xs"
             >
-              <option value="KOLLEJ">🛠️ Kasbiy ta'lim (Kollej / D-2-1)</option>
-              <option value="BAKALAVRIAT">🎓 Bakalavr (Bakalavriat / D-2-2)</option>
-              <option value="MAGISTRATURA">📜 Magistratura (D-2-3 / D-2-4)</option>
+              <option value="KOLLEJ">Kasbiy ta'lim (Kollej / D-2-1)</option>
+              <option value="BAKALAVRIAT">Bakalavr (Bakalavriat / D-2-2)</option>
+              <option value="MAGISTRATURA">Magistratura (D-2-3 / D-2-4)</option>
             </select>
           </div>
 
@@ -195,7 +197,7 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
           {/* E-VISA Belgilash Radiolari */}
           <div className="col-span-1 sm:col-span-2 bg-emerald-50/80 p-3.5 rounded-2xl border-2 border-emerald-200">
             <label className="block text-xs font-black text-emerald-950 uppercase tracking-wider mb-2">
-              ⚡ ELEKTRON VIZA (E-VISA) SUPPORT STATUSI:
+              <Zap className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" />ELEKTRON VIZA (E-VISA) SUPPORT STATUSI:
             </label>
             <div className="flex items-center gap-6">
               <label className="flex items-center gap-2 cursor-pointer text-xs font-black text-emerald-900">
@@ -206,7 +208,7 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
                   onChange={() => setEVisaAvailable(true)}
                   className="w-4 h-4 text-emerald-600 focus:ring-emerald-500"
                 />
-                <span>🟢 Ha, E-VISA (Elektron Viza) Mavjud</span>
+                <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> Ha, E-VISA (Elektron Viza) Mavjud</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer text-xs font-black text-slate-700">
@@ -217,7 +219,7 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
                   onChange={() => setEVisaAvailable(false)}
                   className="w-4 h-4 text-slate-500 focus:ring-slate-400"
                 />
-                <span>🔴 Yo'q, Oddiy Viza</span>
+                <span className="inline-flex items-center gap-1.5"><XCircle className="w-3.5 h-3.5" /> Yo'q, Oddiy Viza</span>
               </label>
             </div>
           </div>
@@ -233,7 +235,7 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
               <span key={idx} className="bg-blue-50 text-blue-900 font-bold px-2 py-1 rounded border border-blue-200 flex items-center gap-1.5 text-[11px]">
                 <span>{m}</span>
                 <button type="button" onClick={() => setMajors(majors.filter((_, i) => i !== idx))} className="text-red-500 hover:text-red-700">
-                  ×
+                  <X className="w-3 h-3" />
                 </button>
               </span>
             ))}
@@ -261,7 +263,7 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
           <div className="space-y-1.5">
             {requirements.map((req, idx) => (
               <div key={idx} className="flex items-center justify-between bg-slate-50 p-2 rounded border border-slate-200 text-xs">
-                <span>✅ {req}</span>
+                <span className="inline-flex items-start gap-1.5"><Check className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />{req}</span>
                 <button type="button" onClick={() => setRequirements(requirements.filter((_, i) => i !== idx))} className="text-red-500">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -293,7 +295,7 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
               <span key={idx} className="bg-emerald-50 text-emerald-900 font-bold px-2 py-1 rounded border border-emerald-200 flex items-center gap-1.5 text-[11px]">
                 <span>{disc}</span>
                 <button type="button" onClick={() => setDiscounts(discounts.filter((_, i) => i !== idx))} className="text-red-500">
-                  ×
+                  <X className="w-3 h-3" />
                 </button>
               </span>
             ))}

@@ -4,7 +4,7 @@ import { useCentralData } from '../../hooks/useCentralData';
 import { KdbAndVisaDisclaimer } from '../../components/finance/KdbAndVisaDisclaimer';
 import { PendingTariffRequestsWidget } from '../../components/crm/PendingTariffRequestsWidget';
 import { ExpensesManagerWidget } from '../../components/finance/ExpensesManagerWidget';
-import { Activity, Users, DollarSign, TrendingUp, Shield, Award, ArrowUpRight, Phone, FileText, PieChart, BarChart3, Layers, CheckCircle2, Instagram, Send, Globe, Megaphone, CreditCard } from 'lucide-react';
+import { Activity, Users, DollarSign, Shield, ArrowUpRight, FileText, PieChart, BarChart3, CheckCircle2, Instagram, CreditCard } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 export const DirectorDashboard: React.FC = () => {
@@ -278,10 +278,10 @@ export const DirectorDashboard: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pt-1">
           {[
             {
-              name: '📝 Bepul Maslahat So‘rovnomasi',
+              name: 'Bepul Maslahat So‘rovnomasi',
               count: leads.filter((l) => (l?.lead_source as any) === 'So\'rovnoma' || (l?.notes && l.notes.includes('So\'rovnoma'))).length,
               barColor: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600',
-              badge: '🟢 Vebsayt So‘rovnomasi'
+              badge: 'Vebsayt So‘rovnomasi'
             },
             {
               name: 'Instagram',

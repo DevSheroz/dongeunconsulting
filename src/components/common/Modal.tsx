@@ -5,7 +5,8 @@ import { X } from 'lucide-react';
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  /** ReactNode so a title can lead with an icon component, not an emoji. */
+  title: React.ReactNode;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | '5xl' | '1028px';
 }
@@ -59,7 +60,9 @@ export const Modal: React.FC<ModalProps> = ({
           {/* Header (Only rendered if title is provided) */}
           {title ? (
             <div className="flex items-center justify-between border-b border-slate-100 p-4 sm:p-5 bg-slate-50/50">
-              <h3 className="text-sm sm:text-base font-black text-slate-900 pr-2">{title}</h3>
+              <h3 className="flex items-center gap-2 text-sm sm:text-base font-black text-slate-900 pr-2">
+                {title}
+              </h3>
               <button
                 type="button"
                 onClick={onClose}

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
-import { Award, Plus, Trash2, CheckCircle2, DollarSign } from 'lucide-react';
+import { Check, CheckCircle2, Pencil, Plus, Trash2 } from 'lucide-react';
 
 export interface EditableTariff {
   categoryIndex: number;
@@ -75,12 +75,12 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`✏️ TARIF PAKETINI TAHRIRLASH — ${tariff.categoryTitle}`}
+      title={<><Pencil className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TARIF PAKETINI TAHRIRLASH — {tariff.categoryTitle}</>}
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
         <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 text-blue-950 font-bold leading-relaxed text-xs shadow-xs">
-          ✏️ <strong>MUSTAQIL TARIF TAHRIRI:</strong> Ushbu <u>"{name}"</u> tarifi bo‘yicha o‘zgarishlar faqat mana shu <strong>{tariff.categoryTitle}</strong> bo‘limida saqlanadi va boshqa bo‘limlarga umuman ta'sir qilmaydi!
+          <Pencil className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" /><strong>MUSTAQIL TARIF TAHRIRI:</strong> Ushbu <u>"{name}"</u> tarifi bo‘yicha o‘zgarishlar faqat mana shu <strong>{tariff.categoryTitle}</strong> bo‘limida saqlanadi va boshqa bo‘limlarga umuman ta'sir qilmaydi!
         </div>
 
         {/* Form Inputs Grid */}
@@ -123,7 +123,7 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
           <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
             {includes.map((inc, idx) => (
               <div key={idx} className="flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200">
-                <span className="font-semibold text-slate-800 text-xs truncate">✅ {inc}</span>
+                <span className="font-semibold text-slate-800 text-xs truncate flex items-center gap-1.5"><Check className="w-3.5 h-3.5 flex-shrink-0" />{inc}</span>
                 <button
                   type="button"
                   onClick={() => handleRemoveInclude(idx)}

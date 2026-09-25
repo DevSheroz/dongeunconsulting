@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, CheckCircle2, ChevronRight, ChevronLeft, Send, Sparkles, FileText } from 'lucide-react';
+import { Check, CheckCircle2, ChevronLeft, ChevronRight, Send, X } from 'lucide-react';
 import { useCentralData } from '../../hooks/useCentralData';
 
 interface ConsultationFormModalProps {
@@ -174,7 +174,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                       : 'bg-slate-300 text-slate-700'
                   }`}
                 >
-                  {currentStep > s.num ? '✓' : s.num}
+                  {currentStep > s.num ? <Check className="w-3.5 h-3.5" /> : s.num}
                 </span>
                 <span className="hidden md:inline text-sm sm:text-base">{s.label}</span>
               </div>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { Award, CheckCircle2, XCircle, Clock, ArrowRight } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, ArrowRight } from 'lucide-react';
 import { Button } from '../common/Button';
 import { formatDate } from '../../utils/formatters';
 
@@ -89,7 +89,7 @@ export const PendingTariffRequestsWidget: React.FC = () => {
                 icon={<CheckCircle2 className="w-4 h-4" />}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
               >
-                {busyId === req.id ? 'Tasdiqlanmoqda…' : '✅ Rozilik Berish (Tasdiqlash)'}
+                {busyId === req.id ? 'Tasdiqlanmoqda…' : 'Rozilik Berish (Tasdiqlash)'}
               </Button>
             </div>
           </div>
