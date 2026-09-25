@@ -102,6 +102,24 @@ export interface EmployeeLearningProgress {
  * status is not exactly one of these matches no column and renders nowhere.
  * Kept in step with the leads_status_check constraint in the database.
  */
+/**
+ * The same ten stages as a runtime array. leads.status is constrained to these
+ * by leads_status_check in the database, so a Kanban column named anything
+ * else is a column no lead can ever be moved into.
+ */
+export const LEAD_STATUSES = [
+  'Yangi Murojaat',
+  'Aloqaga Chiqildi',
+  'Qayta Bog‘lanish',
+  'Qiziqish Bildirdi',
+  'Konsultatsiyaga Yozildi',
+  'Konsultatsiyada',
+  'Taklif Berildi',
+  'Shartnoma Tuzildi',
+  'Talabaga Aylantirildi',
+  'Rad Etildi',
+] as const;
+
 export type LeadStatus =
   | 'Yangi Murojaat'
   | 'Aloqaga Chiqildi'

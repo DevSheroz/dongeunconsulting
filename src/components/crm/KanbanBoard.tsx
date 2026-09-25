@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Lead, LeadStatus } from '../../types';
+import { Lead, LeadStatus, LEAD_STATUSES } from '../../types';
 import { getLeadStatusBadgeColor, formatDate } from '../../utils/formatters';
 import { migrateLocalStores, fetchKanbanColumns, saveKanbanColumns } from '../../lib/cloudSync';
-import { ChevronLeft, ChevronRight, Edit3, Filter, GraduationCap, GripVertical, Kanban as KanbanIcon, Phone, Plus, Search, Sparkles, UserCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Edit3, Filter, GraduationCap, GripVertical, Kanban as KanbanIcon, Phone, Plus, Search, Sparkles, Trash2, UserCheck } from 'lucide-react';
 import { Button } from '../common/Button';
 import { DynamicColumnModal } from './DynamicColumnModal';
 import { ConvertLeadModal } from './ConvertLeadModal';
@@ -124,17 +124,74 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     return matchesSearch && matchesSource;
   });
 
+  /**
+   * leads.status is constrained to LEAD_STATUSES, so a column with any other
+   * name can be created but never receive a lead — the drop would be rejected
+   * by the database. Refuse it up front instead of letting someone build a
+   * column that silently does nothing.
+   */
+  const isUsableColumnName = (name: string) =>
+    (LEAD_STATUSES as readonly string[]).includes(name);
+
   const handleAddCustomColumn = (colName: string) => {
-    if (!columns.includes(colName)) {
-      commitOrder([...columns, colName]);
+    const trimmed = colName.trim();
+    if (!trimmed || columns.includes(trimmed)) return;
+    if (!isUsableColumnName(trimmed)) {
+      alert(
+        `"${trimmed}" nomi bilan ustun qo‘shib bo‘lmaydi.\n\n` +
+          'Lid holatlari quyidagi ro‘yxat bilan cheklangan:\n\n' +
+          LEAD_STATUSES.join('\n')
+      );
+      return;
     }
+    commitOrder([...columns, trimmed]);
   };
+
+  /**
+    * Removing a column.
+    *
+    * A lead only appears on the board if its status matches a column name, so
+    * deleting a column that still holds leads would make them invisible rather
+    * than deleting them — the exact failure that hid 32 leads earlier. The
+    * column is therefore only removable once it is empty.
+    *
+    * Auto-discovery re-creates a column for any status found in the data, so a
+    * column cannot be deleted out from under a lead even by another device.
+    */
+   const handleDeleteColumn = (colName: string) => {
+     const held = safeLeads.filter((l) => l && l.status === colName).length;
+     if (held > 0) {
+       alert(
+         `"${colName}" ustunida ${held} ta lid bor.\n\n` +
+           'Avval ularni boshqa ustunga ko‘chiring, keyin ustunni o‘chiring.'
+       );
+       return;
+     }
+     if (columns.length <= 1) {
+       alert('Kamida bitta ustun qolishi kerak.');
+       return;
+     }
+     if (!confirm(`"${colName}" ustuni o‘chirilsinmi?`)) return;
+     commitOrder(columns.filter((c) => c !== colName));
+   };
 
   const handleRenameColumn = (oldName: string) => {
     const newName = window.prompt(`"${oldName}" ustunining yangi nomini kiriting:`, oldName);
     if (!newName || !newName.trim() || newName.trim() === oldName) return;
 
     const trimmedNewName = newName.trim();
+    if (!isUsableColumnName(trimmedNewName)) {
+      alert(
+        `"${trimmedNewName}" nomi bilan ustun bo‘lishi mumkin emas.\n\n` +
+          'Lid holatlari quyidagi ro‘yxat bilan cheklangan:\n\n' +
+          LEAD_STATUSES.join('\n')
+      );
+      return;
+    }
+    if (columns.includes(trimmedNewName)) {
+      alert(`"${trimmedNewName}" ustuni allaqachon mavjud.`);
+      return;
+    }
     commitOrder(columns.map((col) => (col === oldName ? trimmedNewName : col)));
 
     safeLeads.forEach((lead) => {
@@ -323,6 +380,21 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       className="p-1 text-slate-400 hover:text-dongeun-royal hover:bg-white rounded transition-colors"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteColumn(columnStatus)}
+                      title={
+                        columnLeads.length > 0
+                          ? `Avval ${columnLeads.length} ta lidni ko‘chiring`
+                          : 'Ustunni o‘chirish'
+                      }
+                      className={`p-1 rounded transition-colors ${
+                        columnLeads.length > 0
+                          ? 'text-slate-200 cursor-not-allowed'
+                          : 'text-slate-400 hover:text-red-600 hover:bg-white'
+                      }`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"
