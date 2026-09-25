@@ -9,7 +9,7 @@ import { ProfileAvatarModal } from '../profile/ProfileAvatarModal';
 export const Header: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const { notifications, unreadCount, markAsRead } = useNotifications();
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const [showNotifications, setShowNotifications] = useState(false);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
@@ -44,7 +44,18 @@ export const Header: React.FC = () => {
             <div className="absolute right-0 mt-2 w-80 rounded-xl bg-white p-3 shadow-2xl border border-slate-200 z-50 animate-scale-up">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Bildirishnomalar</h4>
-                <span className="text-xs text-slate-400">{safeNotifications.length} ta</span>
+                {unreadCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => markAllAsRead()}
+                    className="text-[11px] font-bold text-dongeun-royal hover:text-blue-800 hover:underline transition-colors"
+                    title="Barcha bildirishnomalarni o‘qilgan deb belgilash"
+                  >
+                    Barchasini o‘qildi ({unreadCount})
+                  </button>
+                ) : (
+                  <span className="text-xs text-slate-400">{safeNotifications.length} ta</span>
+                )}
               </div>
               <div className="max-h-64 overflow-y-auto space-y-2">
                 {safeNotifications.length === 0 ? (

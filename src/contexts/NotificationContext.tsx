@@ -8,6 +8,7 @@ interface NotificationContextType {
   notifications: NotificationItem[];
   unreadCount: number;
   markAsRead: (id: string) => void;
+  markAllAsRead: () => void;
   addNotification: (notification: Omit<NotificationItem, 'id' | 'created_at' | 'read'>) => void;
 }
 
@@ -89,6 +90,42 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   };
 
+  /**
+   * Clears the badge in one go.
+   *
+   * Scoped to the notifications this user can actually see — marking rows the
+   * viewer was never shown would silently clear other people's badges, since
+   * `notifications` is one shared table filtered by target_role at render
+   * time. Locally-created rows (id prefixed 'n_') have no database row to
+   * update and are skipped.
+   */
+  const markAllAsRead = async () => {
+    const unread = userNotifications.filter((n) => n && !n.read);
+    if (unread.length === 0) return;
+
+    const unreadIds = new Set(unread.map((n) => n.id));
+    setAllNotifications((prev) =>
+      (Array.isArray(prev) ? prev : []).map((n) => (unreadIds.has(n.id) ? { ...n, read: true } : n))
+    );
+
+    const storedIds = unread
+      .map((n) => n.id)
+      .filter((id) => !id.startsWith('n_') && !id.startsWith('n1'));
+    if (storedIds.length === 0) return;
+
+    if (isSupabaseConfigured() && supabase) {
+      try {
+        const { error } = await supabase
+          .from('notifications')
+          .update({ read: true })
+          .in('id', storedIds);
+        if (error) console.error('[Supabase ERROR] Mark all notifications read failed:', error);
+      } catch (e) {
+        console.error('[Supabase Exception] Mark all notifications read exception:', e);
+      }
+    }
+  };
+
   const addNotification = async (item: Omit<NotificationItem, 'id' | 'created_at' | 'read'>) => {
     let newNotif: NotificationItem = {
       ...item,
@@ -130,6 +167,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         notifications: userNotifications,
         unreadCount,
         markAsRead,
+        markAllAsRead,
         addNotification,
       }}
     >
@@ -145,6 +183,7 @@ export const useNotifications = () => {
       notifications: [],
       unreadCount: 0,
       markAsRead: () => {},
+      markAllAsRead: () => {},
       addNotification: () => {},
     };
   }
