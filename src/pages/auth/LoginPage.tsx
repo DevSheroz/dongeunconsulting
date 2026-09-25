@@ -58,7 +58,25 @@ const DongEunLogo = ({ badge = false, isDark = false }: { badge?: boolean; isDar
 };
 
 export const LoginPage: React.FC = () => {
-  const [username, setUsername] = useState('');
+  /**
+   * Remembered email.
+   *
+   * A convenience, in the same class as the theme choice — never the password,
+   * which is not stored anywhere on the device. It is written only after a
+   * successful sign-in, so a typo is never remembered, and clearing the
+   * checkbox erases it immediately.
+   */
+  const SAVED_EMAIL_KEY = 'dongeun_saved_email';
+  const readSavedEmail = () => {
+    try {
+      return localStorage.getItem(SAVED_EMAIL_KEY) || '';
+    } catch {
+      return '';
+    }
+  };
+
+  const [username, setUsername] = useState(readSavedEmail);
+  const [rememberEmail, setRememberEmail] = useState(() => !!readSavedEmail());
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -87,6 +105,12 @@ export const LoginPage: React.FC = () => {
     }
     const res = await login(username, password);
     if (res.success && res.role) {
+      try {
+        if (rememberEmail) localStorage.setItem(SAVED_EMAIL_KEY, username.trim());
+        else localStorage.removeItem(SAVED_EMAIL_KEY);
+      } catch {
+        // A browser refusing storage must not block signing in.
+      }
       navigate(getRolePath(res.role), { replace: true });
     } else {
       setErrorMsg(res.error || 'Kirishda xatolik yuz berdi!');
@@ -225,6 +249,30 @@ export const LoginPage: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            <label
+              className={`flex items-center gap-2 cursor-pointer select-none text-[11px] font-bold ${
+                isDark ? 'text-slate-300' : 'text-slate-600'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={rememberEmail}
+                onChange={(e) => {
+                  setRememberEmail(e.target.checked);
+                  // Unticking forgets it now, not at the next sign-in.
+                  if (!e.target.checked) {
+                    try {
+                      localStorage.removeItem(SAVED_EMAIL_KEY);
+                    } catch {
+                      /* storage unavailable */
+                    }
+                  }
+                }}
+                className="w-3.5 h-3.5 rounded border-slate-400 text-dongeun-royal focus:ring-2 focus:ring-blue-500/30 cursor-pointer"
+              />
+              Emailni eslab qolish
+            </label>
 
             <Button
               type="submit"
