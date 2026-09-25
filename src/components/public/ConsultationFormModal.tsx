@@ -93,7 +93,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
         desired_university: formData.targetUniversity || '',
         desired_major: formData.fieldOfStudy || '',
         lead_source: 'Website',
-        status: 'Yangi lid',
+        status: 'Yangi Murojaat',
         notes: `[📝 Bepul Maslahat So'rovnomasi]\n` +
           `• F.I.Sh: ${formData.fullName}\n` +
           `• Telefon: ${formData.phone}\n` +

@@ -96,17 +96,23 @@ export interface EmployeeLearningProgress {
  * public.kanban_columns and satisfy the leads_status_check constraint —
  * a status matching no column makes its leads vanish from the board.
  */
+/**
+ * The ten CRM pipeline stages, in board order. These strings are the values
+ * stored in leads.status and the names of the Kanban columns — a lead whose
+ * status is not exactly one of these matches no column and renders nowhere.
+ * Kept in step with the leads_status_check constraint in the database.
+ */
 export type LeadStatus =
-  | 'Yangi lid'
-  | 'Aloqa qilindi'
-  | 'Qiziqdi'
-  | 'Uchrashuv / konsultatsiya'
-  | 'Qaror kutmoqda'
-  | 'Shartnoma qildi'
-  | 'To‘lov qildi'
-  | 'Talabaga aylantirildi'
-  | 'Rad etdi / yo‘qotildi'
-  | 'Qayta aloqa';
+  | 'Yangi Murojaat'
+  | 'Aloqaga Chiqildi'
+  | 'Qayta Bog‘lanish'
+  | 'Qiziqish Bildirdi'
+  | 'Konsultatsiyaga Yozildi'
+  | 'Konsultatsiyada'
+  | 'Taklif Berildi'
+  | 'Shartnoma Tuzildi'
+  | 'Talabaga Aylantirildi'
+  | 'Rad Etildi';
 
 export type LeadSource =
   | 'Instagram'

@@ -56,10 +56,11 @@ CREATE TABLE IF NOT EXISTS public.leads (
     -- Must stay in step with LeadStatus in src/types/index.ts and with the
     -- rows in kanban_columns: a status matching no column makes its leads
     -- vanish from the board.
-    status TEXT NOT NULL DEFAULT 'Yangi lid' CHECK (status IN (
-        'Yangi lid', 'Aloqa qilindi', 'Qiziqdi', 'Uchrashuv / konsultatsiya',
-        'Qaror kutmoqda', 'Shartnoma qildi', 'To‘lov qildi',
-        'Talabaga aylantirildi', 'Rad etdi / yo‘qotildi', 'Qayta aloqa'
+    status TEXT NOT NULL DEFAULT 'Yangi Murojaat' CHECK (status IN (
+        'Yangi Murojaat', 'Aloqaga Chiqildi', 'Qayta Bog‘lanish',
+        'Qiziqish Bildirdi', 'Konsultatsiyaga Yozildi', 'Konsultatsiyada',
+        'Taklif Berildi', 'Shartnoma Tuzildi', 'Talabaga Aylantirildi',
+        'Rad Etildi'
     )),
     responsible_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
     notes TEXT,

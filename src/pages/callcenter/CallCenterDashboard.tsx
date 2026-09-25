@@ -23,9 +23,9 @@ export const CallCenterDashboard: React.FC = () => {
 
   const safeLeads = Array.isArray(leads) ? leads : [];
   const totalLeads = safeLeads.length;
-  const newLeads = safeLeads.filter((l) => l && l.status === 'Yangi lid').length;
-  const inProgressLeads = safeLeads.filter((l) => l && l.status === 'Uchrashuv / konsultatsiya').length;
-  const convertedCount = safeLeads.filter((l) => l && (l.status === 'Talabaga aylantirildi' || l.status === 'Shartnoma qildi')).length;
+  const newLeads = safeLeads.filter((l) => l && l.status === 'Yangi Murojaat').length;
+  const inProgressLeads = safeLeads.filter((l) => l && l.status === 'Konsultatsiyada').length;
+  const convertedCount = safeLeads.filter((l) => l && (l.status === 'Talabaga Aylantirildi' || l.status === 'Shartnoma Tuzildi')).length;
 
   const handleOpenLeadModal = (lead?: Lead) => {
     setEditingLead(lead || null);
@@ -41,7 +41,7 @@ export const CallCenterDashboard: React.FC = () => {
       alert('Lid statusi muvaffaqiyatli yangilandi!');
     } else if (addLead) {
       addLead(leadData, user?.full_name);
-      alert('Yangi lid muvaffaqiyatli qo‘shildi!');
+      alert('Yangi murojaat muvaffaqiyatli qo‘shildi!');
     }
   };
 
@@ -138,7 +138,7 @@ export const CallCenterDashboard: React.FC = () => {
                   <div className="text-base sm:text-lg font-black text-red-400 mt-1">{noAnswer} ta ({noAnswerPct}%)</div>
                 </div>
                 <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Qayta aloqa So‘radi</div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Qayta Bog‘lanish So‘radi</div>
                   <div className="text-base sm:text-lg font-black text-sky-400 mt-1">{callbackReq} ta</div>
                 </div>
                 <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">

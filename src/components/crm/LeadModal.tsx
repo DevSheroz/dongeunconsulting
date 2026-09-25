@@ -40,7 +40,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
   const [desiredUniversityIds, setDesiredUniversityIds] = useState<string[]>([]);
   const [desiredMajor, setDesiredMajor] = useState('');
   const [leadSource, setLeadSource] = useState<LeadSource>('Instagram');
-  const [status, setStatus] = useState<LeadStatus>('Yangi lid');
+  const [status, setStatus] = useState<LeadStatus>('Yangi Murojaat');
   const [notes, setNotes] = useState('');
 
   // 1-5 Call Attempts State
@@ -74,7 +74,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setDesiredUniversityIds(initialLead.desired_university_ids || []);
       setDesiredMajor(initialLead.desired_major || '');
       setLeadSource(initialLead.lead_source || 'Instagram');
-      setStatus(initialLead.status || 'Yangi lid');
+      setStatus(initialLead.status || 'Yangi Murojaat');
       setNotes(initialLead.notes || '');
       setCallAttempts(Array.isArray(initialLead.call_attempts) ? initialLead.call_attempts : []);
       setActiveCallAttemptNum(
@@ -94,7 +94,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setDesiredUniversity('');
       setDesiredMajor('');
       setLeadSource('Instagram');
-      setStatus('Yangi lid');
+      setStatus('Yangi Murojaat');
       setNotes('');
       setCallAttempts([]);
       setActiveCallAttemptNum(1);

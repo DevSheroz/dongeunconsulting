@@ -161,7 +161,7 @@ export const saveKanbanColumns = async (columns: string[]): Promise<boolean> => 
     // The ids to remove are worked out here and deleted by explicit id, rather
     // than with a negated "not in" filter built by string concatenation. Column
     // names contain slashes and typographic apostrophes ("Uchrashuv /
-    // konsultatsiya", "To‘lov qildi"); if such a filter failed to parse, this
+    // Konsultatsiyada", "Taklif Berildi"); if such a filter failed to parse, this
     // delete carries no other constraint and would empty the table.
     const { data: existing, error: readErr } = await supabase
       .from('kanban_columns')

@@ -26,25 +26,25 @@ export const formatDate = (dateString?: string): string => {
 
 export const getLeadStatusBadgeColor = (status: LeadStatus): string => {
   switch (status) {
-    case 'Yangi lid':
+    case 'Yangi Murojaat':
       return 'bg-blue-100 text-blue-800 border-blue-200';
-    case 'Aloqa qilindi':
+    case 'Aloqaga Chiqildi':
       return 'bg-indigo-100 text-indigo-800 border-indigo-200';
-    case 'Qiziqdi':
+    case 'Qiziqish Bildirdi':
       return 'bg-sky-100 text-sky-800 border-sky-200';
-    case 'Uchrashuv / konsultatsiya':
+    case 'Konsultatsiyada':
       return 'bg-amber-100 text-amber-800 border-amber-200';
-    case 'Qaror kutmoqda':
+    case 'Taklif Berildi':
       return 'bg-purple-100 text-purple-800 border-purple-200';
-    case 'Shartnoma qildi':
+    case 'Shartnoma Tuzildi':
       return 'bg-teal-100 text-teal-800 border-teal-200';
-    case 'To‘lov qildi':
+    case 'Konsultatsiyaga Yozildi':
       return 'bg-cyan-100 text-cyan-800 border-cyan-200';
-    case 'Talabaga aylantirildi':
+    case 'Talabaga Aylantirildi':
       return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-    case 'Rad etdi / yo‘qotildi':
+    case 'Rad Etildi':
       return 'bg-red-100 text-red-800 border-red-200';
-    case 'Qayta aloqa':
+    case 'Qayta Bog‘lanish':
       return 'bg-orange-100 text-orange-800 border-orange-200';
     default:
       return 'bg-slate-100 text-slate-800 border-slate-200';

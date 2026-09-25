@@ -383,7 +383,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       <div
                         key={lead.id}
                         className={`group relative rounded-xl bg-white p-3.5 shadow-xs border transition-all duration-200 hover:shadow-md hover:border-dongeun-royal ${
-                          lead.status === 'Shartnoma qildi'
+                          lead.status === 'Shartnoma Tuzildi'
                             ? 'border-emerald-400 bg-emerald-50/20'
                             : 'border-slate-200'
                         }`}
@@ -480,7 +480,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         )}
 
                         {/* Special Action: Requirement 21 - TALABAGA AYLANTIRISH */}
-                        {lead.status === 'Shartnoma qildi' && (
+                        {lead.status === 'Shartnoma Tuzildi' && (
                           <div className="mt-3 pt-2 border-t border-emerald-200">
                             <Button
                               variant="success"

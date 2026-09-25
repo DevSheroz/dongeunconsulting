@@ -90,7 +90,7 @@ export const parseTelegramWebhookToLead = (payload: TelegramIncomingMessage) => 
     topik_level: 'Yo‘q',
     ielts_score: 'Yo‘q',
     lead_source: 'Telegram' as const,
-    status: 'Yangi lid' as const,
+    status: 'Yangi Murojaat' as const,
     notes: `@DongEunConsulting_Fergana Telegram orqali kelib tushdi. Xabar: "${text}"`,
   };
 };
@@ -115,7 +115,7 @@ export const parseInstagramWebhookToLead = (payload: InstagramIncomingPayload) =
       topik_level: 'Yo‘q',
       ielts_score: 'Yo‘q',
       lead_source: 'Instagram' as const,
-      status: 'Yangi lid' as const,
+      status: 'Yangi Murojaat' as const,
       notes: `@dongeunconsulting Instagram DM orqali yuborilgan xabar: "${text}"`,
     };
   }
