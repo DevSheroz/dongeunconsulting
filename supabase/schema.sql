@@ -175,6 +175,9 @@ CREATE TABLE IF NOT EXISTS public.follow_ups (
     lead_id UUID REFERENCES public.leads(id) ON DELETE CASCADE,
     student_id UUID REFERENCES public.students(id) ON DELETE CASCADE,
     assigned_to UUID REFERENCES public.users(id) ON DELETE SET NULL,
+    -- The responsible staff member's name, denormalised for display and
+    -- search. assigned_to is a uuid; sending a name to it is rejected outright.
+    assigned_to_name TEXT,
     title TEXT NOT NULL,
     follow_up_date TIMESTAMPTZ NOT NULL,
     completed BOOLEAN DEFAULT FALSE,

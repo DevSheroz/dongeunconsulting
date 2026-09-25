@@ -1730,7 +1730,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         const dbPayload: any = {
           lead_id: isUuid(item.lead_id) ? item.lead_id : null,
           student_id: isUuid(item.student_id) ? item.student_id : null,
-          assigned_to: item.assigned_to || null,
+          // A uuid column: anything else (a name, say) is rejected outright.
+          assigned_to: isUuid(item.assigned_to) ? item.assigned_to : null,
+          assigned_to_name: item.assigned_to_name || null,
           title: item.title,
           follow_up_date: item.follow_up_date,
           completed: item.completed || false,
@@ -1738,12 +1740,17 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         };
         const { data, error } = await supabase.from('follow_ups').insert([dbPayload]).select();
         if (error) {
+          // Reported rather than logged: the reminders page used to announce
+          // success while nothing had been stored.
           console.error('[Supabase ERROR] Follow-up insert failed:', error);
-        } else if (data && data.length > 0) {
+          throw new Error(`Eslatma saqlanmadi: ${error.message}`);
+        }
+        if (data && data.length > 0) {
           created = data[0] as FollowUp;
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('[Supabase Exception] Follow-up insert exception:', err);
+        throw err instanceof Error ? err : new Error('Eslatma saqlanmadi.');
       }
     }
 

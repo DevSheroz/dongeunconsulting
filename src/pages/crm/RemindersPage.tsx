@@ -91,23 +91,30 @@ export const RemindersPage: React.FC = () => {
 
     const client = clientOptions.find((c) => c.id === selectedClientId);
 
-    if (addFollowUp) {
+    if (!addFollowUp) return;
+
+    try {
       await addFollowUp({
         title: reminderTitle.trim(),
         follow_up_date: reminderDateTime,
         completed: false,
         notes: reminderNotes.trim() || (client ? `Tel: ${client.phone} | Dastur: ${client.program}` : undefined),
-        assigned_to: user?.full_name || 'Xodim',
+        // assigned_to is a uuid column; the name travels beside it.
+        assigned_to: user?.id,
+        assigned_to_name: user?.full_name || 'Xodim',
         lead_id: client?.type === 'LEAD' ? client.id : undefined,
         student_id: client?.type === 'STUDENT' ? client.id : undefined,
       });
-
-      alert('Eslatma (Qo‘ng‘iroq vaqti) muvaffaqiyatli saqlandi!');
-      setIsAddModalOpen(false);
-      setSelectedClientId('');
-      setReminderTitle('');
-      setReminderNotes('');
+    } catch (err: any) {
+      alert(`Eslatma saqlanmadi:\n\n${err?.message || 'Noma’lum xatolik'}`);
+      return;
     }
+
+    alert('Eslatma (Qo‘ng‘iroq vaqti) muvaffaqiyatli saqlandi!');
+    setIsAddModalOpen(false);
+    setSelectedClientId('');
+    setReminderTitle('');
+    setReminderNotes('');
   };
 
   const handleToggleComplete = (followUp: FollowUp) => {
@@ -130,7 +137,7 @@ export const RemindersPage: React.FC = () => {
     const rawDate = f.follow_up_date || '';
     const fDate = rawDate.split('T')[0].split(' ')[0];
     const matchesSearch =
-      `${f.title || ''} ${f.notes || ''} ${f.assigned_to || ''}`
+      `${f.title || ''} ${f.notes || ''} ${f.assigned_to_name || ''}`
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
 
@@ -376,7 +383,7 @@ export const RemindersPage: React.FC = () => {
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
                   <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Mas’ul: {item.assigned_to || 'Xodim'}</span>
+                    <span>Mas’ul: {item.assigned_to_name || 'Xodim'}</span>
                   </span>
 
                   <div className="flex items-center gap-1.5">

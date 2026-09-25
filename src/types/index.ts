@@ -296,7 +296,10 @@ export interface FollowUp {
   id: string;
   lead_id?: string;
   student_id?: string;
+  /** uuid of the staff member responsible — references public.users. */
   assigned_to?: string;
+  /** Their name, denormalised for display and search. */
+  assigned_to_name?: string;
   title: string;
   follow_up_date: string;
   completed: boolean;
