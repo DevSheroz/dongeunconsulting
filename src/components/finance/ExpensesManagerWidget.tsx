@@ -82,6 +82,24 @@ export const ExpensesManagerWidget: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
+  /**
+   * expenses.date is a timestamptz, so a stored value arrives as
+   * "2027-02-15T00:00:00+00:00". <input type="date"> accepts only a bare
+   * YYYY-MM-DD and renders blank for anything else — which is why editing an
+   * expense showed an empty date field and, on save, wrote whatever the
+   * browser made of "". Read the calendar day off the front of the string
+   * rather than via new Date(), so the value cannot shift a day by timezone.
+   */
+  const toDateInputValue = (value?: string): string => {
+    if (!value) return '';
+    const iso = String(value).match(/^(\d{4}-\d{2}-\d{2})/);
+    if (iso) return iso[1];
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
+  };
+
   // New Expense Form State
   const [newTitle, setNewTitle] = useState('');
   const [newAmount, setNewAmount] = useState('');
@@ -148,7 +166,7 @@ export const ExpensesManagerWidget: React.FC = () => {
     setNewTitle(exp.title);
     setNewAmount(exp.amount.toString());
     setNewCategory(exp.category);
-    setNewDate(exp.date);
+    setNewDate(toDateInputValue(exp.date));
     setNewNotes(exp.notes || '');
     setFormError('');
     setIsModalOpen(true);
@@ -163,9 +181,16 @@ export const ExpensesManagerWidget: React.FC = () => {
       return;
     }
 
-    // Determine 6-month period based on entered date
-    const d = new Date(newDate);
-    const month = d.getMonth(); // 0 = Jan, 1 = Feb, 2 = Mar, 7 = Aug, 8 = Sep, 11 = Dec
+    if (!newDate) {
+      setFormError('Iltimos, xarajat sanasini tanlang!');
+      return;
+    }
+
+    // Determine the 6-month period from the entered date. The month is taken
+    // from the string itself: new Date('2026-09-19') is UTC midnight while
+    // getMonth() reads local time, which can land on the previous month and
+    // file the expense under the wrong period.
+    const month = Number(newDate.slice(5, 7)) - 1; // 0 = Jan … 11 = Dec
     const calculatedPeriod: ExpensePeriod = month >= 2 && month <= 7 ? 'PERIOD_1_MAR_AUG' : 'PERIOD_2_SEP_FEB';
 
     const actorName = user?.full_name ? `${user.full_name} (${user.role === 'BOSH_RAHBAR' ? 'Bosh Rahbar' : 'Rahbar'})` : 'Rahbar';
