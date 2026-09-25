@@ -5,6 +5,7 @@ import { Modal } from '../../components/common/Modal';
 import { useCentralData } from '../../hooks/useCentralData';
 import { useAuth } from '../../contexts/AuthContext';
 import { migrateLocalStores, fetchCollection, upsertRow, deleteRow } from '../../lib/cloudSync';
+import { formatCurrency } from '../../utils/formatters';
 
 export interface StudentGroup {
   id: string;
@@ -26,6 +27,24 @@ export const GroupsPage: React.FC = () => {
   const centralData = useCentralData();
   const students = centralData?.students || [];
   const employees = centralData?.employees || [];
+  const contracts = centralData?.contracts || [];
+
+  /**
+   * A group member is worth seeing as a person with a phone and an outstanding
+   * balance, not just a name — the card is where a consultant decides who to
+   * chase. Balance comes from the student's contract; a student with no
+   * contract has no figure to show rather than a misleading $0.
+   */
+  const memberDetails = (studentId: string) => {
+    const student = students.find((s: any) => s.id === studentId);
+    const contract = contracts.find((c: any) => c.student_id === studentId);
+    return {
+      phone: student?.phone || '',
+      hasContract: !!contract,
+      remaining: Number(contract?.remaining_amount ?? 0),
+      paid: Number(contract?.paid_amount ?? 0),
+    };
+  };
 
 
   // Strictly check if current logged in user is Admin or Director
@@ -418,24 +437,46 @@ export const GroupsPage: React.FC = () => {
                 <div className="mt-3 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 space-y-1.5">
                   <div className="text-[10px] font-extrabold text-slate-400 uppercase">Guruh A’zolari:</div>
                   {assignedStudentObjects.length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {assignedStudentObjects.map((s) => (
-                        <span
-                          key={s.id}
-                          className="inline-flex items-center gap-1 bg-slate-800 text-slate-200 text-[10px] font-bold px-2 py-1 rounded-md border border-slate-700"
-                        >
-                          <span>🎓 {s.full_name}</span>
-                          {!isArchived && (
-                            <button
-                              onClick={() => handleRemoveStudentFromGroup(group.id, s.id)}
-                              className="text-red-400 hover:text-red-300 ml-1 font-black"
-                              title="Guruhdan chiqarish"
-                            >
-                              ×
-                            </button>
-                          )}
-                        </span>
-                      ))}
+                    <div className="space-y-1">
+                      {assignedStudentObjects.map((s) => {
+                        const info = memberDetails(s.id);
+                        return (
+                          <div
+                            key={s.id}
+                            className="flex items-center justify-between gap-2 bg-slate-800 rounded-md border border-slate-700 px-2 py-1.5"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[11px] font-bold text-slate-100 truncate">
+                                🎓 {s.full_name}
+                              </div>
+                              <div className="flex items-center gap-2 mt-0.5 text-[10px] font-semibold">
+                                <span className="text-slate-400 truncate">
+                                  {info.phone || 'Tel. yo‘q'}
+                                </span>
+                                <span className="text-slate-600">|</span>
+                                {!info.hasContract ? (
+                                  <span className="text-slate-500">Shartnoma yo‘q</span>
+                                ) : info.remaining > 0 ? (
+                                  <span className="text-amber-400 tabular-nums">
+                                    Qoldiq: {formatCurrency(info.remaining)}
+                                  </span>
+                                ) : (
+                                  <span className="text-emerald-400">To‘liq to‘langan</span>
+                                )}
+                              </div>
+                            </div>
+                            {!isArchived && (
+                              <button
+                                onClick={() => handleRemoveStudentFromGroup(group.id, s.id)}
+                                className="text-red-400 hover:text-red-300 font-black text-sm leading-none flex-shrink-0"
+                                title="Guruhdan chiqarish"
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : (
                     <div className="text-[11px] text-slate-500 italic">Hali talaba biriktirilmagan</div>
@@ -706,12 +747,37 @@ export const GroupsPage: React.FC = () => {
                 <div className="divide-y divide-slate-100">
                   {students
                     .filter((s) => viewDetailGroup.student_ids.includes(s.id))
-                    .map((s) => (
-                      <div key={s.id} className="py-2 flex items-center justify-between">
-                        <div>
+                    .map((s) => {
+                      const info = memberDetails(s.id);
+                      return (
+                      <div key={s.id} className="py-2 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
                           <div className="font-bold text-slate-900">🎓 {s.full_name}</div>
                           <div className="text-[10px] text-slate-500">
-                            {s.phone} | {s.program} | {s.desired_university}
+                            {s.phone || 'Tel. yo‘q'} | {s.program} | {s.desired_university}
+                          </div>
+                          <div className="text-[10px] font-bold mt-0.5">
+                            {!info.hasContract ? (
+                              <span className="text-slate-400">Shartnoma tuzilmagan</span>
+                            ) : (
+                              <>
+                                <span className="text-emerald-700 tabular-nums">
+                                  To‘langan: {formatCurrency(info.paid)}
+                                </span>
+                                <span className="text-slate-300 mx-1.5">|</span>
+                                <span
+                                  className={
+                                    info.remaining > 0
+                                      ? 'text-amber-700 tabular-nums'
+                                      : 'text-emerald-700'
+                                  }
+                                >
+                                  {info.remaining > 0
+                                    ? `Qoldiq: ${formatCurrency(info.remaining)}`
+                                    : 'To‘liq to‘langan'}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
                         <button
@@ -721,7 +787,8 @@ export const GroupsPage: React.FC = () => {
                           Chiqarish
                         </button>
                       </div>
-                    ))}
+                      );
+                    })}
                 </div>
               ) : (
                 <div className="text-slate-400 italic text-center py-4">Ushbu guruhga hali talaba biriktirilmagan.</div>
