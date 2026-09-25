@@ -27,6 +27,7 @@ export const GroupsPage: React.FC = () => {
   const students = centralData?.students || [];
   const employees = centralData?.employees || [];
 
+
   // Strictly check if current logged in user is Admin or Director
   const isManagementRole = role === 'ADMIN' || role === 'DIRECTOR';
 
@@ -45,7 +46,32 @@ export const GroupsPage: React.FC = () => {
   const [groupCategory, setGroupCategory] = useState<string>('TIL KURSI');
   const [intakeSeason, setIntakeSeason] = useState('Kuz 2026 (Sentyabr)');
   const [targetUni, setTargetUni] = useState('');
-  const [consultantName, setConsultantName] = useState(user?.full_name || 'Sardor Rahimov');
+  const [consultantName, setConsultantName] = useState(user?.full_name || '');
+
+  /**
+   * Only staff can be responsible for a group. `employees` is every row in
+   * public.users, students included, so the picker was offering the group's
+   * own members as its consultant. Consultants sort first — the field is
+   * "Mas'ul Konsultant" — with the other staff roles after them.
+   */
+  const STAFF_ROLES = ['CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN'];
+  const assignableStaff = employees
+    .filter((emp: any) => emp?.full_name && STAFF_ROLES.includes(emp.role))
+    .sort((a: any, b: any) => {
+      if (a.role === 'CONSULTANT' && b.role !== 'CONSULTANT') return -1;
+      if (b.role === 'CONSULTANT' && a.role !== 'CONSULTANT') return 1;
+      return String(a.full_name).localeCompare(String(b.full_name));
+    });
+
+  /**
+   * A <select> whose value matches no option renders the first one while state
+   * still holds the old value — so the group would be saved against a name the
+   * operator never saw. Fall back to the first real option instead.
+   */
+  const selectedConsultant =
+    assignableStaff.some((emp: any) => emp.full_name === consultantName)
+      ? consultantName
+      : assignableStaff[0]?.full_name || '';
   const [maxCapacity, setMaxCapacity] = useState<number>(15);
   const [notes, setNotes] = useState('');
 
@@ -80,7 +106,7 @@ export const GroupsPage: React.FC = () => {
       category: groupCategory || 'TIL KURSI',
       intake_season: intakeSeason || 'Kuz 2026',
       target_university: targetUni || 'Koreya Universitetlari',
-      consultant_name: consultantName || user?.full_name || 'Konsultant',
+      consultant_name: selectedConsultant || user?.full_name || 'Konsultant',
       max_capacity: maxCapacity || 15,
       notes: notes || 'Yangi yaratilgan talaba guruhi',
       student_ids: [],
@@ -538,20 +564,17 @@ export const GroupsPage: React.FC = () => {
                 Mas’ul Konsultant:
               </label>
               <select
-                value={consultantName}
+                value={selectedConsultant}
                 onChange={(e) => setConsultantName(e.target.value)}
                 className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-900 font-semibold focus:outline-none focus:border-dongeun-royal"
               >
-                {employees.map((emp) => (
+                {assignableStaff.map((emp: any) => (
                   <option key={emp.id} value={emp.full_name}>
                     {emp.full_name} ({emp.role})
                   </option>
                 ))}
-                {employees.length === 0 && (
-                  <>
-                    <option value="Malika Odilova">Malika Odilova (CONSULTANT)</option>
-                    <option value="Sardor Rahimov">Sardor Rahimov (CONSULTANT)</option>
-                  </>
+                {assignableStaff.length === 0 && (
+                  <option value="">Xodim topilmadi</option>
                 )}
               </select>
             </div>
