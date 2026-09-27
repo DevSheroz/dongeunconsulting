@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
+import { LOGIN_URL } from '../../lib/site';
 import { Button } from '../common/Button';
 import { AlertTriangle, Check, Copy, CreditCard, Dot, Pencil, Send, ShieldCheck, Trophy } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -60,7 +61,10 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
     const text = encodeURIComponent(
       `🇰🇷 DONG-EUN CONSULTING — Tarif Paketi Ma’lumotlari\n\n📌 Dastur: ${tariff.categoryTitle}\n🏆 Paket: ${tariff.name}\n💵 Narxi: ${tariff.price}\n\n📑 Paketga Kiritilgan Xizmatlar:\n${safeIncludes.map((inc) => `✅ ${inc}`).join('\n')}\n\nSavollar bo‘lsa murojaat qiling: +998 87 105-17-70 | +998 95 377-17-70`
     );
-    window.open(`https://t.me/share/url?url=${window.location.origin}/login&text=${text}`, '_blank', 'noopener,noreferrer');
+    // The url parameter carries ':' and '/', so it is encoded like any other
+    // query value rather than pasted in raw.
+    const loginUrl = encodeURIComponent(LOGIN_URL);
+    window.open(`https://t.me/share/url?url=${loginUrl}&text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   return (

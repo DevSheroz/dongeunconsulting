@@ -3,6 +3,7 @@ import { Modal } from '../common/Modal';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { Lead } from '../../types';
+import { LOGIN_URL } from '../../lib/site';
 import { Check, CheckCircle2, Copy, DollarSign, Eye, EyeOff, GraduationCap, Lock, Send, Sparkles, User } from 'lucide-react';
 import { generateTempPassword } from '../../utils/formatters';
 import { fetchTariffs, TariffCategory } from '../../lib/tariffs';
@@ -97,8 +98,9 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
     setPassword(`DE${randomPin}!`);
   };
 
+
   const handleCopyCredentials = () => {
-    const text = `DONG-EUN CONSULTING — Talaba Kabineti\n🔗 Sayt: http://localhost:5173/login\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD`;
+    const text = `DONG-EUN CONSULTING — Talaba Kabineti\n🔗 Sayt: ${LOGIN_URL}\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
@@ -106,10 +108,10 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
 
   const handleSendTelegram = () => {
     const text = encodeURIComponent(
-      `🇰🇷 DONG-EUN CONSULTING — Talaba Shaxsiy Kabineti\n\nHurmatli ${firstName} ${lastName},\nSizning shaxsiy kabinet rekvizitlaringiz va shartnoma summasi tayyor bo‘ldi:\n\n🌐 Tizim havolasi: http://localhost:5173/login\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD\n\nSavollar bo‘lsa konsultatsiya markazimizga murojaat qiling: +998 87 105-17-70`
+      `🇰🇷 DONG-EUN CONSULTING — Talaba Shaxsiy Kabineti\n\nHurmatli ${firstName} ${lastName},\nSizning shaxsiy kabinet rekvizitlaringiz va shartnoma summasi tayyor bo‘ldi:\n\n🌐 Tizim havolasi: ${LOGIN_URL}\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD\n\nSavollar bo‘lsa konsultatsiya markazimizga murojaat qiling: +998 87 105-17-70`
     );
     const tgUser = lead?.telegram?.replace('@', '') || '';
-    const url = tgUser ? `https://t.me/${tgUser}` : `https://t.me/share/url?url=http://localhost:5173/login&text=${text}`;
+    const url = tgUser ? `https://t.me/${tgUser}` : `https://t.me/share/url?url=${encodeURIComponent(LOGIN_URL)}&text=${text}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
