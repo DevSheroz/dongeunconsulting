@@ -1,8 +1,18 @@
 import React from 'react';
 import { Phone, Sparkles, Instagram, Send } from 'lucide-react';
 import { INSTAGRAM_BUSINESS_CONFIG, TELEGRAM_BUSINESS_CONFIG } from '../../services/webhookIntegration';
+import { useAuth } from '../../contexts/AuthContext';
 
+/**
+ * The marquee is promotional — the centre's contacts, slogan and social links.
+ * Students are its audience; staff already know the contacts, so for them it is
+ * only noise along the bottom of every working screen.
+ *
+ * The check lives here rather than at the call site so the banner cannot come
+ * back for staff if the footer is ever rendered somewhere else.
+ */
 export const Footer: React.FC = () => {
+  const { role } = useAuth();
   const TickerItem = () => (
     <div className="flex items-center gap-6 px-4 whitespace-nowrap flex-shrink-0">
       {/* Emblem + DONG-EUN CONSULTING + Slogan */}
@@ -62,6 +72,9 @@ export const Footer: React.FC = () => {
       </div>
     </div>
   );
+
+  // Hooks above this line run unconditionally; only the render is gated.
+  if (role !== 'STUDENT') return null;
 
   return (
     <footer className="w-full bg-slate-50 py-2 px-2 border-t border-slate-200/80 overflow-hidden">
