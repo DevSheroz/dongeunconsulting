@@ -455,7 +455,7 @@ export const LoginPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <a
-                href="tel:+998871851770"
+                href="tel:+998871051770"
                 className={`flex items-center justify-center gap-1.5 p-2.5 rounded-xl border font-extrabold font-mono transition-all text-center ${
                   isDark
                     ? 'bg-slate-800 border-slate-700 text-sky-400 hover:bg-slate-700'
@@ -463,7 +463,7 @@ export const LoginPage: React.FC = () => {
                 }`}
               >
                 <Phone className="w-3.5 h-3.5" />
-                <span>+998 87 185-17-70</span>
+                <span>+998 87 105-17-70</span>
               </a>
               <a
                 href="tel:+998953771770"
