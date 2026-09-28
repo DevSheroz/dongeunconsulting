@@ -6,6 +6,7 @@ import { CentralDataProvider } from './contexts/CentralDataContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { MainLayout } from './components/layout/MainLayout';
 import { LoginPage } from './pages/auth/LoginPage';
+import { SetupTwoFactorPage } from './pages/auth/SetupTwoFactorPage';
 import { StudentDashboard } from './pages/student/StudentDashboard';
 import { StudentProfilePage } from './pages/student/StudentProfilePage';
 import { ConsultantDashboard } from './pages/consultant/ConsultantDashboard';
@@ -30,6 +31,7 @@ export const App: React.FC = () => {
             <Routes>
               {/* Public Route */}
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/setup-2fa" element={<SetupTwoFactorPage />} />
 
               {/* Protected Routes wrapped inside MainLayout */}
               <Route

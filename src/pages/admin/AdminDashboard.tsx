@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { AdminMfaPolicy } from '../../components/admin/AdminMfaPolicy';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCentralData } from '../../hooks/useCentralData';
@@ -311,6 +312,8 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      {activeTab === 'settings' && <AdminMfaPolicy />}
 
       {activeTab === 'settings' && (
         <div className="bg-slate-900 text-white rounded-2xl p-6 border border-slate-800 space-y-4">

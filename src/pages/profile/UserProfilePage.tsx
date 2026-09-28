@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Camera, CheckCircle2, Key, Lock, Save, Shield, User as UserIcon, UserCircle } from 'lucide-react';
+import { Camera, CheckCircle2, Key, Lock, Save, Shield, ShieldCheck, User as UserIcon, UserCircle } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { ProfileAvatarModal } from '../../components/profile/ProfileAvatarModal';
+import { TwoFactorSetup } from '../../components/auth/TwoFactorSetup';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 export const UserProfilePage: React.FC = () => {
   const { user, updateUserAvatar } = useAuth();
@@ -19,6 +21,8 @@ export const UserProfilePage: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passSuccessMsg, setPassSuccessMsg] = useState('');
+  const [passErrorMsg, setPassErrorMsg] = useState('');
+  const [passSaving, setPassSaving] = useState(false);
 
   const initialLetter = fullName ? fullName.charAt(0) : 'U';
   const roleName = user?.role || 'XODIM';
@@ -43,10 +47,48 @@ export const UserProfilePage: React.FC = () => {
     }
   };
 
-  const handlePasswordChange = (e: React.FormEvent) => {
+  /**
+   * Changes the real credential in auth.users. This form used to only show a
+   * success message, so people believed they had changed a password that was
+   * still the old one.
+   *
+   * current_password is checked by Supabase when "Require current password
+   * when updating" is enabled in the dashboard (Authentication → Providers →
+   * Email); without that setting it is ignored.
+   */
+  const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPassword || newPassword !== confirmPassword) {
-      alert('Yangi parollar mos kelmadi! Iltimos, qayta tekshiring.');
+    setPassErrorMsg('');
+    if (!currentPassword) {
+      setPassErrorMsg('Hozirgi parolingizni kiriting.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPassErrorMsg('Yangi parol kamida 8 belgidan iborat bo‘lishi kerak.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPassErrorMsg('Yangi parollar mos kelmadi.');
+      return;
+    }
+    if (!isSupabaseConfigured() || !supabase) {
+      setPassErrorMsg('Supabase ulanmagan.');
+      return;
+    }
+    setPassSaving(true);
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
+      current_password: currentPassword,
+    });
+    setPassSaving(false);
+    if (error) {
+      setPassErrorMsg(
+        /reauth|nonce/i.test(error.message)
+          ? 'Xavfsizlik uchun tizimdan chiqib, qayta kiring va parolni yana o‘zgartiring.'
+          : /current|incorrect|invalid/i.test(error.message)
+          ? 'Hozirgi parol noto‘g‘ri.'
+          : error.message
+      );
       return;
     }
     setPassSuccessMsg('Parolingiz muvaffaqiyatli yangilandi!');
@@ -192,6 +234,12 @@ export const UserProfilePage: React.FC = () => {
               </div>
             )}
 
+            {passErrorMsg && (
+              <div className="bg-red-50 text-red-700 p-3 rounded-xl border border-red-200 font-bold text-xs">
+                {passErrorMsg}
+              </div>
+            )}
+
             <form onSubmit={handlePasswordChange} className="space-y-3 text-xs text-slate-800">
               <Input
                 label="Hozirgi Parolingiz:"
@@ -220,11 +268,20 @@ export const UserProfilePage: React.FC = () => {
               </div>
 
               <div className="flex justify-end pt-2">
-                <Button variant="outline" type="submit" icon={<Key className="w-4 h-4 text-dongeun-royal" />}>
+                <Button variant="outline" type="submit" isLoading={passSaving} icon={<Key className="w-4 h-4 text-dongeun-royal" />}>
                   Parolni Yangilash
                 </Button>
               </div>
             </form>
+          </div>
+
+          {/* Two-factor authentication */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider border-b pb-3 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-dongeun-royal" />
+              <span>Ikki Bosqichli Tekshiruv (2FA)</span>
+            </h3>
+            <TwoFactorSetup />
           </div>
         </div>
       </div>

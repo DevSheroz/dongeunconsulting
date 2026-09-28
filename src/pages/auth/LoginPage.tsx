@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/common/Button';
-import { Eye, EyeOff, ArrowRight, Headphones, Phone, Sun, Moon } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Headphones, Phone, Sun, Moon, ShieldCheck } from 'lucide-react';
 import { ConsultationFormModal } from '../../components/public/ConsultationFormModal';
+import { Turnstile, TurnstileHandle, TURNSTILE_SITE_KEY } from '../../components/auth/Turnstile';
 
 /* ─── Official Logo Component (Light / Dark Mode aware) ─── */
 const DongEunLogo = ({ badge = false, isDark = false }: { badge?: boolean; isDark?: boolean }) => {
@@ -93,8 +94,55 @@ export const LoginPage: React.FC = () => {
     localStorage.setItem('dongeun_theme', nextTheme);
   };
 
-  const { login, getRolePath, loading } = useAuth();
+  const { login, verifyMfa, loginWithBackupCode, cancelMfa, mfaPending, getRolePath, loading } = useAuth();
   const navigate = useNavigate();
+
+  /**
+   * CAPTCHA and back-off.
+   *
+   * Neither is the security boundary: Supabase Auth rate-limits sign-ins per
+   * IP and, once CAPTCHA is enabled in the dashboard, rejects any attempt
+   * without a valid Turnstile token. These only make the page behave well
+   * against those limits — a delay that doubles after the third failure
+   * (2s, 4s, 8s … capped at 60s) so a mistyped password doesn't burn through
+   * the server-side allowance.
+   */
+  const captchaRef = useRef<TurnstileHandle>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const waitSeconds = Math.max(0, Math.ceil((lockedUntil - now) / 1000));
+
+  useEffect(() => {
+    if (lockedUntil <= Date.now()) return;
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, [lockedUntil]);
+
+  const registerFailure = () => {
+    const n = failedAttempts + 1;
+    setFailedAttempts(n);
+    if (n >= 3) {
+      const delay = Math.min(60, 2 ** (n - 2)) * 1000;
+      setLockedUntil(Date.now() + delay);
+      setNow(Date.now());
+    }
+  };
+
+  // Second step (TOTP or backup code).
+  const [mfaCode, setMfaCode] = useState('');
+  const [useBackup, setUseBackup] = useState(false);
+
+  const goToDashboard = (role: Parameters<typeof getRolePath>[0]) => {
+    try {
+      if (rememberEmail) localStorage.setItem(SAVED_EMAIL_KEY, username.trim());
+      else localStorage.removeItem(SAVED_EMAIL_KEY);
+    } catch {
+      // A browser refusing storage must not block signing in.
+    }
+    navigate(getRolePath(role), { replace: true });
+  };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,18 +151,46 @@ export const LoginPage: React.FC = () => {
       setErrorMsg('Iltimos, foydalanuvchi nomi va parolni kiriting!');
       return;
     }
-    const res = await login(username, password);
+    if (waitSeconds > 0) return;
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setErrorMsg('Iltimos, xavfsizlik tekshiruvini (CAPTCHA) yakunlang.');
+      return;
+    }
+    const res = await login(username, password, captchaToken || undefined);
+    // Turnstile tokens are single-use.
+    captchaRef.current?.reset();
+    if (res.mfaRequired) {
+      setPassword('');
+      setFailedAttempts(0);
+      return;
+    }
     if (res.success && res.role) {
-      try {
-        if (rememberEmail) localStorage.setItem(SAVED_EMAIL_KEY, username.trim());
-        else localStorage.removeItem(SAVED_EMAIL_KEY);
-      } catch {
-        // A browser refusing storage must not block signing in.
-      }
-      navigate(getRolePath(res.role), { replace: true });
+      goToDashboard(res.role);
     } else {
+      registerFailure();
       setErrorMsg(res.error || 'Kirishda xatolik yuz berdi!');
     }
+  };
+
+  const handleMfaSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    if (waitSeconds > 0) return;
+    const res = useBackup ? await loginWithBackupCode(mfaCode) : await verifyMfa(mfaCode);
+    if (res.success && res.role) {
+      setMfaCode('');
+      goToDashboard(res.role);
+    } else {
+      registerFailure();
+      setErrorMsg(res.error || 'Kod noto‘g‘ri');
+    }
+  };
+
+  const handleMfaCancel = () => {
+    cancelMfa();
+    setMfaCode('');
+    setUseBackup(false);
+    setErrorMsg('');
   };
 
   const isDark = theme === 'dark';
@@ -192,7 +268,64 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
+          {/* Ikki bosqichli tekshiruv (2FA) */}
+          {mfaPending && (
+            <form onSubmit={handleMfaSubmit} className="space-y-4">
+              <div className={`flex items-start gap-2 text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-emerald-500" />
+                <span>
+                  {useBackup
+                    ? 'Zaxira kodlaringizdan birini kiriting (masalan: abcde-12345). Kod bir marta ishlaydi va authenticator qurilmangiz o‘chiriladi — keyin 2FA ni qayta yoqing.'
+                    : 'Authenticator ilovangizdagi 6 xonali kodni kiriting.'}
+                </span>
+              </div>
+              <input
+                type="text"
+                inputMode={useBackup ? 'text' : 'numeric'}
+                autoComplete="one-time-code"
+                autoFocus
+                maxLength={useBackup ? 11 : 6}
+                placeholder={useBackup ? 'xxxxx-xxxxx' : '123456'}
+                value={mfaCode}
+                onChange={(e) => { setMfaCode(e.target.value); if (errorMsg) setErrorMsg(''); }}
+                className={`w-full text-center tracking-[0.4em] text-base rounded-xl border px-3.5 py-3 font-bold font-mono focus:outline-none transition-all ${
+                  isDark
+                    ? 'border-slate-700 bg-slate-800/80 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30'
+                    : 'border-slate-300 bg-slate-50 text-slate-900 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+                }`}
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                isLoading={loading}
+                disabled={waitSeconds > 0}
+                icon={<ArrowRight className="w-4 h-4" />}
+                className="w-full bg-[#1B2A4A] hover:bg-blue-900 text-white font-bold py-3.5 shadow-md text-xs uppercase tracking-wider cursor-pointer rounded-xl transition-all"
+              >
+                {waitSeconds > 0 ? `${waitSeconds} soniya kuting` : 'TASDIQLASH'}
+              </Button>
+              <div className="flex justify-between text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => { setUseBackup(!useBackup); setMfaCode(''); setErrorMsg(''); }}
+                  className="text-blue-600 hover:underline cursor-pointer"
+                >
+                  {useBackup ? 'Authenticator kodini ishlatish' : 'Zaxira kodni ishlatish'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleMfaCancel}
+                  className={`${isDark ? 'text-slate-400' : 'text-slate-500'} hover:underline cursor-pointer`}
+                >
+                  Bekor qilish
+                </button>
+              </div>
+            </form>
+          )}
+
           {/* Forma */}
+          {!mfaPending && (
           <form onSubmit={handleFormSubmit} className="space-y-4">
             <div>
               <label
@@ -274,17 +407,21 @@ export const LoginPage: React.FC = () => {
               Emailni eslab qolish
             </label>
 
+            <Turnstile ref={captchaRef} onToken={setCaptchaToken} theme={isDark ? 'dark' : 'light'} />
+
             <Button
               type="submit"
               variant="primary"
               size="md"
               isLoading={loading}
+              disabled={waitSeconds > 0}
               icon={<ArrowRight className="w-4 h-4" />}
               className="w-full bg-[#1B2A4A] hover:bg-blue-900 text-white font-bold py-3.5 shadow-md mt-1 text-xs uppercase tracking-wider cursor-pointer rounded-xl transition-all"
             >
-              TIZIMGA KIRISH
+              {waitSeconds > 0 ? `${waitSeconds} soniya kuting` : 'TIZIMGA KIRISH'}
             </Button>
           </form>
+          )}
 
           {/* Bepul Maslahat So'rovnomasi */}
           <div className="mt-3">

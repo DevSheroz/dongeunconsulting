@@ -1,6 +1,13 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { User, UserRole } from '../types';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import {
+  getAssuranceLevel,
+  listTotpFactors,
+  isAdminMfaEnforced,
+  verifyTotp,
+  redeemBackupCode,
+} from '../lib/mfa';
 
 /**
  * AUTHENTICATION
@@ -26,13 +33,40 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
  * localStorage still holds the session (dongeun_auth_user), which is what it
  * is for. It no longer holds credentials or acts as an authority on identity —
  * the profile row in public.users decides the role, and RLS enforces it.
+ *
+ * TWO-FACTOR
+ *
+ * Someone with a verified TOTP factor is not signed in after the password
+ * step: login() returns mfaRequired and the profile is held back until
+ * verifyMfa() upgrades the session to aal2. A page reload in between signs
+ * them out rather than resuming a half-finished sign-in.
+ *
+ * mfaSetupRequired is set for an ADMIN without an aal2 session while
+ * enforcement is on. It only routes them to /setup-2fa; the actual refusal is
+ * server-side, where auth_role() returns NULL for that session.
  */
+
+type LoginResult = {
+  success: boolean;
+  error?: string;
+  role?: UserRole;
+  mfaRequired?: boolean;
+};
 
 interface AuthContextType {
   user: User | null;
   role: UserRole | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; role?: UserRole }>;
+  login: (email: string, password: string, captchaToken?: string) => Promise<LoginResult>;
+  /** Second step of sign-in: a 6-digit TOTP code. */
+  verifyMfa: (code: string) => Promise<LoginResult>;
+  /** Second step via a one-time backup code; removes the lost authenticator. */
+  loginWithBackupCode: (code: string) => Promise<LoginResult>;
+  cancelMfa: () => void;
+  mfaPending: boolean;
+  mfaSetupRequired: boolean;
+  /** Re-reads the session after the user enrols a factor. */
+  refreshMfaState: () => Promise<void>;
   logout: () => void;
   updateUserAvatar: (avatarUrl: string) => void;
   getRolePath: (role: UserRole) => string;
@@ -58,6 +92,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // No fallback user here. Someone with no session is signed out, full stop.
   const [user, setUser] = useState<User | null>(readCachedUser);
   const [loading, setLoading] = useState(false);
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
+  const [mfaSetupRequired, setMfaSetupRequired] = useState(false);
+  // The profile of someone who has passed the password step but not TOTP.
+  const pendingProfile = useRef<User | null>(null);
 
   const persist = (next: User | null) => {
     setUser(next);
@@ -86,6 +124,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   };
 
+  /** ADMIN on a session below aal2 while enforcement is on. */
+  const needsAdminSetup = async (profile: User, currentLevel: string | null) =>
+    profile.role === 'ADMIN' && currentLevel !== 'aal2' && (await isAdminMfaEnforced());
+
+  /**
+   * Called once the password has been accepted and the profile loaded. Either
+   * completes the sign-in, or parks the profile until TOTP is verified.
+   */
+  const completeSignIn = async (profile: User): Promise<LoginResult> => {
+    const aal = await getAssuranceLevel();
+    if (aal.next === 'aal2' && aal.current !== 'aal2') {
+      const factor = (await listTotpFactors()).find((f) => f.status === 'verified');
+      if (factor) {
+        pendingProfile.current = profile;
+        setMfaFactorId(factor.id);
+        return { success: false, mfaRequired: true };
+      }
+    }
+    setMfaSetupRequired(await needsAdminSetup(profile, aal.current));
+    persist(profile);
+    return { success: true, role: profile.role };
+  };
+
   /**
    * Reconcile the cached session against the server on load. If the Supabase
    * session is gone or the profile was deleted, the cached copy is stale and
@@ -111,6 +172,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         persist(null);
         return;
       }
+
+      // A session stuck between the password and the TOTP step is not resumed.
+      const aal = await getAssuranceLevel();
+      if (cancelled) return;
+      if (aal.next === 'aal2' && aal.current !== 'aal2') {
+        await supabase.auth.signOut();
+        persist(null);
+        return;
+      }
+      setMfaSetupRequired(await needsAdminSetup(profile, aal.current));
       persist(profile);
     })();
 
@@ -138,8 +209,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (
     emailInput: string,
-    passwordInput: string
-  ): Promise<{ success: boolean; error?: string; role?: UserRole }> => {
+    passwordInput: string,
+    captchaToken?: string
+  ): Promise<LoginResult> => {
     if (!isSupabaseConfigured() || !supabase) {
       return { success: false, error: 'Supabase ulanmagan — tizimga kirib bo‘lmaydi.' };
     }
@@ -153,8 +225,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        // Required by Supabase once CAPTCHA protection is switched on in the
+        // dashboard; ignored until then.
+        options: captchaToken ? { captchaToken } : undefined,
+      });
       if (error || !data?.user) {
+        if (error?.status === 429) {
+          return { success: false, error: 'Juda ko‘p urinish. Bir necha daqiqadan so‘ng qayta urining.' };
+        }
+        if (/captcha/i.test(error?.message || '')) {
+          return { success: false, error: 'Xavfsizlik tekshiruvidan o‘ting (CAPTCHA) va qayta urining.' };
+        }
         return { success: false, error: 'Email yoki parol noto‘g‘ri.' };
       }
 
@@ -169,8 +253,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
-      persist(profile);
-      return { success: true, role: profile.role };
+      return await completeSignIn(profile);
     } catch (err: any) {
       return { success: false, error: err?.message || 'Kutilmagan xatolik' };
     } finally {
@@ -178,8 +261,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const finishMfa = async (): Promise<LoginResult> => {
+    const profile = pendingProfile.current;
+    if (!profile) return { success: false, error: 'Sessiya topilmadi. Qaytadan kiring.' };
+    const aal = await getAssuranceLevel();
+    pendingProfile.current = null;
+    setMfaFactorId(null);
+    setMfaSetupRequired(await needsAdminSetup(profile, aal.current));
+    persist(profile);
+    return { success: true, role: profile.role };
+  };
+
+  const verifyMfa = async (code: string): Promise<LoginResult> => {
+    if (!mfaFactorId) return { success: false, error: 'Sessiya topilmadi. Qaytadan kiring.' };
+    setLoading(true);
+    try {
+      const { error } = await verifyTotp(mfaFactorId, code);
+      if (error) return { success: false, error };
+      return await finishMfa();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loginWithBackupCode = async (code: string): Promise<LoginResult> => {
+    if (!pendingProfile.current) return { success: false, error: 'Sessiya topilmadi. Qaytadan kiring.' };
+    setLoading(true);
+    try {
+      const { error } = await redeemBackupCode(code);
+      if (error) return { success: false, error };
+      return await finishMfa();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const cancelMfa = () => {
+    pendingProfile.current = null;
+    setMfaFactorId(null);
+    if (isSupabaseConfigured() && supabase) supabase.auth.signOut();
+  };
+
+  const refreshMfaState = async () => {
+    if (!user) return;
+    const aal = await getAssuranceLevel();
+    setMfaSetupRequired(await needsAdminSetup(user, aal.current));
+  };
+
   const logout = () => {
     if (isSupabaseConfigured() && supabase) supabase.auth.signOut();
+    pendingProfile.current = null;
+    setMfaFactorId(null);
+    setMfaSetupRequired(false);
     persist(null);
   };
 
@@ -222,6 +355,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: user ? user.role : null,
         loading,
         login,
+        verifyMfa,
+        loginWithBackupCode,
+        cancelMfa,
+        mfaPending: mfaFactorId !== null,
+        mfaSetupRequired,
+        refreshMfaState,
         logout,
         updateUserAvatar,
         getRolePath,

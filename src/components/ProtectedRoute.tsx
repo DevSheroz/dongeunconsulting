@@ -9,7 +9,7 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
-  const { user, role, loading, getRolePath } = useAuth();
+  const { user, role, loading, getRolePath, mfaSetupRequired } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -25,6 +25,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
 
   if (!user || !role) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // ADMIN without a 2FA session while enforcement is on. The server already
+  // shows them nothing; this just takes them to the one page that helps.
+  if (mfaSetupRequired) {
+    return <Navigate to="/setup-2fa" replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(role)) {
