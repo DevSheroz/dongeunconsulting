@@ -51,11 +51,11 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: callerProfile } = await admin
-    .from('users')
-    .select('role')
-    .eq('id', caller.user.id)
-    .single();
+  // auth_role() is asked as the caller rather than read with the service key,
+  // so it applies exactly the rules RLS does — including returning NULL for an
+  // ADMIN session that has not passed 2FA once enforcement is switched on.
+  const { data: callerRoleRaw } = await callerClient.rpc('auth_role');
+  const callerProfile = { role: (callerRoleRaw as string | null) ?? '' };
 
   // Staff may manage STUDENT accounts only; an ADMIN may manage anyone. The
   // target's role is re-read from the database rather than trusted from the

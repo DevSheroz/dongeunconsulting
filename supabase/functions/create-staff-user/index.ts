@@ -75,13 +75,11 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  // Read the caller's role with the service client: an ADMIN must be able to
-  // verify their own role even if RLS would hide the row.
-  const { data: callerProfile } = await admin
-    .from('users')
-    .select('role')
-    .eq('id', caller.user.id)
-    .single();
+  // auth_role() is asked as the caller rather than read with the service key,
+  // so it applies exactly the rules RLS does — including returning NULL for an
+  // ADMIN session that has not passed 2FA once enforcement is switched on.
+  const { data: callerRoleRaw } = await callerClient.rpc('auth_role');
+  const callerProfile = { role: (callerRoleRaw as string | null) ?? '' };
 
   // An ADMIN may create any role. Other staff may create STUDENT accounts and
   // nothing else — converting a lead into a student is a call-centre job, and

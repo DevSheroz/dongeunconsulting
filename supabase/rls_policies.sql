@@ -1,207 +1,225 @@
 -- =====================================================================
 -- DONG-EUN CONSULTING — ROW LEVEL SECURITY
 --
--- Replaces the original "FOR ALL USING (true)" policies, which allowed
--- anyone holding the public anon key (i.e. any visitor to the site) to
--- read and write every row in every table.
+-- The ONLY place access rules live. schema.sql is structure only; run this
+-- file after it. Idempotent: safe to re-run.
 --
--- Run AFTER supabase/schema.sql. Idempotent: safe to re-run.
+-- WHY THIS FILE WAS REWRITTEN (2026-09-28)
+--   schema.sql used to create "FOR ALL TO authenticated USING (true)" policies
+--   with the comment "authorization is enforced in the UI". Postgres ORs
+--   permissive policies together, so those blanket policies overrode every
+--   narrower rule. In production that meant any signed-in STUDENT could:
+--     * read every student's passport_info, every payment and contract;
+--     * DELETE their own public.users row and INSERT it back with
+--       role = 'ADMIN', after which every ADMIN-gated Edge Function (password
+--       reset, role change, account deletion) accepted them;
+--     * read and delete activity_logs, erasing the audit trail.
+--   The UI hid the buttons; the REST API did not care. Section 0 drops every
+--   one of those policies by name.
 --
 -- ROLE MATRIX AS IMPLEMENTED
---   anon          INSERT on leads only (the public consultation form). No reads.
---   STUDENT       own users row, own students row, own documents / roadmap /
---                 contracts / payments. Nothing belonging to anyone else.
---   CALL_CENTER   leads (full), follow-ups, tariffs, universities. No students,
---                 no contracts, no payments.
---   CONSULTANT    leads, plus students assigned to them and those students'
---                 documents / roadmap / contracts.
---   DIRECTOR      everything except user administration.
---   ADMIN         everything, including activity_logs and user rows.
+--   anon          INSERT on leads (the public consultation form). Nothing else.
+--   (no profile)  Nothing. auth_role() is NULL, so every check below fails.
+--   STUDENT       own users row, own students row (avatar only is writable),
+--                 own contract / payments / roadmap / documents / tariff
+--                 requests, notifications addressed to them, reference data.
+--   CONSULTANT,
+--   CALL_CENTER   the CRM: leads, students, contracts, payments, documents,
+--                 follow-ups, groups, expenses, reference data.
+--   DIRECTOR      as staff, plus the destructive/financial deletes.
+--   ADMIN         everything, plus activity_logs and other users' profiles.
 --
--- KNOWN TENSION (read before applying)
---   convertLeadToStudent() is reachable from the Call Center dashboard, but the
---   matrix above denies CALL_CENTER any access to students/contracts. With these
---   policies, lead conversion must be performed by a CONSULTANT, DIRECTOR or
---   ADMIN; a call-center user gets a policy violation. If call centre staff must
---   keep converting leads, see COMPATIBILITY at the bottom of this file.
+--   Staff-wide read of students is deliberate for now: the call centre
+--   converts leads and every staff dashboard lists all students. Narrowing
+--   CONSULTANT to their own students is a follow-up, not a security hole of
+--   the same class as the above.
+--
+-- ACCOUNTS
+--   public.users has no INSERT/DELETE for authenticated at all. Accounts are
+--   created and removed only by the create-staff-user / delete-staff-user Edge
+--   Functions (service_role). `role` is not writable by authenticated either;
+--   it changes only via admin-update-role.
+--
+-- ADMIN 2FA
+--   auth_role() returns NULL for an ADMIN whose session has not passed TOTP
+--   (JWT aal <> 'aal2') once security_settings.enforce_admin_mfa is true. That
+--   one switch closes the whole database and every Edge Function (they ask
+--   auth_role() too) to a password-only admin session.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- 1. HELPER FUNCTIONS
---
--- SECURITY DEFINER so they are not themselves subject to RLS. Without this,
--- a policy on public.users that reads public.users recurses infinitely.
--- "set search_path = ''" forces fully-qualified names (search_path injection).
--- auth.uid() is wrapped in a scalar sub-select so Postgres caches it once per
--- statement instead of re-evaluating it per row.
+-- 0. DROP THE BLANKET POLICIES (and anything this file created before)
 -- ---------------------------------------------------------------------
+do $$
+declare
+  p record;
+begin
+  for p in
+    select schemaname, tablename, policyname
+      from pg_policies
+     where schemaname = 'public'
+        or (schemaname = 'storage' and tablename = 'objects'
+            and (policyname like 'documents\_%' or policyname like 'avatars\_%'
+                 or policyname like 'Public %'))
+  loop
+    execute format('drop policy if exists %I on %I.%I', p.policyname, p.schemaname, p.tablename);
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- 1. SECURITY SETTINGS
+-- One row. Not readable through the API; exposed only via admin_mfa_enforced().
+-- ---------------------------------------------------------------------
+create table if not exists public.security_settings (
+  id                boolean primary key default true check (id),
+  enforce_admin_mfa boolean not null default false,
+  updated_at        timestamptz not null default now()
+);
+insert into public.security_settings (id) values (true) on conflict (id) do nothing;
+alter table public.security_settings enable row level security;
+revoke all on public.security_settings from anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- 2. HELPER FUNCTIONS
+--
+-- SECURITY DEFINER so they are not themselves subject to RLS (a policy on
+-- public.users that reads public.users would otherwise recurse forever).
+-- search_path = '' forces fully-qualified names. auth.uid() / auth.jwt() are
+-- wrapped in scalar sub-selects so Postgres evaluates them once per statement.
+-- ---------------------------------------------------------------------
+create or replace function public.admin_mfa_enforced()
+returns boolean language sql stable security definer set search_path = '' as $fn$
+  select coalesce((select enforce_admin_mfa from public.security_settings where id), false)
+$fn$;
 
 create or replace function public.auth_role()
 returns text language sql stable security definer set search_path = '' as $fn$
-  select role from public.users where id = (select auth.uid())
+  select case
+           when u.role = 'ADMIN'
+            and public.admin_mfa_enforced()
+            and coalesce((select auth.jwt()) ->> 'aal', 'aal1') <> 'aal2'
+           then null
+           else u.role
+         end
+    from public.users u
+   where u.id = (select auth.uid())
 $fn$;
 
 create or replace function public.is_staff()
 returns boolean language sql stable security definer set search_path = '' as $fn$
-  select public.auth_role() in ('CONSULTANT','CALL_CENTER','DIRECTOR','ADMIN')
+  select coalesce(public.auth_role() in ('CONSULTANT','CALL_CENTER','DIRECTOR','ADMIN'), false)
 $fn$;
 
--- DIRECTOR + ADMIN. Used for finance and destructive operations.
 create or replace function public.is_manager()
 returns boolean language sql stable security definer set search_path = '' as $fn$
-  select public.auth_role() in ('DIRECTOR','ADMIN')
+  select coalesce(public.auth_role() in ('DIRECTOR','ADMIN'), false)
 $fn$;
 
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = '' as $fn$
-  select public.auth_role() = 'ADMIN'
+  select coalesce(public.auth_role() = 'ADMIN', false)
 $fn$;
 
--- The consultants.id belonging to the current user (NULL for non-consultants).
 create or replace function public.my_consultant_id()
 returns uuid language sql stable security definer set search_path = '' as $fn$
   select id from public.consultants where user_id = (select auth.uid()) limit 1
 $fn$;
 
--- The students.id belonging to the current user (NULL for staff).
 create or replace function public.my_student_id()
 returns uuid language sql stable security definer set search_path = '' as $fn$
   select id from public.students where user_id = (select auth.uid()) limit 1
 $fn$;
 
--- True when the current user may see this student: it is them, they are the
--- assigned consultant, or they are a manager.
+-- Staff, or the student themselves.
 create or replace function public.can_see_student(target uuid)
 returns boolean language sql stable security definer set search_path = '' as $fn$
-  select public.is_manager()
-      or target = public.my_student_id()
-      or exists (
-           select 1 from public.students s
-           where s.id = target and s.consultant_id = public.my_consultant_id()
-         )
+  select public.is_staff() or (target is not null and target = public.my_student_id())
 $fn$;
 
 revoke execute on function
-  public.auth_role(), public.is_staff(), public.is_manager(), public.is_admin(),
-  public.my_consultant_id(), public.my_student_id(), public.can_see_student(uuid)
-from anon;
+  public.admin_mfa_enforced(), public.auth_role(), public.is_staff(),
+  public.is_manager(), public.is_admin(), public.my_consultant_id(),
+  public.my_student_id(), public.can_see_student(uuid)
+from public, anon;
+grant execute on function
+  public.admin_mfa_enforced(), public.auth_role(), public.is_staff(),
+  public.is_manager(), public.is_admin(), public.my_consultant_id(),
+  public.my_student_id(), public.can_see_student(uuid)
+to authenticated;
 
--- ---------------------------------------------------------------------
--- 2. DROP THE OLD OPEN POLICIES
--- ---------------------------------------------------------------------
-drop policy if exists "Public Read Tariffs"               on public.tariffs;
-drop policy if exists "Public Users Access"               on public.users;
-drop policy if exists "Public Leads Access"               on public.leads;
-drop policy if exists "Public Students Access"            on public.students;
-drop policy if exists "Public Consultants Access"         on public.consultants;
-drop policy if exists "Public Contracts Access"           on public.contracts;
-drop policy if exists "Public Payments Access"            on public.payments;
-drop policy if exists "Public Documents Access"           on public.documents;
-drop policy if exists "Public Consulting Progress Access" on public.consulting_progress;
-drop policy if exists "Public Followups Access"           on public.follow_ups;
-drop policy if exists "Public Notifications Access"       on public.notifications;
-drop policy if exists "Public Logs Access"                on public.activity_logs;
-drop policy if exists "Public Universities Access"        on public.universities;
-
--- RLS must be on for every table; schema.sql already does this, repeated here
--- so this file stands on its own.
-alter table public.users               enable row level security;
-alter table public.leads               enable row level security;
-alter table public.students            enable row level security;
-alter table public.consultants         enable row level security;
-alter table public.contracts           enable row level security;
-alter table public.payments            enable row level security;
-alter table public.tariffs             enable row level security;
-alter table public.documents           enable row level security;
-alter table public.consulting_progress enable row level security;
-alter table public.follow_ups          enable row level security;
-alter table public.notifications       enable row level security;
-alter table public.activity_logs       enable row level security;
-alter table public.universities        enable row level security;
+-- RLS on for every table (schema.sql does this too; repeated so this file
+-- stands on its own).
+do $$
+declare t text;
+begin
+  foreach t in array array[
+    'users','leads','consultants','students','contracts','payments',
+    'consulting_progress','documents','follow_ups','notifications',
+    'activity_logs','universities','tariffs','tariff_packages','sales_scripts',
+    'university_flashcards','quiz_questions','quiz_progress','kanban_columns',
+    'tariff_requests','groups','expenses'
+  ] loop
+    execute format('alter table public.%I enable row level security', t);
+  end loop;
+end $$;
 
 -- ---------------------------------------------------------------------
 -- 3. USERS (profiles)
 -- ---------------------------------------------------------------------
-drop policy if exists users_select_self_or_staff on public.users;
-create policy users_select_self_or_staff on public.users
+create policy users_select on public.users
   for select to authenticated
   using (id = (select auth.uid()) or public.is_staff());
 
-drop policy if exists users_update_self on public.users;
+-- Column grants (section 12) keep `role`, `id` and `created_at` out of reach
+-- of both of these.
 create policy users_update_self on public.users
   for update to authenticated
   using (id = (select auth.uid()))
   with check (id = (select auth.uid()));
 
--- Only an ADMIN may create or delete profiles, or change anyone's role.
-drop policy if exists users_admin_insert on public.users;
-create policy users_admin_insert on public.users
-  for insert to authenticated with check (public.is_admin());
+create policy users_update_admin on public.users
+  for update to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
 
-drop policy if exists users_admin_update on public.users;
-create policy users_admin_update on public.users
-  for update to authenticated using (public.is_admin());
-
-drop policy if exists users_admin_delete on public.users;
-create policy users_admin_delete on public.users
-  for delete to authenticated using (public.is_admin());
+-- No INSERT or DELETE policy: accounts are made and removed by Edge Functions.
 
 -- ---------------------------------------------------------------------
--- 4. LEADS — contains the ONLY anonymous grant in the system
+-- 4. LEADS
 -- ---------------------------------------------------------------------
-drop policy if exists leads_staff_select on public.leads;
 create policy leads_staff_select on public.leads
   for select to authenticated using (public.is_staff());
-
-drop policy if exists leads_staff_insert on public.leads;
 create policy leads_staff_insert on public.leads
   for insert to authenticated with check (public.is_staff());
-
-drop policy if exists leads_staff_update on public.leads;
 create policy leads_staff_update on public.leads
-  for update to authenticated using (public.is_staff());
+  for update to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy leads_staff_delete on public.leads
+  for delete to authenticated using (public.is_staff());
 
-drop policy if exists leads_manager_delete on public.leads;
-create policy leads_manager_delete on public.leads
-  for delete to authenticated using (public.is_manager());
-
--- The public consultation form on /login submits as anon. Insert only, never
--- select: an anonymous visitor can drop a lead in the box but cannot read the
--- box. Pinning status stops anon injecting a lead that already claims to be
--- "Shartnoma Tuzildi" and thereby jumping the pipeline.
-drop policy if exists leads_anon_insert on public.leads;
+-- The public consultation form. Insert only, never select. Pinning status and
+-- the owner stops anon planting a lead that claims to be further down the
+-- pipeline or assigned to someone.
 create policy leads_anon_insert on public.leads
   for insert to anon
-  with check (status = 'Yangi Murojaat');
+  with check (status = 'Yangi Murojaat' and responsible_id is null);
 
 -- ---------------------------------------------------------------------
 -- 5. STUDENTS
 -- ---------------------------------------------------------------------
-drop policy if exists students_select_scoped on public.students;
-create policy students_select_scoped on public.students
+create policy students_select on public.students
   for select to authenticated
-  using (
-    public.is_manager()
-    or user_id = (select auth.uid())
-    or consultant_id = public.my_consultant_id()
-  );
+  using (public.is_staff() or user_id = (select auth.uid()));
 
-drop policy if exists students_consultant_insert on public.students;
-create policy students_consultant_insert on public.students
-  for insert to authenticated
-  with check (public.auth_role() in ('CONSULTANT','DIRECTOR','ADMIN'));
+create policy students_staff_insert on public.students
+  for insert to authenticated with check (public.is_staff());
 
-drop policy if exists students_consultant_update on public.students;
-create policy students_consultant_update on public.students
+-- A student may update their own row; students_guard_self_update() below
+-- limits that to avatar_url, so they cannot touch payment_status etc.
+create policy students_update on public.students
   for update to authenticated
-  using (public.is_manager() or consultant_id = public.my_consultant_id());
+  using (public.is_staff() or user_id = (select auth.uid()))
+  with check (public.is_staff() or user_id = (select auth.uid()));
 
--- Students cancel or change their minds, so the consultant who owns the
--- record can remove it themselves rather than queueing behind a manager.
--- Deleting cascades to the student's contracts, payments, documents,
--- follow-ups, notifications and roadmap progress.
-drop policy if exists students_manager_delete on public.students;
-drop policy if exists students_delete on public.students;
 create policy students_delete on public.students
   for delete to authenticated
   using (
@@ -213,263 +231,275 @@ create policy students_delete on public.students
     )
   );
 
--- ---------------------------------------------------------------------
--- 6. CONTRACTS & PAYMENTS (finance)
---
--- The assigned consultant is included in SELECT because convertLeadToStudent()
--- does .insert(...).select() — without read access the insert succeeds but the
--- client gets an empty row back and the conversion flow breaks.
--- ---------------------------------------------------------------------
-drop policy if exists contracts_select_scoped on public.contracts;
-create policy contracts_select_scoped on public.contracts
-  for select to authenticated
-  using (public.is_manager() or public.can_see_student(student_id));
+create or replace function public.students_guard_self_update()
+returns trigger language plpgsql security definer set search_path = '' as $fn$
+begin
+  -- Staff, and server-side callers with no end-user JWT (service_role, SQL
+  -- editor), are not restricted here; RLS has already decided they may write.
+  if (select auth.uid()) is null or public.is_staff() then
+    return new;
+  end if;
+  if (to_jsonb(new) - 'avatar_url' - 'updated_at')
+       is distinct from (to_jsonb(old) - 'avatar_url' - 'updated_at') then
+    raise exception 'Talaba faqat profil rasmini o‘zgartira oladi'
+      using errcode = '42501';
+  end if;
+  return new;
+end
+$fn$;
 
-drop policy if exists contracts_insert on public.contracts;
-create policy contracts_insert on public.contracts
-  for insert to authenticated
-  with check (public.auth_role() in ('CONSULTANT','DIRECTOR','ADMIN'));
+-- Trigger-only; not callable through /rest/v1/rpc.
+revoke execute on function public.students_guard_self_update() from public, anon, authenticated;
 
-drop policy if exists contracts_update on public.contracts;
-create policy contracts_update on public.contracts
-  for update to authenticated
-  using (public.is_manager() or public.can_see_student(student_id));
-
-drop policy if exists contracts_manager_delete on public.contracts;
-create policy contracts_manager_delete on public.contracts
-  for delete to authenticated using (public.is_manager());
-
-drop policy if exists payments_select_scoped on public.payments;
-create policy payments_select_scoped on public.payments
-  for select to authenticated
-  using (public.is_manager() or public.can_see_student(student_id));
-
-drop policy if exists payments_insert on public.payments;
-create policy payments_insert on public.payments
-  for insert to authenticated
-  with check (public.auth_role() in ('CONSULTANT','DIRECTOR','ADMIN'));
-
--- Only a manager may alter or reverse a recorded payment.
-drop policy if exists payments_manager_update on public.payments;
-create policy payments_manager_update on public.payments
-  for update to authenticated using (public.is_manager());
-
-drop policy if exists payments_manager_delete on public.payments;
-create policy payments_manager_delete on public.payments
-  for delete to authenticated using (public.is_manager());
+drop trigger if exists students_guard_self_update on public.students;
+create trigger students_guard_self_update
+  before update on public.students
+  for each row execute function public.students_guard_self_update();
 
 -- ---------------------------------------------------------------------
--- 7. DOCUMENTS & ROADMAP (per-student)
+-- 6. CONTRACTS & PAYMENTS
 -- ---------------------------------------------------------------------
-drop policy if exists documents_select_scoped on public.documents;
-create policy documents_select_scoped on public.documents
+create policy contracts_select on public.contracts
+  for select to authenticated using (public.can_see_student(student_id));
+create policy contracts_staff_insert on public.contracts
+  for insert to authenticated with check (public.is_staff());
+create policy contracts_staff_update on public.contracts
+  for update to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy contracts_staff_delete on public.contracts
+  for delete to authenticated using (public.is_staff());
+
+create policy payments_select on public.payments
+  for select to authenticated using (public.can_see_student(student_id));
+create policy payments_staff_insert on public.payments
+  for insert to authenticated with check (public.is_staff());
+create policy payments_staff_update on public.payments
+  for update to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy payments_staff_delete on public.payments
+  for delete to authenticated using (public.is_staff());
+
+-- ---------------------------------------------------------------------
+-- 7. ROADMAP & DOCUMENTS
+-- ---------------------------------------------------------------------
+create policy progress_select on public.consulting_progress
+  for select to authenticated using (public.can_see_student(student_id));
+create policy progress_staff_write on public.consulting_progress
+  for all to authenticated using (public.is_staff()) with check (public.is_staff());
+
+create policy documents_select on public.documents
   for select to authenticated using (public.can_see_student(student_id));
 
-drop policy if exists documents_insert_scoped on public.documents;
-create policy documents_insert_scoped on public.documents
-  for insert to authenticated with check (public.can_see_student(student_id));
-
--- A student may attach or replace their own files, but only staff may mark a
--- document Verified — a student cannot self-approve their own paperwork.
-drop policy if exists documents_update_scoped on public.documents;
-create policy documents_update_scoped on public.documents
-  for update to authenticated
-  using (public.can_see_student(student_id))
+-- A student may upload their own paperwork but never mark it Verified, and
+-- may not overwrite a document staff have already verified.
+create policy documents_insert on public.documents
+  for insert to authenticated
   with check (
     public.is_staff()
-    or (student_id = public.my_student_id() and status <> 'Verified')
+    or (student_id = public.my_student_id() and status in ('Required', 'Uploaded'))
   );
-
-drop policy if exists documents_manager_delete on public.documents;
-create policy documents_manager_delete on public.documents
-  for delete to authenticated using (public.is_manager());
-
-drop policy if exists progress_select_scoped on public.consulting_progress;
-create policy progress_select_scoped on public.consulting_progress
-  for select to authenticated using (public.can_see_student(student_id));
-
--- Roadmap stages are advanced by staff only, never by the student.
-drop policy if exists progress_staff_insert on public.consulting_progress;
-create policy progress_staff_insert on public.consulting_progress
-  for insert to authenticated
-  with check (public.is_staff() and public.can_see_student(student_id));
-
-drop policy if exists progress_staff_update on public.consulting_progress;
-create policy progress_staff_update on public.consulting_progress
+create policy documents_update on public.documents
   for update to authenticated
-  using (public.is_staff() and public.can_see_student(student_id));
-
-drop policy if exists progress_manager_delete on public.consulting_progress;
-create policy progress_manager_delete on public.consulting_progress
-  for delete to authenticated using (public.is_manager());
+  using (
+    public.is_staff()
+    or (student_id = public.my_student_id() and status <> 'Verified')
+  )
+  with check (
+    public.is_staff()
+    or (student_id = public.my_student_id() and status in ('Required', 'Uploaded'))
+  );
+create policy documents_staff_delete on public.documents
+  for delete to authenticated using (public.is_staff());
 
 -- ---------------------------------------------------------------------
 -- 8. FOLLOW-UPS, NOTIFICATIONS, ACTIVITY LOGS
 -- ---------------------------------------------------------------------
-drop policy if exists followups_staff_all on public.follow_ups;
 create policy followups_staff_all on public.follow_ups
-  for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  for all to authenticated using (public.is_staff()) with check (public.is_staff());
 
--- Addressed to me personally, to my role, or broadcast to everyone.
-drop policy if exists notifications_select_mine on public.notifications;
-create policy notifications_select_mine on public.notifications
+-- A notification carrying a student_id is for that student only; otherwise it
+-- goes to its target role (or everyone for 'ALL').
+create policy notifications_select on public.notifications
   for select to authenticated
   using (
     user_id = (select auth.uid())
-    or target_role = public.auth_role()
-    or target_role = 'ALL'
     or (student_id is not null and student_id = public.my_student_id())
+    or (student_id is null and target_role = 'ALL')
+    or (target_role = public.auth_role() and (student_id is null or public.is_staff()))
   );
 
-drop policy if exists notifications_staff_insert on public.notifications;
-create policy notifications_staff_insert on public.notifications
-  for insert to authenticated with check (public.is_staff());
+-- Staff may notify anyone. A student may only notify staff roles (the tariff
+-- request flow) or themselves.
+create policy notifications_insert on public.notifications
+  for insert to authenticated
+  with check (
+    public.is_staff()
+    or (
+      public.auth_role() = 'STUDENT'
+      and (
+        target_role in ('CONSULTANT','CALL_CENTER','DIRECTOR','ADMIN')
+        or student_id = public.my_student_id()
+      )
+    )
+  );
 
-drop policy if exists notifications_update_mine on public.notifications;
-create policy notifications_update_mine on public.notifications
+-- Marking read. Same visibility as select.
+create policy notifications_update on public.notifications
   for update to authenticated
-  using (user_id = (select auth.uid()) or public.is_staff());
+  using (
+    user_id = (select auth.uid())
+    or (student_id is not null and student_id = public.my_student_id())
+    or (student_id is null and target_role = 'ALL')
+    or (target_role = public.auth_role() and (student_id is null or public.is_staff()))
+  );
 
--- Append-only audit trail: anyone may write, only ADMIN may read, and there is
--- deliberately no UPDATE or DELETE policy — an attacker who obtains a session
--- cannot erase their own tracks.
-drop policy if exists logs_insert_any on public.activity_logs;
-create policy logs_insert_any on public.activity_logs
-  for insert to authenticated with check (true);
+-- Append-only audit trail. The actor is stamped from the JWT, not trusted from
+-- the request; only ADMIN reads; nobody updates or deletes.
+alter table public.activity_logs alter column user_id set default auth.uid();
 
-drop policy if exists logs_select_admin on public.activity_logs;
+create policy logs_insert_own on public.activity_logs
+  for insert to authenticated
+  with check (user_id = (select auth.uid()));
 create policy logs_select_admin on public.activity_logs
   for select to authenticated using (public.is_admin());
 
 -- ---------------------------------------------------------------------
--- 9. REFERENCE DATA (tariffs, universities, consultants)
+-- 9. REFERENCE DATA — everyone signed in reads, staff write.
 -- ---------------------------------------------------------------------
-drop policy if exists tariffs_read_authenticated on public.tariffs;
-create policy tariffs_read_authenticated on public.tariffs
-  for select to authenticated using (true);
+do $$
+declare t text;
+begin
+  foreach t in array array[
+    'tariffs','tariff_packages','universities','university_flashcards',
+    'sales_scripts','quiz_questions','kanban_columns','consultants'
+  ] loop
+    execute format(
+      'create policy %I on public.%I for select to authenticated using (public.auth_role() is not null)',
+      t || '_select', t);
+    execute format(
+      'create policy %I on public.%I for all to authenticated using (public.is_staff()) with check (public.is_staff())',
+      t || '_staff_write', t);
+  end loop;
+end $$;
 
-drop policy if exists tariffs_manager_write on public.tariffs;
-create policy tariffs_manager_write on public.tariffs
-  for all to authenticated
-  using (public.is_manager()) with check (public.is_manager());
-
-drop policy if exists universities_read_authenticated on public.universities;
-create policy universities_read_authenticated on public.universities
-  for select to authenticated using (true);
-
-drop policy if exists universities_staff_write on public.universities;
-create policy universities_staff_write on public.universities
-  for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
-
-drop policy if exists consultants_read_authenticated on public.consultants;
-create policy consultants_read_authenticated on public.consultants
-  for select to authenticated using (true);
-
-drop policy if exists consultants_manager_write on public.consultants;
+-- Consultants rows are staff records; only managers create or remove them.
+drop policy if exists consultants_staff_write on public.consultants;
 create policy consultants_manager_write on public.consultants
+  for all to authenticated using (public.is_manager()) with check (public.is_manager());
+
+-- ---------------------------------------------------------------------
+-- 10. TARIFF REQUESTS, GROUPS, EXPENSES, QUIZ PROGRESS
+-- ---------------------------------------------------------------------
+-- tariff_requests.student_id is TEXT, hence the casts.
+create policy tariff_requests_select on public.tariff_requests
+  for select to authenticated
+  using (public.is_staff() or student_id = public.my_student_id()::text);
+create policy tariff_requests_insert on public.tariff_requests
+  for insert to authenticated
+  with check (
+    public.is_staff()
+    or (student_id = public.my_student_id()::text and status = 'PENDING')
+  );
+-- Approving or rejecting is a staff decision.
+create policy tariff_requests_staff_update on public.tariff_requests
+  for update to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy tariff_requests_manager_delete on public.tariff_requests
+  for delete to authenticated using (public.is_manager());
+
+create policy groups_staff_all on public.groups
+  for all to authenticated using (public.is_staff()) with check (public.is_staff());
+
+create policy expenses_staff_all on public.expenses
+  for all to authenticated using (public.is_staff()) with check (public.is_staff());
+
+create policy quiz_progress_own_rows on public.quiz_progress
   for all to authenticated
-  using (public.is_manager()) with check (public.is_manager());
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
 
 -- ---------------------------------------------------------------------
--- 10. TABLE-LEVEL GRANTS
+-- 11. STORAGE — passport scans, bank statements, avatars
 --
--- RLS filters rows; grants decide whether a role may reach the table at all.
--- Belt and braces: even a future policy written with USING (true) cannot expose
--- these tables to anon, because anon holds no SELECT privilege on them.
--- ---------------------------------------------------------------------
-revoke all on all tables in schema public from anon;
-grant insert on public.leads to anon;
-
--- ---------------------------------------------------------------------
--- 11. STORAGE — passport scans and bank statements
---
--- Both buckets were public:true with unconditional read policies, so every
--- uploaded document was downloadable by URL with no credentials at all.
+-- Paths are "<student_id>/<file>" (documents, student avatars) or
+-- "<user_id>/<file>" (staff avatars). The first segment is compared as text so
+-- a malformed path fails the check instead of raising a cast error.
 -- ---------------------------------------------------------------------
 update storage.buckets
    set public = false,
-       file_size_limit = 10485760,  -- 10 MB
+       file_size_limit = 10485760,
        allowed_mime_types = array['image/jpeg','image/png','image/webp','application/pdf']
  where id = 'documents';
 
 update storage.buckets
    set public = false,
-       file_size_limit = 2097152,   -- 2 MB
+       file_size_limit = 2097152,
        allowed_mime_types = array['image/jpeg','image/png','image/webp']
  where id = 'avatars';
 
-drop policy if exists "Public Read Documents Storage"   on storage.objects;
-drop policy if exists "Public Insert Documents Storage" on storage.objects;
-drop policy if exists "Public Read Avatars Storage"     on storage.objects;
-drop policy if exists "Public Insert Avatars Storage"   on storage.objects;
-
--- Documents must be stored as "<student_id>/<filename>", so the first path
--- segment identifies the owning student and can be checked directly.
-drop policy if exists documents_storage_read on storage.objects;
-create policy documents_storage_read on storage.objects
+create policy documents_storage_select on storage.objects
   for select to authenticated
   using (
     bucket_id = 'documents'
-    and public.can_see_student(((storage.foldername(name))[1])::uuid)
+    and (public.is_staff() or (storage.foldername(name))[1] = public.my_student_id()::text)
   );
-
-drop policy if exists documents_storage_write on storage.objects;
-create policy documents_storage_write on storage.objects
+create policy documents_storage_insert on storage.objects
   for insert to authenticated
   with check (
     bucket_id = 'documents'
-    and public.can_see_student(((storage.foldername(name))[1])::uuid)
+    and (public.is_staff() or (storage.foldername(name))[1] = public.my_student_id()::text)
+  );
+create policy documents_storage_update on storage.objects
+  for update to authenticated
+  using (
+    bucket_id = 'documents'
+    and (public.is_staff() or (storage.foldername(name))[1] = public.my_student_id()::text)
   );
 
-drop policy if exists avatars_storage_read on storage.objects;
-create policy avatars_storage_read on storage.objects
-  for select to authenticated using (bucket_id = 'avatars');
-
--- Avatars live under "<user_id>/<filename>" — you may only write your own.
-drop policy if exists avatars_storage_write on storage.objects;
-create policy avatars_storage_write on storage.objects
+create policy avatars_storage_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'avatars' and public.auth_role() is not null);
+create policy avatars_storage_insert on storage.objects
   for insert to authenticated
   with check (
     bucket_id = 'avatars'
-    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and (
+      public.is_staff()
+      or (storage.foldername(name))[1] in ((select auth.uid())::text, public.my_student_id()::text)
+    )
+  );
+create policy avatars_storage_update on storage.objects
+  for update to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (
+      public.is_staff()
+      or (storage.foldername(name))[1] in ((select auth.uid())::text, public.my_student_id()::text)
+    )
   );
 
--- =====================================================================
--- COMPATIBILITY — uncomment ONLY if call-centre staff must convert leads.
--- This lets CALL_CENTER read every student row, passport_info included,
--- which is a real widening of the matrix chosen above.
--- =====================================================================
--- create policy students_callcenter_select on public.students
---   for select to authenticated
---   using (public.auth_role() = 'CALL_CENTER');
--- create policy students_callcenter_insert on public.students
---   for insert to authenticated
---   with check (public.auth_role() = 'CALL_CENTER');
-
 -- ---------------------------------------------------------------------
--- TARIFF CATALOGUE
+-- 12. GRANTS
 --
--- A published price list: everyone signed in reads it, including students,
--- whose tariff-change modal offers the packages from public.tariff_packages.
--- Only staff set prices. Previously both tables carried FOR ALL USING (true),
--- so a student could rewrite a price and then request that figure.
+-- RLS filters rows; grants decide whether a role may reach the table at all.
+-- TRUNCATE is revoked because RLS does not apply to it.
 -- ---------------------------------------------------------------------
-drop policy if exists tariff_packages_authenticated_access on public.tariff_packages;
-drop policy if exists tariff_packages_select on public.tariff_packages;
-drop policy if exists tariff_packages_manage on public.tariff_packages;
-create policy tariff_packages_select on public.tariff_packages
-  for select to authenticated using (true);
-create policy tariff_packages_manage on public.tariff_packages
-  for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+revoke all on all tables in schema public from anon;
+grant insert on public.leads to anon;
 
-drop policy if exists tariffs_authenticated_access on public.tariffs;
-drop policy if exists tariffs_select on public.tariffs;
-drop policy if exists tariffs_manage on public.tariffs;
-create policy tariffs_select on public.tariffs
-  for select to authenticated using (true);
-create policy tariffs_manage on public.tariffs
-  for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+revoke truncate, references, trigger on all tables in schema public from authenticated;
+
+-- Profiles: read, and update only non-privileged columns. No insert/delete.
+revoke insert, update, delete on public.users from authenticated;
+grant select on public.users to authenticated;
+grant update (username, email, full_name, phone, avatar_url, specialization, updated_at)
+  on public.users to authenticated;
+
+-- Audit log: insert and read only.
+revoke update, delete on public.activity_logs from authenticated;
+
+-- rls_auto_enable() is a dashboard-created event-trigger helper. It was
+-- callable by anyone via /rest/v1/rpc/rls_auto_enable.
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end $$;

@@ -433,144 +433,14 @@ ALTER TABLE public.tariff_requests       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.groups                ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.expenses              ENABLE ROW LEVEL SECURITY;
 
--- Blanket authenticated access. Deliberately permissive: authorization is
--- enforced in the UI, not by these policies. Tightening them is a separate
--- piece of work.
-DROP POLICY IF EXISTS users_authenticated_access ON public.users;
-CREATE POLICY users_authenticated_access ON public.users FOR ALL TO authenticated USING (true);
-
-DROP POLICY IF EXISTS consultants_authenticated_access ON public.consultants;
-CREATE POLICY consultants_authenticated_access ON public.consultants FOR ALL TO authenticated USING (true);
-
--- Split by command. A single FOR ALL USING (true) policy let any signed-in
--- user write here, so a STUDENT could set their own paid_amount to the contract
--- total and clear their balance. Reads stay open — a student must see their own
--- contract, and narrowing that needs a student-to-user mapping.
-DROP POLICY IF EXISTS contracts_authenticated_access ON public.contracts;
-
-DROP POLICY IF EXISTS contracts_select ON public.contracts;
-CREATE POLICY contracts_select ON public.contracts
-    FOR SELECT TO authenticated USING (true);
-
--- All four staff roles: recording a payment updates the contract totals, so
--- write access cannot be limited to the managers who edit the agreement itself.
-DROP POLICY IF EXISTS contracts_staff_insert ON public.contracts;
-CREATE POLICY contracts_staff_insert ON public.contracts
-    FOR INSERT TO authenticated
-    WITH CHECK (public.auth_role() IN ('ADMIN', 'DIRECTOR', 'CONSULTANT', 'CALL_CENTER'));
-
-DROP POLICY IF EXISTS contracts_staff_update ON public.contracts;
-CREATE POLICY contracts_staff_update ON public.contracts
-    FOR UPDATE TO authenticated
-    USING (public.auth_role() IN ('ADMIN', 'DIRECTOR', 'CONSULTANT', 'CALL_CENTER'));
-
--- NOTE: payments.contract_id is ON DELETE SET NULL, so removing a contract
--- leaves its payments behind, detached from any agreement.
-DROP POLICY IF EXISTS contracts_manager_delete ON public.contracts;
-DROP POLICY IF EXISTS contracts_staff_delete ON public.contracts;
-CREATE POLICY contracts_staff_delete ON public.contracts
-    FOR DELETE TO authenticated
-    USING (public.auth_role() IN ('ADMIN', 'DIRECTOR', 'CONSULTANT', 'CALL_CENTER'));
-
-DROP POLICY IF EXISTS payments_authenticated_access ON public.payments;
-CREATE POLICY payments_authenticated_access ON public.payments FOR ALL TO authenticated USING (true);
-
-DROP POLICY IF EXISTS consulting_progress_authenticated_access ON public.consulting_progress;
-CREATE POLICY consulting_progress_authenticated_access ON public.consulting_progress FOR ALL TO authenticated USING (true);
-
-DROP POLICY IF EXISTS documents_authenticated_access ON public.documents;
-CREATE POLICY documents_authenticated_access ON public.documents FOR ALL TO authenticated USING (true);
-
-DROP POLICY IF EXISTS follow_ups_authenticated_access ON public.follow_ups;
-CREATE POLICY follow_ups_authenticated_access ON public.follow_ups FOR ALL TO authenticated USING (true);
-
-DROP POLICY IF EXISTS notifications_authenticated_access ON public.notifications;
-CREATE POLICY notifications_authenticated_access ON public.notifications FOR ALL TO authenticated USING (true);
-
-DROP POLICY IF EXISTS activity_logs_authenticated_access ON public.activity_logs;
-CREATE POLICY activity_logs_authenticated_access ON public.activity_logs FOR ALL TO authenticated USING (true);
-
-DROP POLICY IF EXISTS tariffs_authenticated_access ON public.tariffs;
-CREATE POLICY tariffs_authenticated_access ON public.tariffs FOR ALL TO authenticated USING (true);
-
-DROP POLICY IF EXISTS universities_authenticated_access ON public.universities;
-CREATE POLICY universities_authenticated_access ON public.universities FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS tariff_packages_authenticated_access ON public.tariff_packages;
-CREATE POLICY tariff_packages_authenticated_access ON public.tariff_packages FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS sales_scripts_authenticated_access ON public.sales_scripts;
-CREATE POLICY sales_scripts_authenticated_access ON public.sales_scripts FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS university_flashcards_authenticated_access ON public.university_flashcards;
-CREATE POLICY university_flashcards_authenticated_access ON public.university_flashcards FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS quiz_questions_authenticated_access ON public.quiz_questions;
-CREATE POLICY quiz_questions_authenticated_access ON public.quiz_questions FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS kanban_columns_authenticated_access ON public.kanban_columns;
-CREATE POLICY kanban_columns_authenticated_access ON public.kanban_columns FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS tariff_requests_authenticated_access ON public.tariff_requests;
-CREATE POLICY tariff_requests_authenticated_access ON public.tariff_requests FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS groups_authenticated_access ON public.groups;
-CREATE POLICY groups_authenticated_access ON public.groups FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS expenses_authenticated_access ON public.expenses;
-CREATE POLICY expenses_authenticated_access ON public.expenses FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
--- Quiz progress is personal: each user reads and writes only their own rows.
-DROP POLICY IF EXISTS quiz_progress_own_rows ON public.quiz_progress;
-CREATE POLICY quiz_progress_own_rows ON public.quiz_progress
-    FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
-
--- leads is split by command so DELETE can be restricted to ADMIN/DIRECTOR, and
--- so anon can submit the public consultation form without gaining read access.
-DROP POLICY IF EXISTS leads_authenticated_select ON public.leads;
-CREATE POLICY leads_authenticated_select ON public.leads FOR SELECT TO authenticated USING (true);
-
-DROP POLICY IF EXISTS leads_authenticated_insert ON public.leads;
-CREATE POLICY leads_authenticated_insert ON public.leads FOR INSERT TO authenticated WITH CHECK (true);
-
-DROP POLICY IF EXISTS leads_authenticated_update ON public.leads;
-CREATE POLICY leads_authenticated_update ON public.leads FOR UPDATE TO authenticated USING (true);
-
--- Reads the application role from public.users. auth.jwt() ->> 'role' returns
--- the Postgres role, always the literal 'authenticated', so a policy testing it
--- against ADMIN/DIRECTOR was false for everyone and nobody could delete at all.
--- SECURITY DEFINER so the lookup is not itself filtered by RLS on public.users.
-CREATE OR REPLACE FUNCTION public.auth_role()
-RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
-AS $fn$ SELECT role FROM public.users WHERE id = auth.uid() $fn$;
-
-REVOKE ALL ON FUNCTION public.auth_role() FROM public;
-GRANT EXECUTE ON FUNCTION public.auth_role() TO authenticated;
-
--- Everyone who works the CRM may clear a lead; a STUDENT may not.
-DROP POLICY IF EXISTS leads_authenticated_delete ON public.leads;
-CREATE POLICY leads_authenticated_delete ON public.leads FOR DELETE TO authenticated
-    USING (public.auth_role() IN ('ADMIN', 'DIRECTOR', 'CONSULTANT', 'CALL_CENTER'));
-
-DROP POLICY IF EXISTS "Allow public anon form submission for leads" ON public.leads;
-CREATE POLICY "Allow public anon form submission for leads" ON public.leads
-    FOR INSERT TO anon WITH CHECK (true);
-
--- students mirrors the leads split for the same reason.
-DROP POLICY IF EXISTS students_authenticated_select ON public.students;
-CREATE POLICY students_authenticated_select ON public.students FOR SELECT TO authenticated USING (true);
-
-DROP POLICY IF EXISTS students_authenticated_insert ON public.students;
-CREATE POLICY students_authenticated_insert ON public.students FOR INSERT TO authenticated WITH CHECK (true);
-
-DROP POLICY IF EXISTS students_authenticated_update ON public.students;
-CREATE POLICY students_authenticated_update ON public.students FOR UPDATE TO authenticated USING (true);
-
--- Deliberately narrower than leads: a student cascades to contracts, payments
--- and documents.
-DROP POLICY IF EXISTS students_authenticated_delete ON public.students;
-CREATE POLICY students_authenticated_delete ON public.students FOR DELETE TO authenticated
-    USING (public.auth_role() IN ('ADMIN', 'DIRECTOR'));
+-- Policies are NOT defined here. Every access rule lives in
+-- supabase/rls_policies.sql, which must be applied after this file.
+--
+-- This file used to create "FOR ALL TO authenticated USING (true)" policies,
+-- on the theory that the UI enforced authorization. Permissive policies OR
+-- together, so those overrode every narrower rule: any signed-in STUDENT could
+-- read every passport and payment, and re-insert their own profile row as
+-- ADMIN. Do not add policies back to this file.
 
 -- ============================================================================
 -- GRANTS
@@ -597,7 +467,8 @@ TO authenticated;
 -- It changes only through the ADMIN-gated admin-update-role Edge Function.
 -- id and created_at are withheld for the same reason — nothing should rewrite
 -- them.
-GRANT SELECT, INSERT, DELETE ON TABLE public.users TO authenticated;
+-- No INSERT/DELETE: accounts are created and removed only by Edge Functions.
+GRANT SELECT ON TABLE public.users TO authenticated;
 GRANT UPDATE (username, email, full_name, phone, avatar_url, specialization, updated_at)
     ON TABLE public.users TO authenticated;
 
@@ -651,31 +522,7 @@ INSERT INTO storage.buckets (id, name, public) VALUES ('documents', 'documents',
 INSERT INTO storage.buckets (id, name, public) VALUES ('avatars', 'avatars', false) ON CONFLICT (id) DO NOTHING;
 UPDATE storage.buckets SET public = false WHERE id IN ('documents', 'avatars');
 
--- Staff must see every student's files, so access is granted to authenticated
--- as a whole rather than scoped to the uploading user.
-DROP POLICY IF EXISTS documents_authenticated_read ON storage.objects;
-CREATE POLICY documents_authenticated_read ON storage.objects
-    FOR SELECT TO authenticated USING (bucket_id = 'documents');
-
-DROP POLICY IF EXISTS documents_authenticated_write ON storage.objects;
-CREATE POLICY documents_authenticated_write ON storage.objects
-    FOR INSERT TO authenticated WITH CHECK (bucket_id = 'documents');
-
-DROP POLICY IF EXISTS documents_authenticated_update ON storage.objects;
-CREATE POLICY documents_authenticated_update ON storage.objects
-    FOR UPDATE TO authenticated USING (bucket_id = 'documents');
-
-DROP POLICY IF EXISTS avatars_authenticated_read ON storage.objects;
-CREATE POLICY avatars_authenticated_read ON storage.objects
-    FOR SELECT TO authenticated USING (bucket_id = 'avatars');
-
-DROP POLICY IF EXISTS avatars_authenticated_write ON storage.objects;
-CREATE POLICY avatars_authenticated_write ON storage.objects
-    FOR INSERT TO authenticated WITH CHECK (bucket_id = 'avatars');
-
-DROP POLICY IF EXISTS avatars_authenticated_update ON storage.objects;
-CREATE POLICY avatars_authenticated_update ON storage.objects
-    FOR UPDATE TO authenticated USING (bucket_id = 'avatars');
+-- Storage policies live in supabase/rls_policies.sql.
 
 -- Superseded public policies, dropped if a previous run of this file created them.
 DROP POLICY IF EXISTS "Public Read Documents Storage"   ON storage.objects;
