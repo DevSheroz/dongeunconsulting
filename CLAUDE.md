@@ -26,14 +26,19 @@ Path alias `@/*` → `./src/*` (declared in both `vite.config.ts` and `tsconfig.
 
 Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. Apply `supabase/schema.sql` in the Supabase SQL Editor (it is idempotent — `CREATE TABLE IF NOT EXISTS` plus `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, so schema changes are appended as new `ALTER` statements rather than by editing existing `CREATE TABLE` blocks). It also creates the `documents` and `avatars` storage buckets.
 
-**Two SQL files, applied in order:** `supabase/schema.sql` (tables, realtime, buckets — structure only, no seed rows) then `supabase/rls_policies.sql` (the real access rules). Both are idempotent.
+**Three SQL files, applied in order:** `supabase/schema.sql` (tables, realtime, buckets — structure only, no policies), then `supabase/rls_policies.sql` (every access rule), then `supabase/mfa.sql` (backup codes, 2FA audit trail, the admin-2FA switch). All idempotent.
 
-`rls_policies.sql` replaces the original `FOR ALL USING (true)` policies. Key invariants:
+**Never put a policy in `schema.sql`.** Until 2026-09-28 it created `FOR ALL TO authenticated USING (true)` policies ("authorization is enforced in the UI"), and `rls_policies.sql` had never been applied. Permissive policies OR together, so in production any signed-in STUDENT could read every passport and payment, and delete-then-reinsert their own `public.users` row as ADMIN — which every ADMIN-gated Edge Function then trusted. Section 0 of `rls_policies.sql` drops *every* policy in `public` before recreating them, so a stray permissive one cannot survive a re-run.
+
+Key invariants:
 
 - Role checks go through `SECURITY DEFINER` helpers — `auth_role()`, `is_staff()`, `is_manager()`, `is_admin()`, `can_see_student(uuid)`. Use these in new policies rather than re-querying `public.users`, or you get infinite policy recursion.
 - A user's role lives in `public.users.role`, keyed by the same UUID as their `auth.users` row. **No profile row means `auth_role()` returns NULL and the user can see nothing** — this is the first thing to check when a logged-in user gets empty screens.
 - `anon` holds exactly one privilege: `INSERT` on `leads`, for the public consultation form on `/login`. It has no `SELECT` anywhere. Don't widen this.
-- `activity_logs` is append-only by design: insert for all authenticated, select for ADMIN, and deliberately no update/delete policy.
+- `activity_logs` is append-only by design: insert for all authenticated (`user_id` defaults to and must equal `auth.uid()`), select for ADMIN, no update/delete privilege at all.
+- `public.users` has no INSERT/DELETE for `authenticated`, and `role`/`id`/`created_at` are not in its column-level UPDATE grant. Accounts and roles change only through the Edge Functions.
+- A STUDENT may update their own `students` row, but the `students_guard_self_update` trigger rejects any change other than `avatar_url`.
+- Staff (all four roles) read all students; narrowing CONSULTANT to their own students is an open follow-up.
 - Storage buckets are **private**. `uploadDocumentFile()` / `uploadAvatarFile()` return a storage *path*, not a URL; call `getSignedDocumentUrl()` at render time. Never persist a signed URL — it expires. Paths must stay `<student_id>/…` and `<user_id>/…`, because the storage policies parse the first segment.
 - The client must keep `persistSession: true` / `autoRefreshToken: true` in `src/lib/supabase.ts`. With those off the JWT is discarded, `auth.uid()` is NULL server-side, and every query returns zero rows.
 
@@ -117,6 +122,21 @@ bundle, not just the source:
 ```bash
 npm run build && grep -roE "admin123|talaba123|boshrahbar123|localhost:5173" dist/   # must be empty
 ```
+
+### Two-factor authentication
+
+TOTP is Supabase Auth's own (`supabase.auth.mfa.*`, wrapped in `src/lib/mfa.ts`). A session that passed TOTP has `aal: 'aal2'` in its JWT.
+
+- **Enforcement is server-side.** When `security_settings.enforce_admin_mfa` is true, `auth_role()` returns NULL for an ADMIN whose JWT is not aal2, so RLS shows them nothing. The Edge Functions resolve the caller's role with `callerClient.rpc('auth_role')` for the same reason — never read the caller's role with the service key, or 2FA is bypassed there. `ProtectedRoute` sending such an admin to `/setup-2fa` is only navigation.
+- The switch is `set_admin_mfa_enforced()` (Admin → Settings). It requires the caller to be on aal2 in both directions, and refuses to turn on while any ADMIN lacks a verified factor.
+- `login()` returns `mfaRequired` for anyone with a verified factor and holds the profile back until `verifyMfa()`. A reload mid-challenge signs out.
+- Backup codes: `mfa-backup-codes` Edge Function. Stored as SHA-256 hashes in `mfa_backup_codes` (no API access at all). `generate` requires aal2; `redeem` (5 failures / 15 min per user, 20 per IP) deletes the user's TOTP factors so they can sign in and re-enrol. Events go to `auth_security_events` (ADMIN-readable).
+
+### Login protection
+
+Sign-in, sign-up and OTP endpoints are Supabase Auth's, not ours; their rate limits and CAPTCHA are configured in the dashboard (Authentication → Rate Limits / Attack Protection). The Turnstile widget (`src/components/auth/Turnstile.tsx`) renders only when `VITE_TURNSTILE_SITE_KEY` is set — deploy that **before** enabling CAPTCHA in Supabase, or every sign-in fails. The login page's doubling delay after 3 failures is UX, not a control. Per-account lockout needs the Password Verification Hook, which is Teams/Enterprise only; the project is on Free.
+
+The session JWT lives in localStorage because supabase-js must attach it to every PostgREST/Storage/Realtime call from the browser; an httpOnly cookie would need a server proxying all of them. The mitigation is the CSP in `vercel.json` (mirrored in `netlify.toml`) — keep `script-src` free of `'unsafe-inline'`, and add any new external origin there or it will be blocked in production.
 
 ### Roles and routing
 
