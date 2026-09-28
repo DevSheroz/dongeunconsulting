@@ -69,6 +69,8 @@ interface AuthContextType {
   refreshMfaState: () => Promise<void>;
   logout: () => void;
   updateUserAvatar: (avatarUrl: string) => void;
+  /** Saves the signed-in user's own name and phone to public.users. */
+  updateProfile: (changes: { full_name: string; phone: string }) => Promise<{ error?: string }>;
   getRolePath: (role: UserRole) => string;
 }
 
@@ -329,6 +331,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  /**
+   * The profile form used to write only to the cached session in
+   * localStorage, so a change showed until the next load from the server and
+   * then reverted. This writes the profile row. `.select()` turns an update
+   * that RLS filtered to zero rows into a visible failure.
+   */
+  const updateProfile = async (changes: { full_name: string; phone: string }) => {
+    if (!user) return { error: 'Tizimga kirilmagan' };
+    if (!isSupabaseConfigured() || !supabase) return { error: 'Supabase ulanmagan' };
+    const full_name = changes.full_name.trim();
+    const phone = changes.phone.trim();
+    if (!full_name) return { error: 'Ism kiritilmadi' };
+
+    const { data, error } = await supabase
+      .from('users')
+      .update({ full_name, phone: phone || null, updated_at: new Date().toISOString() })
+      .eq('id', user.id)
+      .select('full_name, phone');
+    if (error || !data || data.length === 0) {
+      return { error: error?.message || 'Profil saqlanmadi' };
+    }
+    persist({ ...user, full_name: data[0].full_name, phone: data[0].phone ?? undefined });
+    return {};
+  };
+
   const getRolePath = (role: UserRole): string => {
     switch (role) {
       case 'STUDENT':
@@ -363,6 +390,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshMfaState,
         logout,
         updateUserAvatar,
+        updateProfile,
         getRolePath,
       }}
     >

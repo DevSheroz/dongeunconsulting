@@ -8,14 +8,16 @@ import { TwoFactorSetup } from '../../components/auth/TwoFactorSetup';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 export const UserProfilePage: React.FC = () => {
-  const { user, updateUserAvatar } = useAuth();
+  const { user, updateUserAvatar, updateProfile } = useAuth();
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
   // Form State
   const [fullName, setFullName] = useState(user?.full_name || '');
-  const [phone, setPhone] = useState(user?.phone || '+998 90 123-45-67');
-  const [email, setEmail] = useState(user?.email || '');
-  
+  const [phone, setPhone] = useState(user?.phone || '');
+  const email = user?.email || '';
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMsg, setProfileMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
   // Password Change State
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -27,24 +29,17 @@ export const UserProfilePage: React.FC = () => {
   const initialLetter = fullName ? fullName.charAt(0) : 'U';
   const roleName = user?.role || 'XODIM';
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      const saved = localStorage.getItem('dongeun_auth_user');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const updated = {
-          ...parsed,
-          full_name: fullName,
-          phone: phone,
-          email: email,
-        };
-        localStorage.setItem('dongeun_auth_user', JSON.stringify(updated));
-      }
-      alert('✅ Profil ma’lumotlaringiz muvaffaqiyatli saqlandi!');
-    } catch {
-      alert('✅ Profil ma’lumotlari yangilandi!');
-    }
+    setProfileMsg(null);
+    setProfileSaving(true);
+    const { error } = await updateProfile({ full_name: fullName, phone });
+    setProfileSaving(false);
+    setProfileMsg(
+      error
+        ? { ok: false, text: `Saqlanmadi: ${error}` }
+        : { ok: true, text: 'Profil ma’lumotlaringiz saqlandi.' }
+    );
   };
 
   /**
@@ -185,6 +180,18 @@ export const UserProfilePage: React.FC = () => {
               <span>Shaxsiy Ma’lumotlarni Tahrirlash</span>
             </h3>
 
+            {profileMsg && (
+              <div
+                className={`p-3 rounded-xl border font-bold text-xs ${
+                  profileMsg.ok
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-red-50 text-red-700 border-red-200'
+                }`}
+              >
+                {profileMsg.text}
+              </div>
+            )}
+
             <form onSubmit={handleSaveProfile} className="space-y-4 text-xs text-slate-800">
               <Input
                 label="Foydalanuvchi F.I.SH. (Ism va Familiya):"
@@ -203,17 +210,22 @@ export const UserProfilePage: React.FC = () => {
                   className="font-mono font-bold"
                 />
 
-                <Input
-                  label="Elektron Pochta (Email):"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="user@dongeun.uz"
-                />
+                {/* The email is the login; changing it here alone would leave the
+                    profile and the credential disagreeing. */}
+                <div>
+                  <Input
+                    label="Elektron Pochta (Login):"
+                    type="email"
+                    value={email}
+                    readOnly
+                    disabled
+                  />
+                  <p className="mt-1 text-[10px] text-slate-500">Login emailni o‘zgartirish uchun administratorga murojaat qiling.</p>
+                </div>
               </div>
 
               <div className="flex justify-end pt-2">
-                <Button variant="primary" type="submit" icon={<Save className="w-4 h-4" />}>
+                <Button variant="primary" type="submit" isLoading={profileSaving} icon={<Save className="w-4 h-4" />}>
                   Profil Ma’lumotlarini Saqlash
                 </Button>
               </div>
