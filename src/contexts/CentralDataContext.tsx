@@ -1476,6 +1476,10 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   };
 
+  /** A document name with apostrophe variants, case and spacing normalised. */
+  const docNameKey = (name?: string) =>
+    (name || '').toLowerCase().replace(/[‘’ʻʼ`']/g, "'").replace(/\s+/g, ' ').trim();
+
   const getStudentDocuments = (studentId: string): DocumentItem[] => {
     const existing = documents[studentId] || [];
 
@@ -1488,13 +1492,17 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       // official order, but rows now arrive from the table in arbitrary order,
       // where falling back to position attaches one document's status to a
       // different document's name.
+      //
+      // There was also a prefix fallback — accept any row whose name contains
+      // the first 10 characters of this one. Two official documents begin
+      // "www.my.gov", so both rows resolved to whichever of those came first:
+      // the income certificate showed the family certificate's status, and
+      // changing it changed the other document. Match the full name, allowing
+      // only for apostrophe variants, case and spacing.
+      const key = docNameKey(officialDocName);
       const existingDoc = Array.isArray(existing)
-        ? existing.find(
-            (d) =>
-              d &&
-              (d.doc_type === officialDocName ||
-                d.doc_type?.includes(officialDocName.slice(0, 10)))
-          )
+        ? existing.find((d) => d && d.doc_type === officialDocName) ||
+          existing.find((d) => d && docNameKey(d.doc_type) === key)
         : undefined;
 
       const defaultStatus = isCompletedStudent ? 'Verified' : 'Required';
@@ -1538,6 +1546,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     if (isSupabaseConfigured() && supabase) {
       try {
+        // file_url only when a file came with this change. A consultant ticking
+        // a status passes none, and writing null here erased the file the
+        // student had attached.
         const { error } = await supabase
           .from('documents')
           .upsert({
@@ -1545,7 +1556,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             doc_type: docType,
             status: newStatus,
             notes: notes || null,
-            file_url: fileName || null,
+            ...(fileName ? { file_url: fileName } : {}),
             updated_at: new Date().toISOString(),
           }, { onConflict: 'student_id,doc_type' });
         if (error) console.error('[Supabase ERROR] Document status update failed:', error);
