@@ -111,10 +111,10 @@ export const UniversitiesPage: React.FC = () => {
           </div>
 
           {/* Category Tabs */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg">
             <button
               onClick={() => setCategoryFilter('ALL')}
-              className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-bold rounded-md transition-all ${
                 categoryFilter === 'ALL' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -122,7 +122,7 @@ export const UniversitiesPage: React.FC = () => {
             </button>
             <button
               onClick={() => setCategoryFilter('BAKALAVRIAT')}
-              className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-bold rounded-md transition-all ${
                 categoryFilter === 'BAKALAVRIAT' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -130,7 +130,7 @@ export const UniversitiesPage: React.FC = () => {
             </button>
             <button
               onClick={() => setCategoryFilter('KOLLEJ')}
-              className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-bold rounded-md transition-all ${
                 categoryFilter === 'KOLLEJ' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -138,7 +138,7 @@ export const UniversitiesPage: React.FC = () => {
             </button>
             <button
               onClick={() => setCategoryFilter('MAGISTRATURA')}
-              className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-bold rounded-md transition-all ${
                 categoryFilter === 'MAGISTRATURA' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
