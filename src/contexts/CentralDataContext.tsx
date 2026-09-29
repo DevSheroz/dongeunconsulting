@@ -494,9 +494,37 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return result;
   };
 
-  // Supabase Initial Fetch & Realtime Synchronization Listener
+  /**
+   * Supabase Initial Fetch & Realtime Synchronization Listener
+   *
+   * Keyed on the signed-in user. It used to run once, when the page first
+   * opened — which is normally on /login, signed out — so RLS returned nothing
+   * and the stores loaded only here (staff, expenses, tariff requests,
+   * scripts, quizzes) stayed empty until a manual reload. For the same reason
+   * one person's data survived in memory after they logged out and someone
+   * else logged in. Now every sign-in, sign-out or account switch starts from
+   * empty state and loads again as the new user.
+   */
+  const userId = user?.id ?? null;
   useEffect(() => {
-    if (!isSupabaseConfigured() || !supabase) return;
+    setEmployees([]);
+    setLeads([]);
+    setStudents([]);
+    setContracts([]);
+    setPayments([]);
+    setLogs([]);
+    setTariffRequests([]);
+    setRoadmaps({});
+    setDocuments({});
+    setUniversities([]);
+    setConsultants([]);
+    setFollowUps([]);
+    setExpenses([]);
+    setSalesScripts([]);
+    setQuizQuestions([]);
+
+    // Signed out: RLS would return nothing anyway, so don't ask.
+    if (!isSupabaseConfigured() || !supabase || !userId) return;
 
     const fetchInitialDataFromSupabase = async () => {
       // 0. Check authenticated session before sending protected SELECT requests
@@ -827,7 +855,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       clearInterval(syncInterval);
       supabase.removeChannel(channel);
     };
-  }, []);
+    // refreshEmployees and the setters are stable; userId is the only trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   const addLead = async (leadData: Omit<Lead, 'id' | 'created_at' | 'updated_at'>, actorName: string = 'Operator'): Promise<Lead> => {
     const VALID_LEAD_SOURCES = ['Call Center', 'Instagram', 'Telegram', 'Tavsiya', 'Website', 'Boshqa', 'Other', 'Referral', 'Friend', 'Acquaintance', 'Banner', 'Unknown'];

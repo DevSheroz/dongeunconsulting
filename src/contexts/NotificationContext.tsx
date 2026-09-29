@@ -16,14 +16,18 @@ interface NotificationContextType {
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { role } = useAuth();
+  const { role, user } = useAuth();
+  const userId = user?.id ?? null;
 
   const [allNotifications, setAllNotifications] = useState<NotificationItem[]>([]);
 
 
-  // Fetch initial notifications from Supabase
+  // Fetch notifications from Supabase — again on every sign-in or account
+  // switch. It used to run once at page load, usually on /login while signed
+  // out, so the list stayed empty until a manual reload.
   useEffect(() => {
-    if (!isSupabaseConfigured() || !supabase) return;
+    setAllNotifications([]);
+    if (!isSupabaseConfigured() || !supabase || !userId) return;
 
     const fetchNotifications = async () => {
       try {
@@ -61,7 +65,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [userId]);
 
   // Filter notifications for the currently logged-in role
   const safeList = Array.isArray(allNotifications) ? allNotifications : [];
