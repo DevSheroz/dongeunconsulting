@@ -64,6 +64,9 @@ export const startTotpEnrollment = async (): Promise<{ data?: TotpEnrollment; er
   }
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: 'totp',
+    // The name authenticator apps show above the code. Without it Supabase
+    // uses the host of the project's Site URL, which was localhost:3000.
+    issuer: 'dongeunconsulting.com',
     friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}`,
   });
   if (error || !data) return { error: errorText(error, '2FA ni boshlab bo‘lmadi') };
