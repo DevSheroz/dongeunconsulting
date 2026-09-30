@@ -1,68 +1,96 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { Button } from '../../components/common/Button';
-import { Eye, EyeOff, ArrowRight, Headphones, Phone, Sun, Moon, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Phone, ShieldCheck, Send, Instagram } from 'lucide-react';
 import { ConsultationFormModal } from '../../components/public/ConsultationFormModal';
 import { Turnstile, TurnstileHandle, TURNSTILE_SITE_KEY } from '../../components/auth/Turnstile';
 
-/* ─── Official Logo Component (Light / Dark Mode aware) ─── */
-const DongEunLogo = ({ badge = false, isDark = false }: { badge?: boolean; isDark?: boolean }) => {
-  if (badge) {
-    return (
-      <div className="h-16 flex items-center justify-center select-none mb-1">
-        <div className="p-1.5 flex items-center justify-center bg-transparent border-none">
-          <img
-            src={
-              isDark
-                ? '/dong_eun_logo_transparent.png'
-                : '/main logo 2026년 8월 26일 오후 08_39_18.png'
-            }
-            alt="Dong-Eun Shield Logo"
-            className="h-14 w-auto object-contain transition-all duration-300"
-            style={
-              isDark
-                ? { filter: 'drop-shadow(0 0 16px rgba(29, 78, 216, 0.95)) drop-shadow(0 0 30px rgba(29, 78, 216, 0.75))' }
-                : { filter: 'drop-shadow(0 1px 3px rgba(0, 0, 0, 0.1))' }
-            }
-          />
-        </div>
-      </div>
-    );
-  }
+const PHONES = [
+  { href: 'tel:+998871051770', label: '+998 87 105-17-70' },
+  { href: 'tel:+998953771770', label: '+998 95 377-17-70' },
+];
 
-  // Chap tomondagi katta logotip: Tungi rejimda (dong_eun_consulting_transparent.png), Kunduzgi rejimda (dong_eun_consulting_logo_darkerblue_red (1).png)
+/* ─── Toshkent → Seul yo‘nalishi (sahifa ochilganda bir marta chiziladi) ─── */
+const ROUTE = 'M36 132 Q 210 -18 384 70';
+
+const RouteArc = () => (
+  <svg viewBox="0 0 420 170" className="w-full max-w-md" aria-hidden="true">
+    <path d={ROUTE} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" strokeDasharray="3 7" strokeLinecap="round" />
+    <path d={ROUTE} pathLength={1} fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" className="de-route-draw" />
+
+    <circle cx="36" cy="132" r="5" fill="#fff" />
+    <text x="36" y="160" fill="rgba(255,255,255,0.8)" fontSize="13" fontWeight="600" textAnchor="middle">Toshkent</text>
+
+    {/* Samolyot: chiziq bilan bir vaqtda uchadi, Seulga yetgach yo‘qoladi */}
+    <g className="de-plane" opacity="0">
+      {/* Yo‘lovchi samolyoti (yuqoridan ko‘rinish): fyuzelyaj, qanotlar, dvigatellar, dum */}
+      <g fill="#fff" transform="scale(1.15)">
+        <path d="M11.5 0 C11.5 -1.1 10.4 -1.5 8.8 -1.5 L-10 -1.5 C-11.6 -1.5 -12.2 -0.8 -12.2 0 C-12.2 0.8 -11.6 1.5 -10 1.5 L8.8 1.5 C10.4 1.5 11.5 1.1 11.5 0 Z" />
+        <path d="M3.2 -1.2 L-3.6 -11.5 L-5.6 -11.5 L-2.4 -1.2 Z M3.2 1.2 L-3.6 11.5 L-5.6 11.5 L-2.4 1.2 Z" />
+        <path d="M-7.6 -1.2 L-10.4 -5 L-11.8 -5 L-10.8 -1.2 Z M-7.6 1.2 L-10.4 5 L-11.8 5 L-10.8 1.2 Z" />
+        <ellipse cx="1" cy="-5.4" rx="2" ry="0.95" />
+        <ellipse cx="1" cy="5.4" rx="2" ry="0.95" />
+      </g>
+      <animateMotion path={ROUTE} begin="0.45s" dur="1.6s" fill="freeze" rotate="auto" calcMode="spline" keyTimes="0;1" keySplines="0.65 0 0.35 1" />
+      <set attributeName="opacity" to="1" begin="0.45s" />
+      <animate attributeName="opacity" from="1" to="0" begin="2.05s" dur="0.35s" fill="freeze" />
+    </g>
+
+    <g className="de-arrive">
+      <circle cx="384" cy="70" r="13" fill="#B3263A" opacity="0.35" />
+      <circle cx="384" cy="70" r="6" fill="#B3263A" stroke="#fff" strokeWidth="2" />
+      <text x="384" y="102" fill="#fff" fontSize="13" fontWeight="700" textAnchor="middle">Seul</text>
+    </g>
+
+    <text x="210" y="86"fill="rgba(255,255,255,0.55)" fontSize="11" fontWeight="500" textAnchor="middle">≈ 4 700 km</text>
+  </svg>
+);
+
+/* ─── Aloqa: telefonlar va ijtimoiy tarmoqlar ─── */
+const Contacts = ({ onBrand }: { onBrand: boolean }) => {
+  const link = onBrand
+    ? 'text-white/85 hover:text-white'
+    : 'text-[#0F1B3D] hover:text-[#1A47B8]';
+  const ring = onBrand ? 'focus-visible:ring-white/60' : 'focus-visible:ring-[#1A47B8]/40';
+  const item = `inline-flex items-center gap-2 rounded-md text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 ${ring} ${link}`;
+
   return (
-    <div className="relative w-full flex justify-center md:justify-start select-none">
-      {isDark && (
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4/5 h-4/5 bg-blue-600/25 rounded-full filter blur-3xl pointer-events-none animate-pulse" />
-      )}
-      <img
-        src={
-          isDark
-            ? '/dong_eun_consulting_transparent.png'
-            : '/dong_eun_consulting_logo_darkerblue_red (1).png'
-        }
-        alt="Dong-Eun Consulting Logo"
-        className="relative w-full max-w-xl h-auto object-contain transition-all duration-500"
-        style={
-          isDark
-            ? {
-                filter:
-                  'drop-shadow(0 0 16px rgba(29, 78, 216, 0.95)) drop-shadow(0 0 35px rgba(29, 78, 216, 0.75)) drop-shadow(0 0 60px rgba(29, 78, 216, 0.45))',
-              }
-            : { filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.08))' }
-        }
-      />
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      {PHONES.map((p) => (
+        <a key={p.href} href={p.href} className={`${item} tabular-nums`}>
+          <Phone className="w-4 h-4 opacity-70" />
+          {p.label}
+        </a>
+      ))}
+      <a href="https://t.me/DongEunConsulting_Fergana" target="_blank" rel="noopener noreferrer" className={item}>
+        <Send className="w-4 h-4 opacity-70" />
+        Telegram
+      </a>
+      <a href="https://instagram.com/dongeunconsulting" target="_blank" rel="noopener noreferrer" className={item}>
+        <Instagram className="w-4 h-4 opacity-70" />
+        Instagram
+      </a>
     </div>
   );
 };
+
+const inputClass =
+  'w-full h-12 rounded-xl border border-[#D8E0EF] bg-white px-4 text-[15px] font-medium text-[#0F1B3D] placeholder:text-slate-400 transition-colors focus:outline-none focus:border-[#1A47B8] focus:ring-4 focus:ring-[#1A47B8]/10';
+
+const labelClass = 'block mb-1.5 text-[13px] font-semibold text-[#0F1B3D]';
+
+const primaryButtonClass =
+  'w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-[#1A47B8] text-[15px] font-bold text-white shadow-[0_1px_0_rgba(15,27,61,0.2)] transition-colors hover:bg-[#153B9C] active:bg-[#123285] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/30 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
+
+const Spinner = () => (
+  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+);
 
 export const LoginPage: React.FC = () => {
   /**
    * Remembered email.
    *
-   * A convenience, in the same class as the theme choice — never the password,
+   * A convenience — never the password,
    * which is not stored anywhere on the device. It is written only after a
    * successful sign-in, so a typo is never remembered, and clearing the
    * checkbox erases it immediately.
@@ -83,17 +111,6 @@ export const LoginPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // ─── Day / Night Theme Mode State (Kunduzgi va Kechqurungi rejim) ───
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    return (localStorage.getItem('dongeun_theme') as 'light' | 'dark') || 'light';
-  });
-
-  const toggleTheme = () => {
-    const nextTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(nextTheme);
-    localStorage.setItem('dongeun_theme', nextTheme);
-  };
-
   const { login, verifyMfa, loginWithBackupCode, cancelMfa, mfaPending, getRolePath, loading } = useAuth();
   const navigate = useNavigate();
 
@@ -109,6 +126,7 @@ export const LoginPage: React.FC = () => {
    */
   const captchaRef = useRef<TurnstileHandle>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaError, setCaptchaError] = useState('');
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockedUntil, setLockedUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -148,12 +166,12 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setErrorMsg('');
     if (!username || !password) {
-      setErrorMsg('Iltimos, foydalanuvchi nomi va parolni kiriting!');
+      setErrorMsg('Email va parolni kiriting.');
       return;
     }
     if (waitSeconds > 0) return;
     if (TURNSTILE_SITE_KEY && !captchaToken) {
-      setErrorMsg('Iltimos, xavfsizlik tekshiruvini (CAPTCHA) yakunlang.');
+      setErrorMsg(captchaError || 'Xavfsizlik tekshiruvi hali tugamadi. Bir soniyadan so‘ng qayta bosing.');
       return;
     }
     const res = await login(username, password, captchaToken || undefined);
@@ -193,130 +211,115 @@ export const LoginPage: React.FC = () => {
     setErrorMsg('');
   };
 
-  const isDark = theme === 'dark';
-
   return (
-    <div
-      className={`relative flex min-h-screen w-full items-center justify-center p-4 sm:p-6 lg:p-8 font-sans overflow-y-auto transition-colors duration-500 ${
-        isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'
-      }`}
-    >
-      {/* Top-Right Theme Toggle Button (Icon Only) */}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          title={isDark ? "Kunduzgi rejim" : "Kechqurungi rejim"}
-          className={`p-2.5 rounded-2xl border shadow-md transition-all cursor-pointer flex items-center justify-center ${
-            isDark
-              ? 'bg-slate-900/90 border-slate-700 text-amber-400 hover:bg-slate-800 hover:border-amber-400/50'
-              : 'bg-white/90 border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-          }`}
+    <div className="font-display min-h-[100dvh] w-full bg-[#F5F7FB] text-[#0F1B3D] lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+
+      {/* ═══ BREND PANELI ═══ */}
+      <aside className="relative isolate overflow-hidden bg-[#1A47B8] text-white lg:sticky lg:top-0 lg:h-[100dvh]">
+        {/* 동은 — agentlik nomi hangulda */}
+        <span
+          aria-hidden="true"
+          className="font-hangul pointer-events-none absolute -z-10 select-none whitespace-nowrap leading-none text-white/[0.06] -right-4 -bottom-6 text-[8rem] sm:text-[11rem] lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:right-4 lg:[writing-mode:vertical-rl] lg:text-[12rem] xl:right-8 xl:text-[14rem]"
         >
-          {isDark ? (
-            <Sun className="w-5 h-5 text-amber-400" />
-          ) : (
-            <Moon className="w-5 h-5 text-slate-600" />
-          )}
-        </button>
-      </div>
+          동은
+        </span>
 
-      {/* Fondagi yumshoq ambient nurlar */}
-      <div
-        className={`absolute top-0 left-0 w-[45rem] h-[45rem] rounded-full filter blur-3xl pointer-events-none transition-opacity duration-500 ${
-          isDark ? 'bg-blue-900/20 opacity-80' : 'bg-blue-100/50 opacity-100'
-        }`}
-      />
-      <div
-        className={`absolute bottom-0 right-0 w-[45rem] h-[45rem] rounded-full filter blur-3xl pointer-events-none transition-opacity duration-500 ${
-          isDark ? 'bg-indigo-900/20 opacity-80' : 'bg-sky-100/50 opacity-100'
-        }`}
-      />
-
-      <div className="relative z-10 w-full max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-
-        {/* ═══ CHAP USTUN — Asosiy Brend Logotipi ═══ */}
-        <div className="md:col-span-7 flex items-center justify-center md:justify-start px-4">
-          <DongEunLogo isDark={isDark} />
-        </div>
-
-        {/* ═══ O'NG USTUN — Kirish Kartasi ═══ */}
-        <div
-          className={`md:col-span-5 w-full rounded-3xl border p-6 sm:p-8 shadow-2xl transition-all duration-300 ${
-            isDark
-              ? 'bg-slate-900/90 border-slate-800 backdrop-blur-xl'
-              : 'bg-white border-slate-200'
-          }`}
-        >
-
-          {/* Kartadagi logotip va sarlavha */}
-          <div className="flex flex-col items-center mb-6">
-            <DongEunLogo badge={true} isDark={isDark} />
-            <h2
-              className={`mt-2 text-xl sm:text-2xl font-black tracking-widest uppercase text-center ${
-                isDark ? 'text-white' : 'text-[#1B2A4A]'
-              }`}
-            >
-              TIZIMGA KIRISH
-            </h2>
+        <div className="flex h-full flex-col px-6 pt-6 pb-8 sm:px-10 lg:px-14 lg:py-12">
+          {/* Logotip: oq qalqon + matnli belgi (kichik shior rasmda o‘qilmaydi) */}
+          <div className="flex items-center gap-4 lg:gap-5">
+            <img src="/dong_eun_logo_transparent.png" alt="" className="h-16 w-auto sm:h-20 lg:h-28" />
+            <span className="h-14 w-px bg-white/40 sm:h-16 lg:h-20" aria-hidden="true" />
+            <div className="leading-none">
+              <p className="leading-none text-xl font-extrabold tracking-[0.02em] text-white sm:text-2xl lg:text-[1.75rem] sm:leading-none lg:leading-none">DONG-EUN</p>
+              <p className="mt-1 leading-none text-base font-medium tracking-[0.08em] text-white sm:text-lg lg:text-xl sm:leading-none lg:leading-none">CONSULTING</p>
+              <p className="mt-2 text-xs font-medium leading-snug text-white/75 sm:text-[13px] lg:text-sm">
+                Ishonchli xizmat va kafolatlangan natija
+              </p>
+            </div>
           </div>
 
-          {/* Xato xabari */}
+          <div className="mt-6 lg:mt-auto lg:mb-auto max-w-lg de-rise">
+            <h1 className="text-[1.75rem] leading-[1.18] font-extrabold tracking-[-0.02em] text-white sm:text-[2.25rem] lg:text-[3.25rem] lg:leading-[1.12]">
+              Koreyadagi o‘qishingiz shu yerdan boshlanadi.
+            </h1>
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/75 lg:text-base">
+              Hujjatlar, universitet tanlovi va viza jarayoni bir joyda kuzatiladi.
+            </p>
+
+            <div className="mt-10 hidden lg:block">
+              <RouteArc />
+            </div>
+          </div>
+
+          <div className="hidden lg:block">
+            <Contacts onBrand />
+          </div>
+        </div>
+      </aside>
+
+      {/* ═══ KIRISH ═══ */}
+      <main className="flex flex-col px-6 py-10 sm:px-10 lg:h-[100dvh] lg:overflow-y-auto lg:px-16">
+        <div className="w-full max-w-[400px] mx-auto my-auto de-rise de-rise-late">
+
+          {mfaPending ? (
+            <>
+              <div className="flex items-center gap-2 text-[#1A47B8]">
+                <ShieldCheck className="w-5 h-5" />
+                <span className="text-sm font-semibold">Ikki bosqichli tekshiruv</span>
+              </div>
+              <h2 className="mt-3 text-[1.75rem] font-extrabold tracking-[-0.02em] text-[#0F1B3D]">
+                {useBackup ? 'Zaxira kodni kiriting' : 'Tasdiqlash kodini kiriting'}
+              </h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-600">
+                {useBackup
+                  ? 'Zaxira kodlaringizdan birini kiriting (masalan: abcde-12345). Kod bir marta ishlaydi va authenticator qurilmangiz o‘chiriladi — keyin 2FA ni qayta yoqing.'
+                  : 'Authenticator ilovangizdagi 6 xonali kod.'}
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-[1.75rem] font-extrabold tracking-[-0.02em] text-[#0F1B3D]">Tizimga kirish</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-600">Xodimlar va talabalar kabineti.</p>
+            </>
+          )}
+
           {errorMsg && (
-            <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-center text-xs font-bold text-red-500">
+            <div role="alert" className="mt-6 rounded-xl border border-[#B3263A]/25 bg-[#FCEEF0] px-4 py-3 text-sm font-semibold text-[#9B1C2E]">
               {errorMsg}
             </div>
           )}
 
           {/* Ikki bosqichli tekshiruv (2FA) */}
           {mfaPending && (
-            <form onSubmit={handleMfaSubmit} className="space-y-4">
-              <div className={`flex items-start gap-2 text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-emerald-500" />
-                <span>
-                  {useBackup
-                    ? 'Zaxira kodlaringizdan birini kiriting (masalan: abcde-12345). Kod bir marta ishlaydi va authenticator qurilmangiz o‘chiriladi — keyin 2FA ni qayta yoqing.'
-                    : 'Authenticator ilovangizdagi 6 xonali kodni kiriting.'}
-                </span>
-              </div>
+            <form onSubmit={handleMfaSubmit} className="mt-6 space-y-4">
               <input
                 type="text"
                 inputMode={useBackup ? 'text' : 'numeric'}
                 autoComplete="one-time-code"
                 autoFocus
+                aria-label={useBackup ? 'Zaxira kod' : 'Tasdiqlash kodi'}
                 maxLength={useBackup ? 11 : 6}
                 placeholder={useBackup ? 'xxxxx-xxxxx' : '123456'}
                 value={mfaCode}
                 onChange={(e) => { setMfaCode(e.target.value); if (errorMsg) setErrorMsg(''); }}
-                className={`w-full text-center tracking-[0.4em] text-base rounded-xl border px-3.5 py-3 font-bold font-mono focus:outline-none transition-all ${
-                  isDark
-                    ? 'border-slate-700 bg-slate-800/80 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30'
-                    : 'border-slate-300 bg-slate-50 text-slate-900 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
-                }`}
+                className={`${inputClass} h-14 text-center text-lg font-bold tracking-[0.4em] tabular-nums`}
               />
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                isLoading={loading}
-                disabled={waitSeconds > 0}
-                icon={<ArrowRight className="w-4 h-4" />}
-                className="w-full bg-[#1B2A4A] hover:bg-blue-900 text-white font-bold py-3.5 shadow-md text-xs uppercase tracking-wider cursor-pointer rounded-xl transition-all"
-              >
-                {waitSeconds > 0 ? `${waitSeconds} soniya kuting` : 'TASDIQLASH'}
-              </Button>
-              <div className="flex justify-between text-[11px] font-bold">
+              <button type="submit" disabled={loading || waitSeconds > 0} className={primaryButtonClass}>
+                {loading && <Spinner />}
+                {waitSeconds > 0 ? `${waitSeconds} soniya kuting` : 'Tasdiqlash'}
+              </button>
+              <div className="flex justify-between gap-4 text-sm font-semibold">
                 <button
                   type="button"
                   onClick={() => { setUseBackup(!useBackup); setMfaCode(''); setErrorMsg(''); }}
-                  className="text-blue-600 hover:underline cursor-pointer"
+                  className="rounded text-[#1A47B8] hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A47B8]/40"
                 >
                   {useBackup ? 'Authenticator kodini ishlatish' : 'Zaxira kodni ishlatish'}
                 </button>
                 <button
                   type="button"
                   onClick={handleMfaCancel}
-                  className={`${isDark ? 'text-slate-400' : 'text-slate-500'} hover:underline cursor-pointer`}
+                  className="rounded text-slate-500 hover:text-slate-800 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A47B8]/40"
                 >
                   Bekor qilish
                 </button>
@@ -326,185 +329,109 @@ export const LoginPage: React.FC = () => {
 
           {/* Forma */}
           {!mfaPending && (
-          <form onSubmit={handleFormSubmit} className="space-y-4">
-            <div>
-              <label
-                className={`block text-[11px] font-extrabold uppercase tracking-wider mb-1.5 ${
-                  isDark ? 'text-slate-300' : 'text-slate-700'
-                }`}
-              >
-                Email:
-              </label>
-              <input
-                type="email"
-                name="email"
-                placeholder="ism@dongeun.uz"
-                autoComplete="email"
-                value={username}
-                onChange={(e) => { setUsername(e.target.value); if (errorMsg) setErrorMsg(''); }}
-                className={`w-full text-xs rounded-xl border px-3.5 py-3 font-semibold focus:outline-none transition-all ${
-                  isDark
-                    ? 'border-slate-700 bg-slate-800/80 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30'
-                    : 'border-slate-300 bg-slate-50 text-slate-900 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
-                }`}
-              />
-            </div>
-
-            <div>
-              <label
-                className={`block text-[11px] font-extrabold uppercase tracking-wider mb-1.5 ${
-                  isDark ? 'text-slate-300' : 'text-slate-700'
-                }`}
-              >
-                Parol:
-              </label>
-              <div className="relative">
+            <form onSubmit={handleFormSubmit} className="mt-8 space-y-5">
+              <div>
+                <label htmlFor="login-email" className={labelClass}>Email</label>
                 <input
-                  type={showPassword ? 'text' : 'password'}
-                  name="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => { setPassword(e.target.value); if (errorMsg) setErrorMsg(''); }}
-                  className={`w-full text-xs rounded-xl border pl-3.5 pr-10 py-3 font-semibold focus:outline-none transition-all ${
-                    isDark
-                      ? 'border-slate-700 bg-slate-800/80 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30'
-                      : 'border-slate-300 bg-slate-50 text-slate-900 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
-                  }`}
+                  id="login-email"
+                  type="email"
+                  name="email"
+                  placeholder="ism@dongeun.uz"
+                  autoComplete="email"
+                  value={username}
+                  onChange={(e) => { setUsername(e.target.value); if (errorMsg) setErrorMsg(''); }}
+                  className={inputClass}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className={`absolute right-3.5 top-3 p-0.5 cursor-pointer ${
-                    isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-400 hover:text-slate-700'
-                  }`}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
               </div>
-            </div>
 
-            <label
-              className={`flex items-center gap-2 cursor-pointer select-none text-[11px] font-bold ${
-                isDark ? 'text-slate-300' : 'text-slate-600'
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={rememberEmail}
-                onChange={(e) => {
-                  setRememberEmail(e.target.checked);
-                  // Unticking forgets it now, not at the next sign-in.
-                  if (!e.target.checked) {
-                    try {
-                      localStorage.removeItem(SAVED_EMAIL_KEY);
-                    } catch {
-                      /* storage unavailable */
+              <div>
+                <label htmlFor="login-password" className={labelClass}>Parol</label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => { setPassword(e.target.value); if (errorMsg) setErrorMsg(''); }}
+                    className={`${inputClass} pr-12`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-lg text-slate-400 hover:text-[#0F1B3D] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A47B8]/40"
+                  >
+                    {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
+                  </button>
+                </div>
+              </div>
+
+              <label className="flex w-fit items-center gap-2.5 cursor-pointer select-none text-sm font-medium text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={rememberEmail}
+                  onChange={(e) => {
+                    setRememberEmail(e.target.checked);
+                    // Unticking forgets it now, not at the next sign-in.
+                    if (!e.target.checked) {
+                      try {
+                        localStorage.removeItem(SAVED_EMAIL_KEY);
+                      } catch {
+                        /* storage unavailable */
+                      }
                     }
-                  }
-                }}
-                className="w-3.5 h-3.5 rounded border-slate-400 text-dongeun-royal focus:ring-2 focus:ring-blue-500/30 cursor-pointer"
+                  }}
+                  className="h-4 w-4 rounded border-[#B9C4DC] text-[#1A47B8] accent-[#1A47B8] cursor-pointer focus:ring-2 focus:ring-[#1A47B8]/30"
+                />
+                Emailni eslab qolish
+              </label>
+
+              <Turnstile
+                ref={captchaRef}
+                onToken={(token) => { setCaptchaToken(token); if (token) setCaptchaError(''); }}
+                onError={(code) =>
+                  setCaptchaError(
+                    code === '110200'
+                      ? 'Xavfsizlik tekshiruvi bu domenda ishlamaydi: Cloudflare Turnstile sozlamalariga ushbu domen qo‘shilmagan.'
+                      : `Xavfsizlik tekshiruvi yuklanmadi (xato: ${code}). Sahifani yangilang; muammo davom etsa, administratorga xabar bering.`
+                  )
+                }
+                theme="light"
               />
-              Emailni eslab qolish
-            </label>
+              {captchaError && (
+                <p role="alert" className="-mt-2 text-[13px] font-medium leading-snug text-[#9B1C2E]">{captchaError}</p>
+              )}
 
-            <Turnstile ref={captchaRef} onToken={setCaptchaToken} theme={isDark ? 'dark' : 'light'} />
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              isLoading={loading}
-              disabled={waitSeconds > 0}
-              icon={<ArrowRight className="w-4 h-4" />}
-              className="w-full bg-[#1B2A4A] hover:bg-blue-900 text-white font-bold py-3.5 shadow-md mt-1 text-xs uppercase tracking-wider cursor-pointer rounded-xl transition-all"
-            >
-              {waitSeconds > 0 ? `${waitSeconds} soniya kuting` : 'TIZIMGA KIRISH'}
-            </Button>
-          </form>
+              <button type="submit" disabled={loading || waitSeconds > 0} className={primaryButtonClass}>
+                {loading && <Spinner />}
+                {waitSeconds > 0 ? `${waitSeconds} soniya kuting` : 'Kirish'}
+              </button>
+            </form>
           )}
 
-          {/* Bepul Maslahat So'rovnomasi */}
-          <div className="mt-3">
+          {/* Bepul maslahat — yangi mijozlar uchun */}
+          <div className="mt-10 border-t border-[#D8E0EF] pt-8">
+            <p className="text-[15px] font-semibold text-[#0F1B3D]">Hali talabamiz emasmisiz?</p>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+              3 daqiqalik so‘rovnomani to‘ldiring — mutaxassisimiz siz bilan bog‘lanadi.
+            </p>
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="w-full py-3.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-sm transition-all text-center border border-amber-400 cursor-pointer"
+              className="mt-4 w-full h-12 rounded-xl border-2 border-[#1A47B8] bg-transparent text-[15px] font-bold text-[#1A47B8] transition-colors hover:bg-[#1A47B8] hover:text-white cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/25"
             >
-              BEPUL MASLAHAT SO'ROVNOMASI (3 DAQIQA)
+              Bepul maslahat olish
             </button>
           </div>
 
-          {/* Murojaat uchun telefonlar bloki */}
-          <div
-            className={`mt-4 p-4 rounded-2xl border space-y-3 transition-colors ${
-              isDark
-                ? 'bg-slate-800/60 border-slate-700/80'
-                : 'bg-slate-50 border-slate-200'
-            }`}
-          >
-            <div
-              className={`flex items-center text-[11px] font-extrabold uppercase tracking-wider ${
-                isDark ? 'text-slate-200' : 'text-slate-800'
-              }`}
-            >
-              <span className="flex items-center gap-1.5">
-                <Headphones className={`w-3.5 h-3.5 ${isDark ? 'text-sky-400' : 'text-[#1B2A4A]'}`} />
-                <span>Murojaat Uchun Telefonlar:</span>
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <a
-                href="tel:+998871051770"
-                className={`flex items-center justify-center gap-1.5 p-2.5 rounded-xl border font-extrabold font-mono transition-all text-center ${
-                  isDark
-                    ? 'bg-slate-800 border-slate-700 text-sky-400 hover:bg-slate-700'
-                    : 'bg-white border-slate-200 text-[#1B2A4A] hover:bg-slate-100'
-                }`}
-              >
-                <Phone className="w-3.5 h-3.5" />
-                <span>+998 87 105-17-70</span>
-              </a>
-              <a
-                href="tel:+998953771770"
-                className={`flex items-center justify-center gap-1.5 p-2.5 rounded-xl border font-extrabold font-mono transition-all text-center ${
-                  isDark
-                    ? 'bg-slate-800 border-slate-700 text-sky-400 hover:bg-slate-700'
-                    : 'bg-white border-slate-200 text-[#1B2A4A] hover:bg-slate-100'
-                }`}
-              >
-                <Phone className="w-3.5 h-3.5" />
-                <span>+998 95 377-17-70</span>
-              </a>
-            </div>
-
-            {/* Telegram va Instagram havola tugmalari */}
-            <div
-              className={`grid grid-cols-2 gap-2 pt-1 border-t ${
-                isDark ? 'border-slate-700' : 'border-slate-200'
-              }`}
-            >
-              <a
-                href="https://t.me/DongEunConsulting_Fergana"
-                target="_blank" rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-[11px] p-2.5 rounded-xl transition-all shadow-xs"
-              >
-                Telegram Kanal
-              </a>
-              <a
-                href="https://instagram.com/dongeunconsulting"
-                target="_blank" rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-90 text-white font-extrabold text-[11px] p-2.5 rounded-xl transition-all shadow-xs"
-              >
-                Instagram
-              </a>
-            </div>
+          <div className="mt-10 lg:hidden">
+            <Contacts onBrand={false} />
           </div>
         </div>
-      </div>
+      </main>
 
       <ConsultationFormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </div>
   );
 };
-

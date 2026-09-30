@@ -55,14 +55,18 @@ export interface TurnstileHandle {
 
 interface TurnstileProps {
   onToken: (token: string | null) => void;
+  /** Called with Cloudflare's error code (e.g. 110200 = domain not allowed for this site key). */
+  onError?: (code: string) => void;
   theme?: 'light' | 'dark';
 }
 
-export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(({ onToken, theme = 'light' }, ref) => {
+export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(({ onToken, onError, theme = 'light' }, ref) => {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   useImperativeHandle(ref, () => ({
     reset: () => {
@@ -80,12 +84,23 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(({ onToken,
         widgetId.current = window.turnstile.render(container.current, {
           sitekey: TURNSTILE_SITE_KEY,
           theme,
+          // Fills the form column instead of a fixed 300px box, and stays
+          // hidden unless Cloudflare actually needs the visitor to click.
+          size: 'flexible',
+          appearance: 'interaction-only',
           callback: (token: string) => onTokenRef.current(token),
           'expired-callback': () => onTokenRef.current(null),
-          'error-callback': () => onTokenRef.current(null),
+          'error-callback': (code: string) => {
+            console.warn(`[Turnstile] error ${code} — see https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/`);
+            onTokenRef.current(null);
+            onErrorRef.current?.(String(code));
+          },
         });
       })
-      .catch(() => onTokenRef.current(null));
+      .catch(() => {
+        onTokenRef.current(null);
+        onErrorRef.current?.('script');
+      });
     return () => {
       cancelled = true;
       if (widgetId.current && window.turnstile) window.turnstile.remove(widgetId.current);
@@ -94,7 +109,9 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(({ onToken,
   }, [theme]);
 
   if (!TURNSTILE_SITE_KEY) return null;
-  return <div ref={container} className="flex justify-center min-h-[65px]" />;
+  // Rounded and clipped to sit with the form's inputs; empty (zero height)
+  // while the check runs invisibly.
+  return <div ref={container} className="w-full overflow-hidden rounded-xl" />;
 });
 
 Turnstile.displayName = 'Turnstile';

@@ -21,6 +21,8 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'sans-serif'],
+        display: ['Manrope', 'Inter', 'sans-serif'],
+        hangul: ['"Noto Serif KR"', 'serif'],
       }
     },
   },

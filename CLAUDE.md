@@ -49,9 +49,9 @@ Key invariants:
 Every entity the app renders is a database row. `src/lib/supabase.ts` exports
 `isSupabaseConfigured()`; without configuration the app has no data, by design.
 
-localStorage holds exactly four things, none of them application data: the
-cached session (`dongeun_auth_user`), the light/dark choice (`dongeun_theme`),
-a cache-busting tag (`dongeun_cache_version`), and the remembered login email
+localStorage holds exactly three things, none of them application data: the
+cached session (`dongeun_auth_user`), a cache-busting tag
+(`dongeun_cache_version`), and the remembered login email
 (`dongeun_saved_email`, written only after a successful sign-in — never the
 password). supabase-js manages its own `dongeun_supabase_auth_token`.
 **Do not add data keys back.** The app spent its
