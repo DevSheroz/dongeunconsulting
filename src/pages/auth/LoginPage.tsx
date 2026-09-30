@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Eye, EyeOff, Phone, ShieldCheck, Send, Instagram } from 'lucide-react';
 import { ConsultationFormModal } from '../../components/public/ConsultationFormModal';
 import { Turnstile, TurnstileHandle, TURNSTILE_SITE_KEY } from '../../components/auth/Turnstile';
+import logoShield from '../../assets/logo-shield.webp';
 
 const PHONES = [
   { href: 'tel:+998871051770', label: '+998 87 105-17-70' },
@@ -227,7 +228,7 @@ export const LoginPage: React.FC = () => {
         <div className="flex h-full flex-col px-6 pt-6 pb-8 sm:px-10 lg:px-14 lg:py-12">
           {/* Logotip: oq qalqon + matnli belgi (kichik shior rasmda o‘qilmaydi) */}
           <div className="flex items-center gap-4 lg:gap-5">
-            <img src="/dong_eun_logo_transparent.png" alt="" className="h-16 w-auto sm:h-20 lg:h-28" />
+            <img src={logoShield} alt="" width={171} height={240} className="h-16 w-auto sm:h-20 lg:h-28" />
             <span className="h-14 w-px bg-white/40 sm:h-16 lg:h-20" aria-hidden="true" />
             <div className="leading-none">
               <p className="leading-none text-xl font-extrabold tracking-[0.02em] text-white sm:text-2xl lg:text-[1.75rem] sm:leading-none lg:leading-none">DONG-EUN</p>

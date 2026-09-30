@@ -11,6 +11,10 @@ export default defineConfig({
     },
   },
   build: {
+    // The login-page shield is bundled into the JS as a data URI so it paints
+    // with the rest of the page instead of arriving after it. Everything else
+    // keeps Vite's default 4 KB rule.
+    assetsInlineLimit: (filePath) => (filePath.replace(/\\/g, '/').includes('/src/assets/logo-') ? true : undefined),
     rollupOptions: {
       output: {
         entryFileNames: `assets/[name]-[hash]-v3.js`,
