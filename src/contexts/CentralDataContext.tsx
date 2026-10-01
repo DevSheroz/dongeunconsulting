@@ -259,28 +259,44 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
     }
 
-    // Persist the position (MUTAXASSISLIK / LAVOZIMI) before touching local
-    // state. `.select()` makes an update that RLS filtered to zero rows
-    // visible instead of a silent no-op.
-    let savedSpecialization = empData.specialization;
+    // Persist the profile fields before touching local state — previously only
+    // the position was sent, so name/phone/username reverted on reload.
+    // `email` is left out on purpose: it is the login in auth.users, which
+    // this update cannot reach. `.select()` makes an update that RLS filtered
+    // to zero rows visible instead of a silent no-op.
+    let saved: Partial<EmployeeRecord> = {};
     if (empData.id && isSupabaseConfigured() && supabase) {
       const { data, error } = await supabase
         .from('users')
-        .update({ specialization: empData.specialization, updated_at: new Date().toISOString() })
+        .update({
+          full_name: empData.full_name,
+          phone: empData.phone,
+          username: empData.username,
+          specialization: empData.specialization,
+          updated_at: new Date().toISOString(),
+        })
         .eq('id', empData.id)
-        .select('id, specialization');
+        .select('id, full_name, phone, username, specialization');
       if (error || !data || data.length === 0) {
-        const message = error?.message || 'Yangilash uchun ruxsat yo‘q yoki xodim topilmadi.';
-        console.error('[Sync] Xodim lavozimini saqlashda xatolik:', error || data);
+        const message =
+          error?.code === '23505'
+            ? 'Bu login (username) allaqachon band.'
+            : error?.message || 'Yangilash uchun ruxsat yo‘q yoki xodim topilmadi.';
+        console.error('[Sync] Xodim ma’lumotlarini saqlashda xatolik:', error || data);
         return { success: false, error: message };
       }
-      savedSpecialization = data[0].specialization ?? empData.specialization;
+      saved = {
+        full_name: data[0].full_name ?? empData.full_name,
+        phone: data[0].phone ?? empData.phone,
+        username: data[0].username ?? empData.username,
+        specialization: data[0].specialization ?? empData.specialization,
+      };
     }
 
     const newEmpId = empData.id || 'emp_' + Date.now();
     const updatedEmpRecord: EmployeeRecord = {
       ...empData,
-      specialization: savedSpecialization,
+      ...saved,
       id: newEmpId,
       created_at: oldEmp ? oldEmp.created_at : new Date().toISOString(),
     };
