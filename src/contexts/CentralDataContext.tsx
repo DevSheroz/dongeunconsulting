@@ -1347,7 +1347,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         return {
           success: false,
           error:
-            'Bu talabani o‘chira olmaysiz — u sizga biriktirilmagan.',
+            'Bu talabani o‘chira olmaysiz — u boshqa konsultantga biriktirilgan yoki to‘lov qilgan. ' +
+            'Bunday talabani faqat ADMIN yoki DIRECTOR o‘chira oladi.',
         };
       }
     }

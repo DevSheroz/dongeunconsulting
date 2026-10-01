@@ -17,6 +17,7 @@ export const ConsultantDashboard: React.FC = () => {
 
   const students = centralData?.students || [];
   const contracts = centralData?.contracts || [];
+  const payments = centralData?.payments || [];
   const getStudentRoadmap = centralData?.getStudentRoadmap;
   const updateRoadmapStage = centralData?.updateRoadmapStage;
   const getStudentDocuments = centralData?.getStudentDocuments;
@@ -75,15 +76,25 @@ export const ConsultantDashboard: React.FC = () => {
   const activeStudentsList = safeStudents.filter((s) => s.contract_status !== 'Completed' && !s.notes?.includes('Koreyaga ketgan'));
   const koreaStudentsList = safeStudents.filter((s) => s.contract_status === 'Completed' || s.notes?.includes('Koreyaga ketgan'));
 
+  /** Mirrors student_has_payments(): a payment row, or a contract with money paid. */
+  const hasPayments = (studentId: string) =>
+    (Array.isArray(payments) ? payments : []).some((p: any) => p?.student_id === studentId) ||
+    (Array.isArray(contracts) ? contracts : []).some(
+      (c: any) => c?.student_id === studentId && (c?.paid_amount || 0) > 0
+    );
+
   /**
-   * ADMIN and DIRECTOR may remove anyone; a consultant only their own
-   * students. Mirrors the students_delete policy — the server is still the
-   * authority, this just hides a button that would always be refused.
+   * ADMIN and DIRECTOR may remove anyone; a consultant their own students,
+   * plus unassigned ones that have not paid anything. Mirrors the
+   * students_delete policy — the server is still the authority, this just
+   * hides a button that would always be refused.
    */
   const canDelete = (student: any) =>
     role === 'ADMIN' ||
     role === 'DIRECTOR' ||
-    (role === 'CONSULTANT' && !!myConsultantId && student?.consultant_id === myConsultantId);
+    (role === 'CONSULTANT' &&
+      ((!!myConsultantId && student?.consultant_id === myConsultantId) ||
+        (!student?.consultant_id && !hasPayments(student?.id))));
 
   const filteredStudents =
     studentFilterTab === 'active'

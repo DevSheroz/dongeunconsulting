@@ -136,15 +136,26 @@ returns boolean language sql stable security definer set search_path = '' as $fn
   select public.is_staff() or (target is not null and target = public.my_student_id())
 $fn$;
 
+-- Whether any money is recorded against a student: a payment row, or a
+-- contract with a paid amount. Gates a consultant deleting an unassigned
+-- student, so a paid-up record cannot vanish from the reports that way.
+create or replace function public.student_has_payments(target uuid)
+returns boolean language sql stable security definer set search_path = '' as $fn$
+  select exists (select 1 from public.payments where student_id = target)
+      or exists (select 1 from public.contracts where student_id = target and coalesce(paid_amount, 0) > 0)
+$fn$;
+
 revoke execute on function
   public.admin_mfa_enforced(), public.auth_role(), public.is_staff(),
   public.is_manager(), public.is_admin(), public.my_consultant_id(),
-  public.my_student_id(), public.can_see_student(uuid)
+  public.my_student_id(), public.can_see_student(uuid),
+  public.student_has_payments(uuid)
 from public, anon;
 grant execute on function
   public.admin_mfa_enforced(), public.auth_role(), public.is_staff(),
   public.is_manager(), public.is_admin(), public.my_consultant_id(),
-  public.my_student_id(), public.can_see_student(uuid)
+  public.my_student_id(), public.can_see_student(uuid),
+  public.student_has_payments(uuid)
 to authenticated;
 
 -- RLS on for every table (schema.sql does this too; repeated so this file
@@ -220,6 +231,9 @@ create policy students_update on public.students
   using (public.is_staff() or user_id = (select auth.uid()))
   with check (public.is_staff() or user_id = (select auth.uid()));
 
+-- A consultant may delete their own students, and also unassigned ones
+-- (added by someone with no consultants row) as long as nothing was paid —
+-- otherwise those records could be removed by managers only.
 create policy students_delete on public.students
   for delete to authenticated
   using (
@@ -228,6 +242,11 @@ create policy students_delete on public.students
       public.auth_role() = 'CONSULTANT'
       and consultant_id is not null
       and consultant_id = public.my_consultant_id()
+    )
+    or (
+      public.auth_role() = 'CONSULTANT'
+      and consultant_id is null
+      and not public.student_has_payments(id)
     )
   );
 
