@@ -91,7 +91,10 @@ export const GroupsPage: React.FC = () => {
     assignableStaff.some((emp: any) => emp.full_name === consultantName)
       ? consultantName
       : assignableStaff[0]?.full_name || '';
-  const [maxCapacity, setMaxCapacity] = useState<number>(15);
+  // Held as the raw text, not a number: parsing on every keystroke with a
+  // `|| 15` fallback snapped an emptied field straight back to 15, so the
+  // value could only be shrunk to "1" and never retyped.
+  const [maxCapacity, setMaxCapacity] = useState('15');
   const [notes, setNotes] = useState('');
 
   const saveGroups = (newGroups: StudentGroup[]) => {
@@ -119,6 +122,12 @@ export const GroupsPage: React.FC = () => {
     e.preventDefault();
     if (!groupName) return;
 
+    const capacity = parseInt(maxCapacity, 10);
+    if (!Number.isFinite(capacity) || capacity < 1 || capacity > 100) {
+      alert('Guruh sig‘imi 1 dan 100 gacha bo‘lgan son bo‘lishi kerak.');
+      return;
+    }
+
     const newGroup: StudentGroup = {
       id: 'grp_' + Date.now(),
       name: groupName,
@@ -126,7 +135,7 @@ export const GroupsPage: React.FC = () => {
       intake_season: intakeSeason || 'Kuz 2026',
       target_university: targetUni || 'Koreya Universitetlari',
       consultant_name: selectedConsultant || user?.full_name || 'Konsultant',
-      max_capacity: maxCapacity || 15,
+      max_capacity: capacity,
       notes: notes || 'Yangi yaratilgan talaba guruhi',
       student_ids: [],
       status: 'Faol',
@@ -138,6 +147,7 @@ export const GroupsPage: React.FC = () => {
     setGroupName('');
     setTargetUni('');
     setNotes('');
+    setMaxCapacity('15');
     alert(`✅ "${newGroup.name}" guruhi muvaffaqiyatli yaratildi!`);
   };
 
@@ -630,10 +640,12 @@ export const GroupsPage: React.FC = () => {
             </label>
             <input
               type="number"
+              inputMode="numeric"
               min={1}
               max={100}
+              required
               value={maxCapacity}
-              onChange={(e) => setMaxCapacity(parseInt(e.target.value) || 15)}
+              onChange={(e) => setMaxCapacity(e.target.value.replace(/\D/g, '').slice(0, 3))}
               className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-900 font-bold focus:outline-none focus:border-dongeun-royal"
             />
           </div>
