@@ -104,7 +104,12 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
 
 
   const handleCopyCredentials = () => {
-    const text = `DONG-EUN CONSULTING — Talaba Kabineti\n🔗 Sayt: ${LOGIN_URL}\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD`;
+    // The real name, not the 'talaba user' placeholder firstName/lastName fall back to.
+    const studentName = `${lead?.first_name || ''} ${lead?.last_name || ''}`.trim();
+    const text =
+      `DONG-EUN CONSULTING — Talaba Kabineti\n` +
+      (studentName ? `🎓 Talaba: ${studentName}\n` : '') +
+      `🔗 Sayt: ${LOGIN_URL}\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
