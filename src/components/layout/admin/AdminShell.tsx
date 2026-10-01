@@ -1,0 +1,242 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { Bell, Check, ChevronLeft, LogOut, Menu, X } from 'lucide-react';
+import { useAuth } from '../../../contexts/AuthContext';
+import { useNotifications } from '../../../contexts/NotificationContext';
+import { ProfileAvatarModal } from '../../profile/ProfileAvatarModal';
+import { getNavLinks } from '../navLinks';
+import { initials } from './adminUi';
+import { AdminSidebar } from './AdminSidebar';
+
+/**
+ * The ADMIN-only frame: sidebar, top bar, mobile drawer. It carries exactly the
+ * controls MainLayout/Sidebar/Header do — the same menu (getNavLinks), the same
+ * notifications, avatar modal and logout — restyled after the login page.
+ * Every other role still gets MainLayout's original frame.
+ */
+
+const Avatar: React.FC<{ url?: string; name: string; size?: string; ring?: string }> = ({
+  url,
+  name,
+  size = 'h-9 w-9',
+  ring = 'ring-2 ring-white',
+}) =>
+  url ? (
+    <img src={url} alt={name} className={`${size} rounded-full object-cover ${ring}`} />
+  ) : (
+    <span className={`${size} ${ring} grid place-items-center rounded-full bg-[#0F1B3D] text-[12px] font-bold text-white`}>
+      {initials(name)}
+    </span>
+  );
+
+/** Bell + dropdown. Same data and actions as the Header's, closes on outside click. */
+const Notifications: React.FC = () => {
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const list = Array.isArray(notifications) ? notifications : [];
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="relative grid h-10 w-10 place-items-center rounded-xl border border-[#D8E0EF] bg-white text-[#0F1B3D] transition-colors hover:border-[#1A47B8] hover:text-[#1A47B8] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/15 cursor-pointer"
+        title="Bildirishnomalar"
+      >
+        <Bell className="h-[18px] w-[18px]" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#B3263A] px-1 text-[11px] font-bold text-white ring-2 ring-[#F5F7FB]">
+            {unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#E3E8F2] bg-white shadow-[0_12px_40px_rgba(15,27,61,0.16)]">
+          <div className="flex items-center justify-between border-b border-[#EDF1F7] px-4 py-3">
+            <h4 className="text-[14px] font-bold text-[#0F1B3D]">Bildirishnomalar</h4>
+            {unreadCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => markAllAsRead()}
+                className="text-[12px] font-semibold text-[#1A47B8] hover:underline cursor-pointer"
+                title="Barcha bildirishnomalarni o‘qilgan deb belgilash"
+              >
+                Barchasini o‘qildi ({unreadCount})
+              </button>
+            ) : (
+              <span className="text-[12px] text-slate-400">{list.length} ta</span>
+            )}
+          </div>
+          <div className="max-h-80 overflow-y-auto">
+            {list.length === 0 ? (
+              <p className="py-8 text-center text-[13px] text-slate-400">Bildirishnomalar yo‘q</p>
+            ) : (
+              list.map((n) => (
+                <button
+                  type="button"
+                  key={n.id}
+                  onClick={() => markAsRead(n.id)}
+                  className={`flex w-full gap-3 border-b border-[#F1F4FA] px-4 py-3 text-left transition-colors last:border-0 hover:bg-[#F5F7FB] cursor-pointer ${
+                    n.read ? '' : 'bg-[#F3F6FD]'
+                  }`}
+                >
+                  <span
+                    className={`mt-1.5 h-2 w-2 flex-shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-[#1A47B8]'}`}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className={`truncate text-[13px] ${n.read ? 'font-medium text-slate-600' : 'font-bold text-[#0F1B3D]'}`}>
+                        {n.title}
+                      </span>
+                      {!n.read && <Check className="h-3.5 w-3.5 flex-shrink-0 text-[#1A47B8]" />}
+                    </span>
+                    <span className="mt-0.5 block text-[12px] leading-relaxed text-slate-500">{n.message}</span>
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** One curve for the sidebar width and the content offset, so they move as one. */
+const SLIDE = 'duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none';
+
+export const AdminShell: React.FC = () => {
+  const { role, logout, user } = useAuth();
+  const location = useLocation();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
+
+  const fullName = user?.full_name || 'Foydalanuvchi';
+  const links = getNavLinks(role);
+  const current = links.find((l) => l.to === location.pathname);
+  const pageTitle = current?.label || 'Admin Paneli';
+
+  // A route change from inside the drawer should close it; so should Escape.
+  useEffect(() => setDrawerOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
+
+  // Desktop only, and only for this visit: localStorage is reserved for the
+  // session and login email (see CLAUDE.md), so the choice is not persisted.
+  const [collapsed, setCollapsed] = useState(false);
+
+  const sidebarProps = {
+    links,
+    user: { name: fullName, role: user?.role || 'ADMIN', avatarUrl: user?.avatar_url },
+    onOpenProfile: () => setIsAvatarModalOpen(true),
+    onLogout: logout,
+  };
+
+  return (
+    <div className="font-display min-h-[100dvh] bg-[#F5F7FB] text-[#0F1B3D]">
+      {/* Desktop sidebar */}
+      {/* Width is the only thing that animates; the sidebar clips its own
+          content, and the toggle sits outside that clip on the edge. */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 hidden lg:block ${SLIDE} transition-[width] ${collapsed ? 'w-20' : 'w-72'}`}
+      >
+        <AdminSidebar {...sidebarProps} collapsed={collapsed} />
+        <button
+          type="button"
+          onClick={() => setCollapsed((c) => !c)}
+          title={collapsed ? 'Menyuni kengaytirish' : 'Menyuni yig‘ish'}
+          aria-label={collapsed ? 'Menyuni kengaytirish' : 'Menyuni yig‘ish'}
+          aria-expanded={!collapsed}
+          className="absolute -right-3.5 top-[3.25rem] grid h-7 w-7 place-items-center rounded-full border border-[#D8E0EF] bg-white text-[#1A47B8] shadow-[0_2px_8px_rgba(15,27,61,0.18)] transition-colors hover:bg-[#EEF2FC] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/25 cursor-pointer"
+        >
+          <ChevronLeft className={`h-4 w-4 ${SLIDE} transition-transform ${collapsed ? 'rotate-180' : ''}`} />
+        </button>
+      </aside>
+
+      {/* Mobile drawer */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+          <div className="absolute inset-0 bg-[#0F1B3D]/50 backdrop-blur-[2px]" onClick={() => setDrawerOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-[min(20rem,85vw)] shadow-2xl">
+            <AdminSidebar {...sidebarProps} onNavigate={() => setDrawerOpen(false)} />
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-xl text-white/80 hover:bg-white/15 hover:text-white cursor-pointer"
+              title="Yopish"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </aside>
+        </div>
+      )}
+
+      <div className={`flex min-h-[100dvh] min-w-0 flex-col ${SLIDE} transition-[padding-left] ${collapsed ? 'lg:pl-20' : 'lg:pl-72'}`}>
+        {/* Top bar (desktop and mobile) */}
+        <header className="sticky top-0 z-30 border-b border-[#E3E8F2] bg-[#F5F7FB]/85 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="grid h-10 w-10 place-items-center rounded-xl border border-[#D8E0EF] bg-white text-[#0F1B3D] lg:hidden cursor-pointer"
+              title="Menyu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+
+            <div className="min-w-0 flex-1">
+              <p className="hidden text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1A47B8] sm:block">DONG-EUN CRM</p>
+              <h1 className="truncate text-[17px] font-extrabold tracking-[-0.01em] text-[#0F1B3D] sm:text-[18px]">{pageTitle}</h1>
+            </div>
+
+            <Notifications />
+
+            <button
+              type="button"
+              onClick={() => setIsAvatarModalOpen(true)}
+              className="flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-1 sm:pr-3 transition-colors hover:bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/15 cursor-pointer"
+              title="Profil rasmini yuklash va o‘zgartirish"
+            >
+              <Avatar url={user?.avatar_url} name={fullName} ring="ring-2 ring-[#D8E0EF]" />
+              <span className="hidden text-left md:block">
+                <span className="block max-w-[12rem] truncate text-[13px] font-bold text-[#0F1B3D]">{fullName}</span>
+                <span className="block text-[11px] font-semibold text-slate-500">{user?.role || 'ADMIN'}</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={logout}
+              className="grid h-10 w-10 place-items-center rounded-xl text-slate-500 transition-colors hover:bg-[#FCEEF0] hover:text-[#B3263A] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#B3263A]/15 cursor-pointer"
+              title="Tizimdan Chiqish"
+            >
+              <LogOut className="h-[18px] w-[18px]" />
+            </button>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1400px] min-w-0 flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <Outlet />
+        </main>
+      </div>
+
+      <ProfileAvatarModal isOpen={isAvatarModalOpen} onClose={() => setIsAvatarModalOpen(false)} />
+    </div>
+  );
+};

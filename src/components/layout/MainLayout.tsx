@@ -9,6 +9,7 @@ import { useNotifications } from '../../contexts/NotificationContext';
 import { ProfileAvatarModal } from '../profile/ProfileAvatarModal';
 import { Menu, X, LogOut, Bell, Check } from 'lucide-react';
 import { Button } from '../common/Button';
+import { AdminShell } from './admin/AdminShell';
 
 export const MainLayout: React.FC = () => {
   const { role, logout, user } = useAuth();
@@ -23,6 +24,10 @@ export const MainLayout: React.FC = () => {
   // Shared with the desktop sidebar — see ./navLinks.
 
   const navLinks = getNavLinks(role);
+
+  // ADMIN is trialling the redesigned frame (login-page style). Placed after
+  // every hook above so the hook order is the same for all roles.
+  if (role === 'ADMIN') return <AdminShell />;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
