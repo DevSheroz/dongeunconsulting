@@ -53,11 +53,18 @@ const CATEGORY_COLORS: Record<ExpenseCategory, { bg: string; text: string; borde
 const PERIOD_1_MONTHS = ['Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust'];
 const PERIOD_2_MONTHS = ['Sentabr', 'Oktyabr', 'Noyabr', 'Dekabr', 'Yanvar', 'Fevral'];
 
+/** 0 = Jan … 11 = Dec. Mart–Avgust is period 1; Sentabr–Fevral is period 2. */
+const periodForMonth = (month: number): ExpensePeriod =>
+  month >= 2 && month <= 7 ? 'PERIOD_1_MAR_AUG' : 'PERIOD_2_SEP_FEB';
+
 export const ExpensesManagerWidget: React.FC = () => {
   const { user } = useAuth();
   const { expenses = [], addExpense, updateExpense } = useCentralDataContext();
 
-  const [activePeriod, setActivePeriod] = useState<ExpensePeriod>('PERIOD_1_MAR_AUG');
+  // Open on the period today falls in. A hardcoded Mart–Avgust default hid
+  // every expense entered from September to February, so a saved expense
+  // looked like it had not been saved at all.
+  const [activePeriod, setActivePeriod] = useState<ExpensePeriod>(() => periodForMonth(new Date().getMonth()));
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -100,7 +107,10 @@ export const ExpensesManagerWidget: React.FC = () => {
       exp.logged_by.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (exp.notes && exp.notes.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchesCategory && matchesSearch;
-  });
+  })
+    // Rows arrive from Postgres in no particular order; newest first, so a
+    // just-saved expense is at the top rather than somewhere in the middle.
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created_at || '').localeCompare(a.created_at || ''));
 
   // Calculate totals
   const totalPeriodAmount = periodExpenses.reduce((sum, e) => sum + e.amount, 0);
@@ -172,7 +182,7 @@ export const ExpensesManagerWidget: React.FC = () => {
     // getMonth() reads local time, which can land on the previous month and
     // file the expense under the wrong period.
     const month = Number(newDate.slice(5, 7)) - 1; // 0 = Jan … 11 = Dec
-    const calculatedPeriod: ExpensePeriod = month >= 2 && month <= 7 ? 'PERIOD_1_MAR_AUG' : 'PERIOD_2_SEP_FEB';
+    const calculatedPeriod = periodForMonth(month);
 
     const actorName = user?.full_name ? `${user.full_name} (${user.role === 'BOSH_RAHBAR' ? 'Bosh Rahbar' : 'Rahbar'})` : 'Rahbar';
 
@@ -200,6 +210,9 @@ export const ExpensesManagerWidget: React.FC = () => {
         notes: newNotes.trim() || undefined,
       });
     }
+
+    // Show the period the expense was filed under, or it vanishes from view.
+    setActivePeriod(calculatedPeriod);
 
     // Reset Form & Close Modal
     setEditingExpense(null);
