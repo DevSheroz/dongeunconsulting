@@ -37,6 +37,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
   const [password, setPassword] = useState(() => generateTempPassword());
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [telegramCopied, setTelegramCopied] = useState(false);
 
   const programUpper = (lead?.interested_program || '').toUpperCase();
   const defaultAmount = programUpper.includes('BAKALAVR')
@@ -93,9 +94,12 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
   }, [lead]);
 
   const handleAutoGenerate = () => {
+    // The 4-digit suffix only keeps the login unique; it is not a secret. The
+    // password comes from generateTempPassword() — it used to be `DE${pin}!`,
+    // i.e. one of 9,000 guessable values, sharing its digits with the login.
     const randomPin = Math.floor(1000 + Math.random() * 9000);
     setUsername(`${firstName.toLowerCase()}${randomPin}`);
-    setPassword(`DE${randomPin}!`);
+    setPassword(generateTempPassword());
   };
 
 
@@ -107,12 +111,26 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
   };
 
   const handleSendTelegram = () => {
-    const text = encodeURIComponent(
-      `🇰🇷 DONG-EUN CONSULTING — Talaba Shaxsiy Kabineti\n\nHurmatli ${firstName} ${lastName},\nSizning shaxsiy kabinet rekvizitlaringiz va shartnoma summasi tayyor bo‘ldi:\n\n🌐 Tizim havolasi: ${LOGIN_URL}\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD\n\nSavollar bo‘lsa konsultatsiya markazimizga murojaat qiling: +998 87 105-17-70`
+    const message = `🇰🇷 DONG-EUN CONSULTING — Talaba Shaxsiy Kabineti\n\nHurmatli ${firstName} ${lastName},\nSizning shaxsiy kabinet rekvizitlaringiz va shartnoma summasi tayyor bo‘ldi:\n\n🌐 Tizim havolasi: ${LOGIN_URL}\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD\n\nSavollar bo‘lsa konsultatsiya markazimizga murojaat qiling: +998 87 105-17-70`;
+    const tgUser = (lead?.telegram || '').trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//, '');
+
+    if (tgUser) {
+      // t.me/<username> cannot carry text, so opening it alone left the chat
+      // empty. Put the message on the clipboard first; the operator pastes it.
+      navigator.clipboard?.writeText(message).catch(() => {});
+      setTelegramCopied(true);
+      setTimeout(() => setTelegramCopied(false), 4000);
+      window.open(`https://t.me/${encodeURIComponent(tgUser)}`, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    // No username: the share dialog does pre-fill text, and the operator picks
+    // the chat. Telegram requires `url` here, so it stays alongside the text.
+    window.open(
+      `https://t.me/share/url?url=${encodeURIComponent(LOGIN_URL)}&text=${encodeURIComponent(message)}`,
+      '_blank',
+      'noopener,noreferrer'
     );
-    const tgUser = lead?.telegram?.replace('@', '') || '';
-    const url = tgUser ? `https://t.me/${tgUser}` : `https://t.me/share/url?url=${encodeURIComponent(LOGIN_URL)}&text=${text}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -280,7 +298,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
             icon={<Send className="w-3.5 h-3.5 text-blue-500" />}
             className="flex-1 text-xs justify-center border-blue-200 bg-blue-50/50 text-blue-800"
           >
-            Telegram Orqali Yuborish
+            {telegramCopied ? 'Xabar nusxalandi — chatga joylang' : 'Telegram Orqali Yuborish'}
           </Button>
         </div>
 
