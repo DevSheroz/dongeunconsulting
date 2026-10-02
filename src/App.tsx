@@ -15,6 +15,9 @@ import { DirectorDashboard } from './pages/director/DirectorDashboard';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { UniversitiesPage } from './pages/admin/UniversitiesPage';
 import { EmployeesPage } from './pages/admin/EmployeesPage';
+import { AdminTariffsPage } from './pages/admin/AdminTariffsPage';
+import { AdminActivityPage } from './pages/admin/AdminActivityPage';
+import { AdminSecurityPage } from './pages/admin/AdminSecurityPage';
 import { TariffMatrix } from './components/finance/TariffMatrix';
 import { KdbBankInfoPage } from './pages/kdb/KdbBankInfoPage';
 import { GroupsPage } from './pages/groups/GroupsPage';
@@ -110,10 +113,11 @@ export const App: React.FC = () => {
                 <Route path="/admin" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
                 <Route path="/admin/employees" element={<ProtectedRoute allowedRoles={['ADMIN']}><EmployeesPage /></ProtectedRoute>} />
                 <Route path="/admin/reminders" element={<ProtectedRoute allowedRoles={['ADMIN']}><RemindersPage /></ProtectedRoute>} />
-                <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
-                <Route path="/admin/tariffs" element={<ProtectedRoute allowedRoles={['ADMIN']}><div className="p-4"><TariffMatrix /></div></ProtectedRoute>} />
-                <Route path="/admin/activity" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
-                <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+                {/* The old "Foydalanuvchilar & Rollar" tab duplicated Xodimlar; keep its bookmarks working */}
+                <Route path="/admin/users" element={<Navigate to="/admin/employees" replace />} />
+                <Route path="/admin/tariffs" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminTariffsPage /></ProtectedRoute>} />
+                <Route path="/admin/activity" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminActivityPage /></ProtectedRoute>} />
+                <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminSecurityPage /></ProtectedRoute>} />
                 <Route path="/admin/universities" element={<ProtectedRoute allowedRoles={['ADMIN']}><UniversitiesPage /></ProtectedRoute>} />
               </Route>
 

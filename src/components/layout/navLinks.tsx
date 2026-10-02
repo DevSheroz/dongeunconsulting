@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Kanban, FileText, CreditCard, Settings, GraduationCap, Activity, Layers, Award, BookOpen, Building2, DollarSign, Landmark, UserCheck, User as UserIcon, Bell, BrainCircuit } from 'lucide-react';
+import { LayoutDashboard, Users, Kanban, FileText, CreditCard, GraduationCap, Activity, Layers, Award, BookOpen, Building2, DollarSign, Landmark, UserCheck, User as UserIcon, Bell, BrainCircuit, ShieldCheck } from 'lucide-react';
 import { UserRole } from '../../types';
 
 /**
@@ -76,20 +76,19 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
         ];
       case 'ADMIN':
         return [
-          { to: '/admin', label: 'Admin Paneli', icon: LayoutDashboard },
+          { to: '/admin', label: 'Bosh sahifa', icon: LayoutDashboard },
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
           { to: '/sales-scripts', label: 'Sotuv Skriptlari & Test', icon: BrainCircuit },
-          { to: '/admin/employees', label: 'Xodimlar Boshqaruvi', icon: Users },
+          { to: '/admin/employees', label: 'Xodimlar va rollar', icon: Users },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
           { to: '/admin/reminders', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
-          { to: '/admin/users', label: 'Foydalanuvchilar & Rollar', icon: Users },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
           { to: '/admin/universities', label: 'Universitetlar Katalogi', icon: Building2 },
           { to: '/call-center/crm', label: 'Lidlar (CRM)', icon: Kanban },
           { to: '/director/reports', label: 'Moliya & Tushumlar', icon: DollarSign },
-          { to: '/admin/tariffs', label: 'Tariflar Jadvali', icon: Award },
-          { to: '/admin/activity', label: 'Tizim Loglari', icon: Activity },
-          { to: '/admin/settings', label: 'Baza & Dynamic Ustunlar', icon: Settings },
+          { to: '/admin/tariffs', label: 'Tariflar', icon: Award },
+          { to: '/admin/activity', label: 'Faoliyat jurnali', icon: Activity },
+          { to: '/admin/settings', label: 'Xavfsizlik', icon: ShieldCheck },
         ];
       default:
         return [];

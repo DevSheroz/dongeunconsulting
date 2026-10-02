@@ -12,7 +12,7 @@ import logoShield from '../../../assets/logo-shield.webp';
  */
 const SECTIONS: { title: string; paths: string[] }[] = [
   { title: 'Asosiy', paths: ['/admin', '/profile'] },
-  { title: 'Boshqaruv', paths: ['/admin/employees', '/admin/users', '/groups', '/admin/reminders'] },
+  { title: 'Boshqaruv', paths: ['/admin/employees', '/groups', '/admin/reminders'] },
   { title: 'Sotuv & Moliya', paths: ['/call-center/crm', '/director/reports', '/admin/tariffs', '/sales-scripts'] },
   { title: 'Ma’lumotlar', paths: ['/admin/universities', '/kdb-bank'] },
   { title: 'Tizim', paths: ['/admin/activity', '/admin/settings'] },
