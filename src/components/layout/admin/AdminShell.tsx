@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Check, ChevronLeft, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotifications } from '../../../contexts/NotificationContext';
-import { ProfileAvatarModal } from '../../profile/ProfileAvatarModal';
 import { getNavLinks } from '../navLinks';
 import { AdminShellContext, initials } from './adminUi';
 import { AdminSidebar } from './AdminSidebar';
@@ -11,7 +10,9 @@ import { AdminSidebar } from './AdminSidebar';
 /**
  * The ADMIN-only frame: sidebar, top bar, mobile drawer. It carries exactly the
  * controls MainLayout/Sidebar/Header do — the same menu (getNavLinks), the same
- * notifications, avatar modal and logout — restyled after the login page.
+ * notifications and logout — restyled after the login page. One difference:
+ * the avatar here and in the sidebar open /profile rather than the photo
+ * upload dialog, so the photo has a single home.
  * Every other role still gets MainLayout's original frame.
  */
 
@@ -120,8 +121,8 @@ const SLIDE = 'duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transit
 export const AdminShell: React.FC = () => {
   const { role, logout, user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
   const fullName = user?.full_name || 'Foydalanuvchi';
   const links = getNavLinks(role);
@@ -144,7 +145,8 @@ export const AdminShell: React.FC = () => {
   const sidebarProps = {
     links,
     user: { name: fullName, role: user?.role || 'ADMIN', avatarUrl: user?.avatar_url },
-    onOpenProfile: () => setIsAvatarModalOpen(true),
+    // The photo is changed on the profile page only, not from the shell.
+    onOpenProfile: () => navigate('/profile'),
     onLogout: logout,
   };
 
@@ -207,18 +209,17 @@ export const AdminShell: React.FC = () => {
 
             <Notifications />
 
-            <button
-              type="button"
-              onClick={() => setIsAvatarModalOpen(true)}
+            <Link
+              to="/profile"
               className="flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-1 sm:pr-3 transition-colors hover:bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/15 cursor-pointer"
-              title="Profil rasmini yuklash va o‘zgartirish"
+              title="Mening profilim"
             >
               <Avatar url={user?.avatar_url} name={fullName} ring="ring-2 ring-[#D8E0EF]" />
               <span className="hidden text-left md:block">
                 <span className="block max-w-[12rem] truncate text-[13px] font-bold text-[#0F1B3D]">{fullName}</span>
                 <span className="block text-[11px] font-semibold text-slate-500">{user?.role || 'ADMIN'}</span>
               </span>
-            </button>
+            </Link>
 
             <button
               type="button"
@@ -238,7 +239,6 @@ export const AdminShell: React.FC = () => {
         </main>
       </div>
 
-      <ProfileAvatarModal isOpen={isAvatarModalOpen} onClose={() => setIsAvatarModalOpen(false)} />
     </div>
   );
 };

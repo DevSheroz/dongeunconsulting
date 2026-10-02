@@ -157,7 +157,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             type="button"
             onClick={onOpenProfile}
             className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer"
-            title="Profil rasmini yuklash va o‘zgartirish"
+            title="Mening profilim"
           >
             <UserAvatar name={user.name} avatarUrl={user.avatarUrl} />
             <span className={`min-w-0 ${fade(collapsed)}`}>

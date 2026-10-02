@@ -3,11 +3,35 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Camera, CheckCircle2, Key, Lock, Save, Shield, ShieldCheck, User as UserIcon, UserCircle } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
+import { PageHeader } from '../../components/common/PageHeader';
 import { ProfileAvatarModal } from '../../components/profile/ProfileAvatarModal';
 import { TwoFactorSetup } from '../../components/auth/TwoFactorSetup';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { initials, roleBadgeClass, ui, useInAdminShell } from '../../components/layout/admin/adminUi';
 
+const Notice: React.FC<{ ok: boolean; children: React.ReactNode }> = ({ ok, children }) => (
+  <div
+    role={ok ? 'status' : 'alert'}
+    className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-[14px] font-semibold ${
+      ok ? 'border-emerald-600/20 bg-emerald-50 text-emerald-700' : 'border-[#B3263A]/25 bg-[#FCEEF0] text-[#9B1C2E]'
+    }`}
+  >
+    {ok && <CheckCircle2 className="h-4 w-4 flex-shrink-0" />}
+    {children}
+  </div>
+);
+
+const Spinner = () => (
+  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />
+);
+
+/**
+ * In the admin shell this page is also the only place the profile photo is
+ * changed — the shell's avatar and sidebar card link here instead of opening
+ * the upload dialog themselves. Other roles still get the original layout.
+ */
 export const UserProfilePage: React.FC = () => {
+  const inAdminShell = useInAdminShell();
   const { user, updateUserAvatar, updateProfile } = useAuth();
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
@@ -93,31 +117,232 @@ export const UserProfilePage: React.FC = () => {
     setTimeout(() => setPassSuccessMsg(''), 3000);
   };
 
-  return (
-    <div className="max-w-4xl mx-auto space-y-6 font-sans">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest">
-            <UserIcon className="w-4 h-4 text-sky-400" />
-            <span>SHAXSIY PROFIL BOSHGARUVI</span>
+  if (inAdminShell) {
+    const fieldLabel = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+    const facts: [string, React.ReactNode][] = [
+      ['Email (login)', email || '—'],
+      ['Telefon', user?.phone || '—'],
+      ['Foydalanuvchi nomi', <span className="font-mono">{user?.username || '—'}</span>],
+    ];
+
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          icon={<UserIcon className="h-4 w-4" />}
+          eyebrow="Hisob"
+          title="Mening profilim"
+          description="Shaxsiy ma’lumotlar, profil rasmi, parol va ikki bosqichli tekshiruv."
+        />
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {/* Identity — the avatar is the one place a photo is changed in the admin shell */}
+          <section className={`${ui.card} h-fit p-6`}>
+            <div className="flex flex-col items-center text-center">
+              <button
+                type="button"
+                onClick={() => setIsAvatarModalOpen(true)}
+                className="group relative rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/30 cursor-pointer"
+                aria-label="Profil rasmini o‘zgartirish"
+                title="Profil rasmini o‘zgartirish"
+              >
+                {user?.avatar_url ? (
+                  <img
+                    src={user.avatar_url}
+                    alt=""
+                    className="h-28 w-28 rounded-full object-cover ring-4 ring-[#EEF2FC]"
+                  />
+                ) : (
+                  <span className="grid h-28 w-28 place-items-center rounded-full bg-[#0F1B3D] text-[2rem] font-extrabold text-white ring-4 ring-[#EEF2FC]">
+                    {initials(fullName)}
+                  </span>
+                )}
+                <span className="absolute inset-0 grid place-items-center rounded-full bg-[#0F1B3D]/0 text-white opacity-0 transition group-hover:bg-[#0F1B3D]/45 group-hover:opacity-100">
+                  <Camera className="h-6 w-6" />
+                </span>
+                <span className="absolute bottom-1 right-1 grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#1A47B8] text-white shadow">
+                  <Camera className="h-4 w-4" />
+                </span>
+              </button>
+              <p className="mt-2 text-[12px] text-slate-500">Rasmni o‘zgartirish uchun bosing</p>
+
+              <h3 className="mt-4 text-[18px] font-extrabold text-[#0F1B3D]">{user?.full_name || '—'}</h3>
+              <span className={`${roleBadgeClass(user?.role)} mt-2`}>{roleName}</span>
+            </div>
+
+            <dl className="mt-6 divide-y divide-[#F1F4FA] border-t border-[#EDF1F7]">
+              {facts.map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between gap-3 py-3">
+                  <dt className="text-[13px] text-slate-500">{label}</dt>
+                  <dd className="min-w-0 truncate text-right text-[13px] font-semibold text-[#0F1B3D]">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <div className="space-y-6 lg:col-span-2">
+            {/* Personal info */}
+            <section className={ui.card}>
+              <div className={ui.cardHeader}>
+                <div>
+                  <h3 className={ui.cardTitle}>Shaxsiy ma’lumotlar</h3>
+                  <p className={ui.cardSubtitle}>Ism va telefon boshqa xodimlarga ko‘rinadi.</p>
+                </div>
+              </div>
+              <form onSubmit={handleSaveProfile} className="space-y-4 px-5 py-5">
+                {profileMsg && <Notice ok={profileMsg.ok}>{profileMsg.text}</Notice>}
+                <div>
+                  <label htmlFor="profile-name" className={fieldLabel}>Ism va familiya</label>
+                  <input
+                    id="profile-name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required
+                    autoComplete="name"
+                    className={ui.input}
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="profile-phone" className={fieldLabel}>Telefon raqami</label>
+                    <input
+                      id="profile-phone"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+998 90 123-45-67"
+                      autoComplete="tel"
+                      className={`${ui.input} tabular-nums`}
+                    />
+                  </div>
+                  {/* The email is the login; changing it here alone would leave the
+                      profile and the credential disagreeing. */}
+                  <div>
+                    <label htmlFor="profile-email" className={fieldLabel}>Email (login)</label>
+                    <input
+                      id="profile-email"
+                      type="email"
+                      value={email}
+                      readOnly
+                      disabled
+                      className={`${ui.input} cursor-not-allowed bg-[#F5F7FB] text-slate-500`}
+                    />
+                    <p className="mt-1 text-[12px] text-slate-500">Login emailni o‘zgartirish uchun administratorga murojaat qiling.</p>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button type="submit" disabled={profileSaving} className={ui.primaryButton}>
+                    {profileSaving ? <Spinner /> : <Save className="h-4 w-4" />}
+                    Saqlash
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            {/* Password */}
+            <section className={ui.card}>
+              <div className={ui.cardHeader}>
+                <div>
+                  <h3 className={ui.cardTitle}>Parol</h3>
+                  <p className={ui.cardSubtitle}>Kamida 8 belgi. Boshqa saytlarda ishlatilmagan parol tanlang.</p>
+                </div>
+              </div>
+              <form onSubmit={handlePasswordChange} className="space-y-4 px-5 py-5">
+                {passSuccessMsg && <Notice ok>{passSuccessMsg}</Notice>}
+                {passErrorMsg && <Notice ok={false}>{passErrorMsg}</Notice>}
+                <div className="sm:max-w-[calc(50%-0.5rem)]">
+                  <label htmlFor="pass-current" className={fieldLabel}>Hozirgi parol</label>
+                  <input
+                    id="pass-current"
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    autoComplete="current-password"
+                    className={ui.input}
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="pass-new" className={fieldLabel}>Yangi parol</label>
+                    <input
+                      id="pass-new"
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      autoComplete="new-password"
+                      className={ui.input}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="pass-confirm" className={fieldLabel}>Yangi parolni tasdiqlang</label>
+                    <input
+                      id="pass-confirm"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      autoComplete="new-password"
+                      className={ui.input}
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button type="submit" disabled={passSaving} className={ui.primaryButton}>
+                    {passSaving ? <Spinner /> : <Key className="h-4 w-4" />}
+                    Parolni yangilash
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            {/* Two-factor authentication */}
+            <section className={ui.card}>
+              <div className={ui.cardHeader}>
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EEF2FC] text-[#1A47B8]">
+                    <ShieldCheck className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className={ui.cardTitle}>Ikki bosqichli tekshiruv (2FA)</h3>
+                    <p className={ui.cardSubtitle}>Paroldan tashqari telefoningizdagi ilova kodi so‘raladi.</p>
+                  </div>
+                </div>
+              </div>
+              <div className="px-5 py-5">
+                <TwoFactorSetup />
+              </div>
+            </section>
           </div>
-          <h2 className="text-xl font-black mt-1 text-white flex items-center gap-2"><UserCircle className="w-5 h-5" /> Mening Profilim va Xavfsizlik Paneli</h2>
-          <p className="text-xs text-slate-300 mt-0.5">
-            Profil rasmingiz, shaxsiy ma’lumotlaringiz hamda parolingizni boshqarish bo‘limi
-          </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="md"
-          onClick={() => setIsAvatarModalOpen(true)}
-          icon={<Camera className="w-4 h-4" />}
-          className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold text-xs py-2.5 shadow-lg shadow-sky-900/40"
-        >
-          Profil Rasmini O‘zgartirish
-        </Button>
+        <ProfileAvatarModal isOpen={isAvatarModalOpen} onClose={() => setIsAvatarModalOpen(false)} />
       </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      {/* Header Banner */}
+      <PageHeader
+        icon={<UserIcon className="w-4 h-4" />}
+        eyebrow="SHAXSIY PROFIL BOSHGARUVI"
+        title={
+          <>
+            <UserCircle className="w-5 h-5" /> Mening Profilim va Xavfsizlik Paneli
+          </>
+        }
+        iconTitle
+        description="Profil rasmingiz, shaxsiy ma’lumotlaringiz hamda parolingizni boshqarish bo‘limi"
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => setIsAvatarModalOpen(true)}
+            icon={<Camera className="w-4 h-4" />}
+            className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold text-xs py-2.5 shadow-lg shadow-sky-900/40"
+          >
+            Profil Rasmini O‘zgartirish
+          </Button>
+        }
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Left Side: Avatar Card */}
