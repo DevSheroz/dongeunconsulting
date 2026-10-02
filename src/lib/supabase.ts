@@ -90,6 +90,17 @@ export const uploadAvatarFile = async (file: File, filePath: string): Promise<st
   }
 };
 
+/**
+ * Best-effort cleanup of a replaced avatar. Needs the avatars_storage_delete
+ * policy (rls_policies.sql); without it the call is refused and the old file
+ * simply stays in the bucket, which is harmless.
+ */
+export const removeAvatarFile = async (path: string): Promise<void> => {
+  if (!isSupabaseConfigured() || !supabase || !path || /^(data:|blob:|https?:)/.test(path)) return;
+  const { error } = await supabase.storage.from('avatars').remove([path]);
+  if (error) console.warn('Old avatar not removed:', error.message);
+};
+
 /** Mints a temporary readable URL for a stored path. Call at render time. */
 const signedUrl = async (
   bucket: 'documents' | 'avatars',

@@ -5,10 +5,12 @@ import { useNotifications } from '../../contexts/NotificationContext';
 import { LogOut, Bell, Shield, Check, Camera } from 'lucide-react';
 import { Button } from '../common/Button';
 import { ProfileAvatarModal } from '../profile/ProfileAvatarModal';
+import { useAvatarUrl } from '../../hooks/useAvatarUrl';
 
 export const Header: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const avatarSrc = useAvatarUrl(user?.avatar_url);
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const [showNotifications, setShowNotifications] = useState(false);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
@@ -89,9 +91,9 @@ export const Header: React.FC = () => {
           title="Profil rasmini yuklash va o‘zgartirish"
         >
           <div className="relative">
-            {user?.avatar_url ? (
+            {avatarSrc ? (
               <img
-                src={user.avatar_url}
+                src={avatarSrc}
                 alt={fullName}
                 className="h-9 w-9 rounded-full object-cover border-2 border-sky-400 shadow-xs group-hover:border-dongeun-royal transition-colors"
               />

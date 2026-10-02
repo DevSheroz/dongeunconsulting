@@ -6,7 +6,20 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StaffTable } from '../../components/admin/StaffTable';
 import { ui, useInAdminShell } from '../../components/layout/admin/adminUi';
 import { useCentralData } from '../../hooks/useCentralData';
+import { useAvatarUrl } from '../../hooks/useAvatarUrl';
 import { PROVISIONABLE_ROLES, ProvisionableRole } from '../../lib/supabase';
+
+/** avatar_url is an avatars-bucket path; it needs a signed URL to display. */
+const EmployeeAvatar: React.FC<{ path?: string; name: string }> = ({ path, name }) => {
+  const url = useAvatarUrl(path);
+  return url ? (
+    <img src={url} alt={name} className="h-10 w-10 rounded-full object-cover border-2 border-sky-400 shadow-xs" />
+  ) : (
+    <div className="h-10 w-10 rounded-full bg-dongeun-navy text-white font-extrabold text-sm flex items-center justify-center shadow-xs">
+      {name ? name.charAt(0) : 'X'}
+    </div>
+  );
+};
 
 /**
  * Staff accounts. This is the one place ADMIN manages them (the old
@@ -215,17 +228,7 @@ ${result.error}`);
                 <div>
                   <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
                     <div className="flex items-center gap-3">
-                      {emp.avatar_url ? (
-                        <img
-                          src={emp.avatar_url}
-                          alt={emp.full_name}
-                          className="h-10 w-10 rounded-full object-cover border-2 border-sky-400 shadow-xs"
-                        />
-                      ) : (
-                        <div className="h-10 w-10 rounded-full bg-dongeun-navy text-white font-extrabold text-sm flex items-center justify-center shadow-xs">
-                          {emp.full_name ? emp.full_name.charAt(0) : 'X'}
-                        </div>
-                      )}
+                      <EmployeeAvatar path={emp.avatar_url} name={emp.full_name} />
                       <div>
                         <h3 className="text-sm font-black text-slate-900">{emp.full_name}</h3>
                         <p className="text-xs text-dongeun-royal font-semibold mt-0.5">{emp.specialization}</p>

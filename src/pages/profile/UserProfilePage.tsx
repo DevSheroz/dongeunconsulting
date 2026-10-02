@@ -5,6 +5,7 @@ import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { PageHeader } from '../../components/common/PageHeader';
 import { ProfileAvatarModal } from '../../components/profile/ProfileAvatarModal';
+import { useAvatarUrl } from '../../hooks/useAvatarUrl';
 import { TwoFactorSetup } from '../../components/auth/TwoFactorSetup';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { initials, roleBadgeClass, ui, useInAdminShell } from '../../components/layout/admin/adminUi';
@@ -32,7 +33,8 @@ const Spinner = () => (
  */
 export const UserProfilePage: React.FC = () => {
   const inAdminShell = useInAdminShell();
-  const { user, updateUserAvatar, updateProfile } = useAuth();
+  const { user, updateProfile } = useAuth();
+  const avatarSrc = useAvatarUrl(user?.avatar_url);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
   // Form State
@@ -145,9 +147,9 @@ export const UserProfilePage: React.FC = () => {
                 aria-label="Profil rasmini o‘zgartirish"
                 title="Profil rasmini o‘zgartirish"
               >
-                {user?.avatar_url ? (
+                {avatarSrc ? (
                   <img
-                    src={user.avatar_url}
+                    src={avatarSrc}
                     alt=""
                     className="h-28 w-28 rounded-full object-cover ring-4 ring-[#EEF2FC]"
                   />
@@ -349,9 +351,9 @@ export const UserProfilePage: React.FC = () => {
         <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl flex flex-col items-center justify-between text-center">
           <div className="space-y-4 w-full flex flex-col items-center">
             <div className="relative group cursor-pointer" onClick={() => setIsAvatarModalOpen(true)}>
-              {user?.avatar_url ? (
+              {avatarSrc ? (
                 <img
-                  src={user.avatar_url}
+                  src={avatarSrc}
                   alt={fullName}
                   className="w-32 h-32 rounded-full object-cover border-4 border-sky-400 shadow-2xl group-hover:scale-105 transition-transform"
                 />

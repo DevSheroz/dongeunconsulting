@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Check, ChevronLeft, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotifications } from '../../../contexts/NotificationContext';
+import { useAvatarUrl } from '../../../hooks/useAvatarUrl';
 import { getNavLinks } from '../navLinks';
 import { AdminShellContext, initials } from './adminUi';
 import { AdminSidebar } from './AdminSidebar';
@@ -16,19 +17,22 @@ import { AdminSidebar } from './AdminSidebar';
  * Every other role still gets MainLayout's original frame.
  */
 
-const Avatar: React.FC<{ url?: string; name: string; size?: string; ring?: string }> = ({
-  url,
+/** `path` is the avatars-bucket path from the profile row. */
+const Avatar: React.FC<{ path?: string; name: string; size?: string; ring?: string }> = ({
+  path,
   name,
   size = 'h-9 w-9',
   ring = 'ring-2 ring-white',
-}) =>
-  url ? (
+}) => {
+  const url = useAvatarUrl(path);
+  return url ? (
     <img src={url} alt={name} className={`${size} rounded-full object-cover ${ring}`} />
   ) : (
     <span className={`${size} ${ring} grid place-items-center rounded-full bg-[#0F1B3D] text-[12px] font-bold text-white`}>
       {initials(name)}
     </span>
   );
+};
 
 /** Bell + dropdown. Same data and actions as the Header's, closes on outside click. */
 const Notifications: React.FC = () => {
@@ -144,7 +148,7 @@ export const AdminShell: React.FC = () => {
 
   const sidebarProps = {
     links,
-    user: { name: fullName, role: user?.role || 'ADMIN', avatarUrl: user?.avatar_url },
+    user: { name: fullName, role: user?.role || 'ADMIN', avatarPath: user?.avatar_url },
     // The photo is changed on the profile page only, not from the shell.
     onOpenProfile: () => navigate('/profile'),
     onLogout: logout,
@@ -214,7 +218,7 @@ export const AdminShell: React.FC = () => {
               className="flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-1 sm:pr-3 transition-colors hover:bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/15 cursor-pointer"
               title="Mening profilim"
             >
-              <Avatar url={user?.avatar_url} name={fullName} ring="ring-2 ring-[#D8E0EF]" />
+              <Avatar path={user?.avatar_url} name={fullName} ring="ring-2 ring-[#D8E0EF]" />
               <span className="hidden text-left md:block">
                 <span className="block max-w-[12rem] truncate text-[13px] font-bold text-[#0F1B3D]">{fullName}</span>
                 <span className="block text-[11px] font-semibold text-slate-500">{user?.role || 'ADMIN'}</span>

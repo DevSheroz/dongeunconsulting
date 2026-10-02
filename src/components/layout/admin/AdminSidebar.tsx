@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { NavLink as NavItem } from '../navLinks';
 import { initials } from './adminUi';
+import { useAvatarUrl } from '../../../hooks/useAvatarUrl';
 import logoShield from '../../../assets/logo-shield.webp';
 
 /**
@@ -46,7 +47,7 @@ interface AdminSidebarProps {
   links: NavItem[];
   collapsed?: boolean;
   onNavigate?: () => void;
-  user: { name: string; role: string; avatarUrl?: string };
+  user: { name: string; role: string; avatarPath?: string };
   onOpenProfile: () => void;
   onLogout: () => void;
 }
@@ -159,7 +160,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer"
             title="Mening profilim"
           >
-            <UserAvatar name={user.name} avatarUrl={user.avatarUrl} />
+            <UserAvatar name={user.name} avatarPath={user.avatarPath} />
             <span className={`min-w-0 ${fade(collapsed)}`}>
               <span className="block truncate text-[14px] font-bold">{user.name}</span>
               <span className="block text-[12px] font-medium text-white/65">{user.role}</span>
@@ -180,11 +181,14 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   );
 };
 
-const UserAvatar: React.FC<{ name: string; avatarUrl?: string }> = ({ name, avatarUrl }) =>
-  avatarUrl ? (
-    <img src={avatarUrl} alt={name} className="h-9 w-9 flex-shrink-0 rounded-full object-cover ring-2 ring-white/60" />
+/** `avatarPath` is the avatars-bucket path from the profile row. */
+const UserAvatar: React.FC<{ name: string; avatarPath?: string }> = ({ name, avatarPath }) => {
+  const url = useAvatarUrl(avatarPath);
+  return url ? (
+    <img src={url} alt={name} className="h-9 w-9 flex-shrink-0 rounded-full object-cover ring-2 ring-white/60" />
   ) : (
     <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-white text-[12px] font-bold text-[#1A47B8]">
       {initials(name)}
     </span>
   );
+};

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { User, UserRole } from '../types';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { supabase, isSupabaseConfigured, uploadAvatarFile, removeAvatarFile } from '../lib/supabase';
 import {
   getAssuranceLevel,
   listTotpFactors,
@@ -68,7 +68,8 @@ interface AuthContextType {
   /** Re-reads the session after the user enrols a factor. */
   refreshMfaState: () => Promise<void>;
   logout: () => void;
-  updateUserAvatar: (avatarUrl: string) => void;
+  /** Uploads a new profile photo to the avatars bucket, or removes it with null. */
+  updateUserAvatar: (file: File | null) => Promise<{ error?: string }>;
   /** Saves the signed-in user's own name and phone to public.users. */
   updateProfile: (changes: { full_name: string; phone: string }) => Promise<{ error?: string }>;
   getRolePath: (role: UserRole) => string;
@@ -319,16 +320,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   /**
-   * Avatars live on the profile row, so a new picture follows the person to
-   * every device instead of staying in the browser that uploaded it.
+   * Uploads a new profile photo to the private `avatars` bucket, or removes it
+   * when `file` is null. The profile row keeps only the storage path; screens
+   * turn it into a signed URL with useAvatarUrl().
+   *
+   * This used to write the image itself into avatar_url as a base64 data URI —
+   * megabytes inside a table row, copied into the cached session in
+   * localStorage and sent to every client that read the users table.
+   *
+   * Each upload gets a fresh file name so a cached signed URL can never show
+   * the previous picture; the old file is then deleted.
    */
-  const updateUserAvatar = async (avatarUrl: string) => {
-    if (!user) return;
-    persist({ ...user, avatar_url: avatarUrl });
-    if (isSupabaseConfigured() && supabase) {
-      const { error } = await supabase.from('users').update({ avatar_url: avatarUrl }).eq('id', user.id);
-      if (error) console.error('[Auth] Avatarni saqlashda xatolik:', error.message);
+  const updateUserAvatar = async (file: File | null): Promise<{ error?: string }> => {
+    if (!user) return { error: 'Tizimga kirilmagan' };
+    if (!isSupabaseConfigured() || !supabase) return { error: 'Supabase ulanmagan' };
+
+    const previous = user.avatar_url || '';
+    let path: string | null = null;
+
+    if (file) {
+      // The storage policies parse the first path segment: it must be our id.
+      const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+      path = await uploadAvatarFile(file, `${user.id}/avatar-${Date.now()}.${ext}`);
+      if (!path) return { error: 'Rasm yuklanmadi. Qaytadan urinib ko‘ring.' };
     }
+
+    const { data, error } = await supabase
+      .from('users')
+      .update({ avatar_url: path })
+      .eq('id', user.id)
+      .select('id');
+    if (error || !data?.length) {
+      if (path) await removeAvatarFile(path);
+      return { error: error?.message || 'Profil yangilanmadi' };
+    }
+
+    persist({ ...user, avatar_url: path || undefined });
+    if (previous && previous !== path) await removeAvatarFile(previous);
+    return {};
   };
 
   /**

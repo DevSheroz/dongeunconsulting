@@ -493,6 +493,15 @@ create policy avatars_storage_update on storage.objects
       or (storage.foldername(name))[1] in ((select auth.uid())::text, public.my_student_id()::text)
     )
   );
+-- Replacing a photo uploads it under a new name and deletes the old file
+-- (updateUserAvatar). Only your own folder: unlike upload, staff have no
+-- reason to delete someone else's picture.
+create policy avatars_storage_delete on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] in ((select auth.uid())::text, public.my_student_id()::text)
+  );
 
 -- ---------------------------------------------------------------------
 -- 12. GRANTS
