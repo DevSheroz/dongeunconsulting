@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { UniversityFlashcard } from '../../types';
 import { fetchFlashcards } from '../../lib/flashcards';
+import { PageHeader } from '../common/PageHeader';
 import { fetchPassedQuizIds, recordPassedQuizzes } from '../../lib/quizProgress';
 import { SalesScriptCategory, SalesScript, QuizQuestion } from '../../types';
 import { AlertCircle, Award, BrainCircuit, Building2, Check, CheckCircle2, FileCheck, Lightbulb, MessageSquare, PartyPopper, PenLine, Plus, PlusCircle, Rocket, RotateCcw, Search, Target, TrendingUp, X, XCircle } from 'lucide-react';
@@ -189,22 +190,16 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* ════════════════ O'ZLASHTIRISH KO'RSATKICHI (PROGRESS GAUGE BANNER) ════════════════ */}
-      <div className="bg-gradient-to-r from-[#1B2A4A] via-slate-900 to-dongeun-navy text-white p-6 rounded-3xl shadow-xl border border-slate-800 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-widest">
-              <BrainCircuit className="w-4 h-4 text-amber-400" />
-              <span>Call Center Malaka Oshirish Akademiya Ko‘rsatkichi</span>
-            </div>
-            <h2 className="text-2xl font-black mt-1 text-white flex items-center gap-3">
-              <span>Sotuv Skriptlari va Bilim Testi Ko‘rsatkichi</span>
-            </h2>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Skript va universitetlarni o‘rganib test topshiring — Ko‘rsatkich foizingiz (0% → 50% → 100%) test natijasiga qarab o‘sadi!
-            </p>
-          </div>
-
-          {/* Current Rank Badge */}
+      <PageHeader
+        tone="amber"
+        className="from-[#1B2A4A] to-dongeun-navy rounded-3xl"
+        titleClassName="text-2xl flex items-center gap-3"
+        icon={<BrainCircuit className="w-4 h-4" />}
+        eyebrow="Call Center Malaka Oshirish Akademiya Ko‘rsatkichi"
+        title={<span>Sotuv Skriptlari va Bilim Testi Ko‘rsatkichi</span>}
+        description="Skript va universitetlarni o‘rganib test topshiring — Ko‘rsatkich foizingiz (0% → 50% → 100%) test natijasiga qarab o‘sadi!"
+        actions={
+          /* Current Rank Badge */
           <div className="flex items-center gap-3 bg-slate-950/80 p-3 rounded-2xl border border-slate-700/80">
             <Award className="w-8 h-8 text-amber-400 flex-shrink-0" />
             <div>
@@ -214,35 +209,36 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
               </span>
             </div>
           </div>
-        </div>
+        }
+        footer={
+          /* Live Gauged Progress Meter Bar */
+          <div className="bg-slate-950/90 p-4 rounded-2xl border border-slate-800 space-y-2">
+            <div className="flex items-center justify-between text-xs font-black uppercase">
+              <span className="text-slate-300 flex items-center gap-1.5">
+                <TrendingUp className="w-4 h-4 text-emerald-400" />
+                <span>O‘zlashtirish Ko‘rsatkichi:</span>
+              </span>
+              <span className="text-amber-400 text-sm font-mono tracking-wider">{progressPercentage}% O‘ZLASHTIRILDI</span>
+            </div>
 
-        {/* Live Gauged Progress Meter Bar */}
-        <div className="bg-slate-950/90 p-4 rounded-2xl border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs font-black uppercase">
-            <span className="text-slate-300 flex items-center gap-1.5">
-              <TrendingUp className="w-4 h-4 text-emerald-400" />
-              <span>O‘zlashtirish Ko‘rsatkichi:</span>
-            </span>
-            <span className="text-amber-400 text-sm font-mono tracking-wider">{progressPercentage}% O‘ZLASHTIRILDI</span>
-          </div>
+            {/* Progress Bar Container */}
+            <div className="w-full bg-slate-800 h-4 rounded-full overflow-hidden p-0.5 border border-slate-700">
+              <div
+                style={{ width: `${Math.max(progressPercentage, 4)}%` }}
+                className="h-full bg-gradient-to-r from-amber-500 via-sky-400 to-emerald-400 rounded-full transition-all duration-700 shadow-md shadow-emerald-500/30"
+              />
+            </div>
 
-          {/* Progress Bar Container */}
-          <div className="w-full bg-slate-800 h-4 rounded-full overflow-hidden p-0.5 border border-slate-700">
-            <div
-              style={{ width: `${Math.max(progressPercentage, 4)}%` }}
-              className="h-full bg-gradient-to-r from-amber-500 via-sky-400 to-emerald-400 rounded-full transition-all duration-700 shadow-md shadow-emerald-500/30"
-            />
+            <div className="flex items-center justify-between text-[10px] font-extrabold text-slate-400 pt-1">
+              <span>0% (Boshlang‘ich)</span>
+              <span>25%</span>
+              <span className="text-amber-400 font-black">50% (O‘rta)</span>
+              <span>75%</span>
+              <span className="text-emerald-400 font-black">100% (Ekspert)</span>
+            </div>
           </div>
-
-          <div className="flex items-center justify-between text-[10px] font-extrabold text-slate-400 pt-1">
-            <span>0% (Boshlang‘ich)</span>
-            <span>25%</span>
-            <span className="text-amber-400 font-black">50% (O‘rta)</span>
-            <span>75%</span>
-            <span className="text-emerald-400 font-black">100% (Ekspert)</span>
-          </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* ════════════════ MAIN TABS & EXECUTIVE ACTION BUTTONS ════════════════ */}
       <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">

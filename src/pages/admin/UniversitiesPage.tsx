@@ -6,6 +6,7 @@ import { Modal } from '../../components/common/Modal';
 import { EditUniversityModal } from '../../components/admin/EditUniversityModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/common/Button';
+import { PageHeader } from '../../components/common/PageHeader';
 
 export const UniversitiesPage: React.FC = () => {
   const { role } = useAuth();
@@ -62,38 +63,33 @@ export const UniversitiesPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest">
-            <GraduationCap className="w-4 h-4 text-sky-400" />
-            <span>DONG-EUN CONSULTING TAVSIYA ETADIGAN KOREYA UNIVERSITETLARI KATALOGI</span>
-          </div>
-          <h2 className="text-xl font-black mt-1 text-white">
-            {safeUnis.length} Ta Rasmiy Bakalavriat, Kollej va Magistratura Universitetlari
-          </h2>
-          <p className="text-xs text-slate-300 mt-0.5">
-            {canEdit
-              ? 'Kontrakt narxlari, E-Visa va shartlarini tahrirlashingiz hamda yangi universitet qo‘shishingiz mumkin'
-              : 'Kontrakt narxlari, chegirmalar, E-VISA imkoniyatlari va qabul shartlari'}
-          </p>
-        </div>
+      <PageHeader
+        icon={<GraduationCap className="w-4 h-4" />}
+        eyebrow="DONG-EUN CONSULTING TAVSIYA ETADIGAN KOREYA UNIVERSITETLARI KATALOGI"
+        title={`${safeUnis.length} Ta Rasmiy Bakalavriat, Kollej va Magistratura Universitetlari`}
+        description={
+          canEdit
+            ? 'Kontrakt narxlari, E-Visa va shartlarini tahrirlashingiz hamda yangi universitet qo‘shishingiz mumkin'
+            : 'Kontrakt narxlari, chegirmalar, E-VISA imkoniyatlari va qabul shartlari'
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            {canEdit && (
+              <button
+                onClick={() => setIsAddingUni(true)}
+                className="flex items-center gap-2 px-5 py-2.5 bg-dongeun-royal hover:bg-blue-600 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all cursor-pointer border border-sky-300/40"
+              >
+                <Plus className="w-4.5 h-4.5 text-white" />
+                <span>Yangi Universitet Qo'shish</span>
+              </button>
+            )}
 
-        <div className="flex flex-wrap items-center gap-3">
-          {canEdit && (
-            <button
-              onClick={() => setIsAddingUni(true)}
-              className="flex items-center gap-2 px-5 py-2.5 bg-dongeun-royal hover:bg-blue-600 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all cursor-pointer border border-sky-300/40"
-            >
-              <Plus className="w-4.5 h-4.5 text-white" />
-              <span>Yangi Universitet Qo'shish</span>
-            </button>
-          )}
-
-          <div className="flex items-center gap-2 bg-dongeun-royal/40 text-sky-200 px-4 py-2.5 rounded-xl border border-sky-300/40 font-extrabold text-xs">
-            <span>{safeUnis.length} Ta Universitet Baza Bilan Bog‘langan</span>
+            <div className="flex items-center gap-2 bg-dongeun-royal/40 text-sky-200 px-4 py-2.5 rounded-xl border border-sky-300/40 font-extrabold text-xs">
+              <span>{safeUnis.length} Ta Universitet Baza Bilan Bog‘langan</span>
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">

@@ -1,27 +1,26 @@
 import React from 'react';
 import { AlertTriangle, Briefcase, CheckCircle2, GraduationCap, Info, Landmark } from 'lucide-react';
+import { PageHeader } from '../../components/common/PageHeader';
 
 export const KdbBankInfoPage: React.FC = () => {
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest">
-            <Landmark className="w-4 h-4 text-sky-400" />
-            <span>DONG-EUN CONSULTING RASMIY MA’LUMOTNOMASI</span>
-          </div>
-          <h2 className="text-xl font-black mt-1 text-white">
+      <PageHeader
+        icon={<Landmark className="w-4 h-4" />}
+        eyebrow="DONG-EUN CONSULTING RASMIY MA’LUMOTNOMASI"
+        title={
+          <>
             <Landmark className="w-5 h-5 inline-block mr-2 -mt-1" />KDB BANK SHO‘T MA’LUMOTLARI VA VIZA DEPOZIT SHARTLARI (KOREYA)
-          </h2>
-          <p className="text-xs text-slate-300 mt-0.5">
-            Koreya elchixonasi va universitetlari talab qiladigan bank depozit muzlatish va moliyaviy kafolat ko‘rsatkichlari
-          </p>
-        </div>
-        <div className="bg-sky-400/20 text-sky-300 px-3.5 py-1.5 rounded-full border border-sky-400/30 font-extrabold text-xs w-fit">
-          Rasmiy Viza & Bank Standarti
-        </div>
-      </div>
+          </>
+        }
+        description="Koreya elchixonasi va universitetlari talab qiladigan bank depozit muzlatish va moliyaviy kafolat ko‘rsatkichlari"
+        actions={
+          <div className="bg-sky-400/20 text-sky-300 px-3.5 py-1.5 rounded-full border border-sky-400/30 font-extrabold text-xs w-fit">
+            Rasmiy Viza & Bank Standarti
+          </div>
+        }
+      />
 
       {/* Row 1: TIL KURSI KDB BANK SHOT SHARTLARI (KOREYA) */}
       <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl space-y-5">

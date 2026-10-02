@@ -7,6 +7,15 @@
  * screens are unaffected while the new style is being reviewed.
  */
 
+import { createContext, useContext } from 'react';
+
+/**
+ * True below AdminShell. Shared pages (Guruhlar, Profil, CRM, …) read it to
+ * pick the new look without knowing about roles; everywhere else it is false.
+ */
+export const AdminShellContext = createContext(false);
+export const useInAdminShell = () => useContext(AdminShellContext);
+
 export const ui = {
   page: 'font-display text-[#0F1B3D]',
   card: 'rounded-2xl border border-[#E3E8F2] bg-white shadow-[0_1px_2px_rgba(15,27,61,0.04)]',
@@ -21,6 +30,11 @@ export const ui = {
     'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#D8E0EF] bg-white px-3 text-[13px] font-semibold text-[#0F1B3D] transition-colors hover:border-[#1A47B8] hover:text-[#1A47B8] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/15 cursor-pointer',
   dangerButton:
     'inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#B3263A] px-4 text-[14px] font-bold text-white transition-colors hover:bg-[#9B1C2E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#B3263A]/30 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer',
+  /** For actions on the brand-blue PageHeader banner, where the blue primary would vanish. */
+  bannerButton:
+    'inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[14px] font-bold text-[#1A47B8] shadow-[0_1px_2px_rgba(15,27,61,0.2)] transition-colors hover:bg-[#EEF2FC] focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer',
+  input:
+    'h-10 w-full rounded-xl border border-[#D8E0EF] bg-white px-3.5 text-[14px] text-[#0F1B3D] placeholder:text-slate-400 transition-colors focus:border-[#1A47B8] focus:outline-none focus:ring-4 focus:ring-[#1A47B8]/15',
   iconButton:
     'grid h-9 w-9 place-items-center rounded-xl text-slate-400 transition-colors hover:bg-[#F1F4FA] hover:text-[#0F1B3D] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A47B8]/40 cursor-pointer',
   th: 'px-5 py-3 text-[12px] font-semibold text-slate-500',

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Archive, BookOpen, CheckCircle2, ChevronLeft, FolderPlus, GraduationCap, Info, Pin, RefreshCw, RotateCcw, Search, Trash2, UserPlus, Users, X, Zap } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
+import { PageHeader } from '../../components/common/PageHeader';
 import { useCentralData } from '../../hooks/useCentralData';
 import { useAuth } from '../../contexts/AuthContext';
 import { migrateLocalStores, fetchCollection, upsertRow, deleteRow } from '../../lib/cloudSync';
@@ -259,53 +260,51 @@ export const GroupsPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest">
-            <Users className="w-4 h-4 text-sky-400" />
-            <span>XODIMLAR UCHUN GURUHLAR BOSHGARUVI (CRM)</span>
-          </div>
-          <h2 className="text-xl font-black mt-1 text-white flex items-center gap-2">
+      <PageHeader
+        icon={<Users className="w-4 h-4" />}
+        eyebrow="XODIMLAR UCHUN GURUHLAR BOSHGARUVI (CRM)"
+        title={
+          <>
             <Users className="w-5 h-5" /> Guruhlar Boshqaruvi va Talaba Biriktirish Paneli
-          </h2>
-          <p className="text-xs text-slate-300 mt-0.5">
-            Til kursi, Bakalavr, Magistratura va Kasbiy ta'lim guruhlarini yarating va talabalarni biriktiring
-          </p>
-        </div>
+          </>
+        }
+        iconTitle
+        description="Til kursi, Bakalavr, Magistratura va Kasbiy ta'lim guruhlarini yarating va talabalarni biriktiring"
+        actions={
+          <div className="flex items-center gap-3">
+            {/* Arxiv Access Button: STRICTLY RESTRICTED TO ADMIN & DIRECTOR ONLY */}
+            {isManagementRole && (
+              <button
+                onClick={() => setShowArchived(!showArchived)}
+                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all border ${
+                  showArchived
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg'
+                    : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+                }`}
+                title="Faqat Admin va Rahbar uchun ruxsat berilgan"
+              >
+                <Archive className="w-4 h-4" />
+                <span className="inline-flex items-center gap-1.5">
+                  {showArchived ? <ChevronLeft className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
+                  {showArchived ? 'Faol Guruhlarga Qaytish' : `Arxivlangan Guruhlar (${archivedCount})`}
+                </span>
+              </button>
+            )}
 
-        <div className="flex items-center gap-3">
-          {/* Arxiv Access Button: STRICTLY RESTRICTED TO ADMIN & DIRECTOR ONLY */}
-          {isManagementRole && (
-            <button
-              onClick={() => setShowArchived(!showArchived)}
-              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all border ${
-                showArchived
-                  ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg'
-                  : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
-              }`}
-              title="Faqat Admin va Rahbar uchun ruxsat berilgan"
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => setIsAddModalOpen(true)}
+              icon={<FolderPlus className="w-4 h-4" />}
+              className="bg-gradient-to-r from-dongeun-royal to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white font-bold text-xs py-2.5 shadow-lg shadow-blue-900/40"
             >
-              <Archive className="w-4 h-4" />
-              <span className="inline-flex items-center gap-1.5">
-                {showArchived ? <ChevronLeft className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
-                {showArchived ? 'Faol Guruhlarga Qaytish' : `Arxivlangan Guruhlar (${archivedCount})`}
-              </span>
-            </button>
-          )}
-
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setIsAddModalOpen(true)}
-            icon={<FolderPlus className="w-4 h-4" />}
-            className="bg-gradient-to-r from-dongeun-royal to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white font-bold text-xs py-2.5 shadow-lg shadow-blue-900/40"
-          >
-            Yangi Guruh Yaratish
-          </Button>
-        </div>
-      </div>
+              Yangi Guruh Yaratish
+            </Button>
+          </div>
+        }
+      />
 
       {/* Filter & Search Bar */}
       {!actualShowArchived && (

@@ -5,7 +5,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useNotifications } from '../../../contexts/NotificationContext';
 import { ProfileAvatarModal } from '../../profile/ProfileAvatarModal';
 import { getNavLinks } from '../navLinks';
-import { initials } from './adminUi';
+import { AdminShellContext, initials } from './adminUi';
 import { AdminSidebar } from './AdminSidebar';
 
 /**
@@ -232,7 +232,9 @@ export const AdminShell: React.FC = () => {
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] min-w-0 flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Outlet />
+          <AdminShellContext.Provider value={true}>
+            <Outlet />
+          </AdminShellContext.Provider>
         </main>
       </div>
 

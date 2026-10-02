@@ -7,10 +7,13 @@ import { Lead } from '../../types';
 import { BrainCircuit, LogOut, PhoneCall, Rocket } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/common/Button';
+import { PageHeader } from '../../components/common/PageHeader';
+import { useInAdminShell } from '../../components/layout/admin/adminUi';
 
 export const CallCenterDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const inAdminShell = useInAdminShell();
   const centralData = useCentralData();
 
   const leads = centralData?.leads || [];
@@ -57,46 +60,46 @@ export const CallCenterDashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner Stats */}
-      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-5 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest">
-            <PhoneCall className="w-4 h-4" />
-            <span>Call Center Operator Paneli</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black text-white mt-1">Markazlashgan CRM Tizimi</h2>
-          <p className="text-xs text-slate-300 mt-0.5">
-            Murojaatlar va lidlar bilan ishlash bo‘limi
-          </p>
-        </div>
+      <PageHeader
+        className="p-5"
+        titleClassName="sm:text-2xl"
+        icon={<PhoneCall className="w-4 h-4" />}
+        eyebrow="Call Center Operator Paneli"
+        title="Markazlashgan CRM Tizimi"
+        description="Murojaatlar va lidlar bilan ishlash bo‘limi"
+        actions={
+          /* Quick Stat Counters & Logout */
+          <div className="flex items-center gap-3">
+            <div className="grid grid-cols-3 gap-2">
+              <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
+                <div className="text-lg font-black text-white">{totalLeads}</div>
+                <div className="text-[9px] text-slate-300 uppercase font-semibold">Jami</div>
+              </div>
+              <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
+                <div className="text-lg font-black text-amber-300">{newLeads}</div>
+                <div className="text-[9px] text-slate-300 uppercase font-semibold">Yangi</div>
+              </div>
+              <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
+                <div className="text-lg font-black text-emerald-300">{convertedCount}</div>
+                <div className="text-[9px] text-slate-300 uppercase font-semibold">Shartnoma</div>
+              </div>
+            </div>
 
-        {/* Quick Stat Counters & Logout */}
-        <div className="flex items-center gap-3">
-          <div className="grid grid-cols-3 gap-2">
-            <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
-              <div className="text-lg font-black text-white">{totalLeads}</div>
-              <div className="text-[9px] text-slate-300 uppercase font-semibold">Jami</div>
-            </div>
-            <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
-              <div className="text-lg font-black text-amber-300">{newLeads}</div>
-              <div className="text-[9px] text-slate-300 uppercase font-semibold">Yangi</div>
-            </div>
-            <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
-              <div className="text-lg font-black text-emerald-300">{convertedCount}</div>
-              <div className="text-[9px] text-slate-300 uppercase font-semibold">Shartnoma</div>
-            </div>
+            {/* The admin shell already has logout in its top bar and sidebar */}
+            {!inAdminShell && (
+              <Button
+                variant="danger"
+                size="md"
+                onClick={logout}
+                icon={<LogOut className="w-4 h-4" />}
+                className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 shadow-lg shadow-red-950/40"
+              >
+                Chiqish
+              </Button>
+            )}
           </div>
-
-          <Button
-            variant="danger"
-            size="md"
-            onClick={logout}
-            icon={<LogOut className="w-4 h-4" />}
-            className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 shadow-lg shadow-red-950/40"
-          >
-            Chiqish
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* 📞 Call Center Call Performance & Outcomes Analytics */}
       <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 shadow-md">

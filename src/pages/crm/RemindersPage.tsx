@@ -7,6 +7,7 @@ import { Bell, BellRing, Calendar, CheckCircle2, Clock, Filter, PhoneCall, Plus,
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { Modal } from '../../components/common/Modal';
+import { PageHeader } from '../../components/common/PageHeader';
 
 export const RemindersPage: React.FC = () => {
   const { user, role } = useAuth();
@@ -150,30 +151,26 @@ export const RemindersPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-widest">
-            <Bell className="w-4 h-4 text-amber-400 animate-bounce" />
-            <span>Eslatmalar va Qayta Qo‘ng‘iroqlar Boshqaruvi</span>
+      <PageHeader
+        tone="amber"
+        icon={<Bell className="w-4 h-4 animate-bounce" />}
+        eyebrow="Eslatmalar va Qayta Qo‘ng‘iroqlar Boshqaruvi"
+        title="Mijozlar Bilan Bog‘lanish Vaqtlari"
+        description="Har bir talaba va klient bilan gaplashgandan so‘ng belgilangan qayta telefon qilish soatlari"
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => setIsAddModalOpen(true)}
+              icon={<Plus className="w-4 h-4" />}
+              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-2.5 shadow-lg shadow-amber-950/40 border border-amber-400/40"
+            >
+              Yangi Eslatma Qo‘shish
+            </Button>
           </div>
-          <h2 className="text-xl font-black mt-1 text-white">Mijozlar Bilan Bog‘lanish Vaqtlari</h2>
-          <p className="text-xs text-slate-300 mt-0.5">
-            Har bir talaba va klient bilan gaplashgandan so‘ng belgilangan qayta telefon qilish soatlari
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setIsAddModalOpen(true)}
-            icon={<Plus className="w-4 h-4" />}
-            className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-2.5 shadow-lg shadow-amber-950/40 border border-amber-400/40"
-          >
-            Yangi Eslatma Qo‘shish
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Urgent Today Calls Alert Banner */}
       {urgentTodayCalls.length > 0 && (

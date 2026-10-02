@@ -6,6 +6,7 @@ import { PendingTariffRequestsWidget } from '../../components/crm/PendingTariffR
 import { ExpensesManagerWidget } from '../../components/finance/ExpensesManagerWidget';
 import { Activity, Users, DollarSign, Shield, ArrowUpRight, FileText, PieChart, BarChart3, CheckCircle2, Instagram, CreditCard } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { PageHeader } from '../../components/common/PageHeader';
 
 export const DirectorDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -91,22 +92,20 @@ export const DirectorDashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Executive Header Banner */}
-      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 rounded-3xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-widest">
-            <Shield className="w-4 h-4 text-amber-400" />
-            <span>Koreya Ta’lim Konsalting — {roleTitle} Paneli</span>
+      <PageHeader
+        tone="amber"
+        className="rounded-3xl"
+        titleClassName="text-2xl"
+        icon={<Shield className="w-4 h-4" />}
+        eyebrow={`Koreya Ta’lim Konsalting — ${roleTitle} Paneli`}
+        title="Moliya, Tushumlar & Xarajatlar Boshqaruvi"
+        description="Barcha shartnomalar, kassa tushumlari, 6 oylik xarajatlar va real-vaqt statistikasi (Teng dostup)"
+        actions={
+          <div className="flex items-center gap-2 bg-amber-400/20 text-amber-300 px-4 py-2 rounded-2xl border border-amber-400/30 font-extrabold text-xs">
+            <span>● Teng Huquqli Boshqaruv Faol</span>
           </div>
-          <h2 className="text-2xl font-black mt-1 text-white">Moliya, Tushumlar & Xarajatlar Boshqaruvi</h2>
-          <p className="text-xs text-slate-300 mt-0.5">
-            Barcha shartnomalar, kassa tushumlari, 6 oylik xarajatlar va real-vaqt statistikasi (Teng dostup)
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 bg-amber-400/20 text-amber-300 px-4 py-2 rounded-2xl border border-amber-400/30 font-extrabold text-xs">
-          <span>● Teng Huquqli Boshqaruv Faol</span>
-        </div>
-      </div>
+        }
+      />
 
       {/* Main Tab Navigation Buttons */}
       <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-2">
