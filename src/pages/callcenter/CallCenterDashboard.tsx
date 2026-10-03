@@ -4,11 +4,10 @@ import { useCentralData } from '../../hooks/useCentralData';
 import { KanbanBoard } from '../../components/crm/KanbanBoard';
 import { LeadModal } from '../../components/crm/LeadModal';
 import { Lead } from '../../types';
-import { BrainCircuit, LogOut, PhoneCall, Rocket } from 'lucide-react';
+import { BrainCircuit, Kanban, LogOut, PhoneCall } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '../../components/common/Button';
 import { PageHeader } from '../../components/common/PageHeader';
-import { useInAdminShell } from '../../components/layout/admin/adminUi';
+import { ui, useInAdminShell } from '../../components/layout/admin/adminUi';
 
 export const CallCenterDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -27,7 +26,6 @@ export const CallCenterDashboard: React.FC = () => {
   const safeLeads = Array.isArray(leads) ? leads : [];
   const totalLeads = safeLeads.length;
   const newLeads = safeLeads.filter((l) => l && l.status === 'Yangi Murojaat').length;
-  const inProgressLeads = safeLeads.filter((l) => l && l.status === 'Konsultatsiyada').length;
   const convertedCount = safeLeads.filter((l) => l && (l.status === 'Talabaga Aylantirildi' || l.status === 'Shartnoma Tuzildi')).length;
 
   const handleOpenLeadModal = (lead?: Lead) => {
@@ -57,130 +55,109 @@ export const CallCenterDashboard: React.FC = () => {
     }
   };
 
+  // Call outcomes across every lead's logged attempts.
+  let answered = 0;
+  let noAnswer = 0;
+  let callbackReq = 0;
+  safeLeads.forEach((l) => {
+    const attempts = Array.isArray(l?.call_attempts) ? l.call_attempts : [];
+    attempts.forEach((c) => {
+      if (c.call_status === 'Javob Berdi') answered++;
+      else if (c.call_status === 'Gushakni ko‘tarmadi') noAnswer++;
+      else if (c.call_status === 'Qayta bog‘lanishni so‘radi') callbackReq++;
+    });
+  });
+  const totalCalls = Math.max(answered + noAnswer + callbackReq, 1);
+  const answeredPct = Math.round((answered / totalCalls) * 100);
+  const noAnswerPct = Math.round((noAnswer / totalCalls) * 100);
+  const conversionPct = Math.round((convertedCount / Math.max(safeLeads.length, 1)) * 100);
+
+  const headerStats = [
+    { label: 'Jami', value: totalLeads },
+    { label: 'Yangi', value: newLeads },
+    { label: 'Shartnoma', value: convertedCount },
+  ];
+  const callStats = [
+    { label: 'Javob berdi', value: `${answered}`, hint: `${answeredPct}%`, tone: 'text-emerald-700' },
+    { label: 'Ko‘tarmadi yoki band', value: `${noAnswer}`, hint: `${noAnswerPct}%`, tone: 'text-[#B3263A]' },
+    { label: 'Qayta bog‘lanish so‘radi', value: `${callbackReq}`, hint: '', tone: 'text-amber-700' },
+    { label: 'Shartnomaga o‘tish', value: `${conversionPct}%`, hint: '', tone: 'text-[#1A47B8]' },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Top Banner Stats */}
+    <div className={`${ui.page} space-y-6`}>
       <PageHeader
-        className="p-5"
-        titleClassName="sm:text-2xl"
-        icon={<PhoneCall className="w-4 h-4" />}
-        eyebrow="Call Center Operator Paneli"
-        title="Markazlashgan CRM Tizimi"
-        description="Murojaatlar va lidlar bilan ishlash bo‘limi"
+        shellLook
+        icon={<Kanban className="h-4 w-4" />}
+        eyebrow="Sotuv"
+        title="Lidlar"
+        description="Murojaatdan shartnomagacha: har bir lid qaysi bosqichda va kim bilan gaplashish kerak."
         actions={
-          /* Quick Stat Counters & Logout */
-          <div className="flex items-center gap-3">
-            <div className="grid grid-cols-3 gap-2">
-              <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
-                <div className="text-lg font-black text-white">{totalLeads}</div>
-                <div className="text-[9px] text-slate-300 uppercase font-semibold">Jami</div>
-              </div>
-              <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
-                <div className="text-lg font-black text-amber-300">{newLeads}</div>
-                <div className="text-[9px] text-slate-300 uppercase font-semibold">Yangi</div>
-              </div>
-              <div className="bg-white/10 p-2.5 rounded-xl border border-white/20 text-center min-w-[80px]">
-                <div className="text-lg font-black text-emerald-300">{convertedCount}</div>
-                <div className="text-[9px] text-slate-300 uppercase font-semibold">Shartnoma</div>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <dl className="flex gap-2">
+              {headerStats.map((st) => (
+                <div key={st.label} className="min-w-[5rem] rounded-xl bg-white/10 px-3 py-2 text-center ring-1 ring-inset ring-white/20">
+                  <dd className="text-[20px] font-extrabold leading-none tabular-nums text-white">{st.value}</dd>
+                  <dt className="mt-1 text-[12px] font-medium text-white/75">{st.label}</dt>
+                </div>
+              ))}
+            </dl>
 
             {/* The admin shell already has logout in its top bar and sidebar */}
             {!inAdminShell && (
-              <Button
-                variant="danger"
-                size="md"
+              <button
+                type="button"
                 onClick={logout}
-                icon={<LogOut className="w-4 h-4" />}
-                className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 shadow-lg shadow-red-950/40"
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-[14px] font-semibold text-white ring-1 ring-inset ring-white/30 transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
               >
+                <LogOut className="h-4 w-4" />
                 Chiqish
-              </Button>
+              </button>
             )}
           </div>
         }
       />
 
-      {/* 📞 Call Center Call Performance & Outcomes Analytics */}
-      <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 shadow-md">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
-          <div className="flex items-center gap-2 text-xs font-black uppercase text-amber-400">
-            <PhoneCall className="w-4 h-4 text-amber-400" />
-            <span>Qo‘ng‘iroqlar va Operator Faoliyati Analitikasi</span>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        {/* Call outcomes */}
+        <section className={ui.card} aria-label="Qo‘ng‘iroqlar natijasi">
+          <div className={ui.cardHeader}>
+            <div>
+              <h3 className={ui.cardTitle}>Qo‘ng‘iroqlar natijasi</h3>
+              <p className={ui.cardSubtitle}>Lidlarga yozilgan barcha urinishlar bo‘yicha</p>
+            </div>
+            <PhoneCall className="h-5 w-5 text-slate-300" aria-hidden="true" />
           </div>
-          <span className="text-[10px] text-slate-400 font-mono">Real-time stats</span>
-        </div>
+          <dl className="grid grid-cols-2 divide-[#EDF1F7] sm:grid-cols-4 sm:divide-x">
+            {callStats.map((st) => (
+              <div key={st.label} className="px-5 py-4">
+                <dt className="text-[13px] text-slate-500">{st.label}</dt>
+                <dd className="mt-1 flex items-baseline gap-1.5">
+                  <span className={`text-[22px] font-extrabold leading-none tabular-nums ${st.tone}`}>{st.value}</span>
+                  {st.hint && <span className="text-[13px] font-semibold text-slate-400 tabular-nums">{st.hint}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {(() => {
-            let answered = 0;
-            let noAnswer = 0;
-            let callbackReq = 0;
-
-            safeLeads.forEach((l) => {
-              const attempts = Array.isArray(l.call_attempts) ? l.call_attempts : [];
-              attempts.forEach((c) => {
-                if (c.call_status === 'Javob Berdi') answered++;
-                else if (c.call_status === 'Gushakni ko‘tarmadi') noAnswer++;
-                else if (c.call_status === 'Qayta bog‘lanishni so‘radi') callbackReq++;
-              });
-            });
-
-            const totalCalls = Math.max(answered + noAnswer + callbackReq, 1);
-            const answeredPct = Math.round((answered / totalCalls) * 100);
-            const noAnswerPct = Math.round((noAnswer / totalCalls) * 100);
-
-            return (
-              <>
-                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Javob Berdi (Gaplashildi)</div>
-                  <div className="text-base sm:text-lg font-black text-emerald-400 mt-1">{answered} ta ({answeredPct}%)</div>
-                </div>
-                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Gushakni Ko‘tarmadi / Band</div>
-                  <div className="text-base sm:text-lg font-black text-red-400 mt-1">{noAnswer} ta ({noAnswerPct}%)</div>
-                </div>
-                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Qayta Bog‘lanish So‘radi</div>
-                  <div className="text-base sm:text-lg font-black text-sky-400 mt-1">{callbackReq} ta</div>
-                </div>
-                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Shartnomaga O‘tish (Conv)</div>
-                  <div className="text-base sm:text-lg font-black text-amber-300 mt-1">
-                    {Math.round((convertedCount / Math.max(safeLeads.length, 1)) * 100)}%
-                  </div>
-                </div>
-              </>
-            );
-          })()}
-        </div>
+        {/* Sales scripts */}
+        <section className={`${ui.card} flex flex-col justify-between gap-4 p-5`}>
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl bg-[#EEF2FC] text-[#1A47B8]">
+              <BrainCircuit className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className={ui.cardTitle}>Sotuv skriptlari va bilim testi</h3>
+              <p className={ui.cardSubtitle}>E’tirozlarga javoblar, universitetlar haqida ma’lumot va test natijangiz.</p>
+            </div>
+          </div>
+          <button type="button" onClick={() => navigate('/sales-scripts')} className={`${ui.secondaryButton} h-10 w-full`}>
+            Skriptlar va testni ochish
+          </button>
+        </section>
       </div>
 
-      {/* 📚 Sotuv Skriptlari & Bilim Testi (Ko‘rsatkich) Banner */}
-      <div className="bg-gradient-to-r from-[#1B2A4A] via-slate-900 to-dongeun-navy p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col sm:flex-row items-center justify-between gap-3 text-white">
-        <div className="flex items-center gap-3">
-          <div className="p-3 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-400/30 flex-shrink-0">
-            <BrainCircuit className="w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="text-sm font-black text-white uppercase tracking-wider">Sotuv Skriptlari & Bilim Testi (Ko‘rsatkich)</h3>
-            <p className="text-xs text-slate-300">
-              Mijoz e’tirozlariga javoblar, universitet ma’lumotnomalari va real-vaqt test ko‘rsatkichi
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => navigate('/sales-scripts')}
-          className="w-full sm:w-auto flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl uppercase tracking-wider transition-all shadow-md cursor-pointer border border-amber-300 whitespace-nowrap"
-        >
-          <BrainCircuit className="w-4 h-4" />
-          <span className="inline-flex items-center gap-1.5">Skriptlar &amp; Testni Ochish <Rocket className="w-4 h-4" /></span>
-        </button>
-      </div>
-
-      {/* 10-Column Uzbek CRM Kanban Board */}
       <KanbanBoard
         leads={safeLeads}
         onUpdateStatus={(id, st) => updateLeadStatus && updateLeadStatus(id, st, user?.full_name)}
@@ -192,7 +169,6 @@ export const CallCenterDashboard: React.FC = () => {
         onDeleteLead={handleDeleteLead}
       />
 
-      {/* Lead Create/Edit Modal */}
       <LeadModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

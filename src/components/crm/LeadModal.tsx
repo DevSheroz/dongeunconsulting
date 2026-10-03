@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
-import { Input } from '../common/Input';
-import { Button } from '../common/Button';
 import { UniversitySelect } from '../common/UniversitySelect';
 import { UniversityItem } from '../../types';
 import { Lead, LeadSource, LeadStatus, CallAttempt } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
-import { formatDate } from '../../utils/formatters';
-import { PhoneCall } from 'lucide-react';
+import { PhoneCall, UserPlus, UserRound } from 'lucide-react';
+import { ui } from '../layout/admin/adminUi';
 
 interface LeadModalProps {
   isOpen: boolean;
@@ -15,6 +13,46 @@ interface LeadModalProps {
   onSave: (leadData: any) => void;
   initialLead?: Lead | null;
 }
+
+const PROGRAMS = [
+  'TIL KURSI - TOPIKSIZ',
+  'TIL KURSI - TOPIK 1',
+  'KASBIY TA’LIM - TOPIK 2 / IELTS 5.5',
+  'KASBIY TA’LIM ELECTRON VIZA',
+  'BAKALAVR - TOPIK 3 / IELTS 5.5',
+  'MAGISTRATURA - TOPIK 3 / IELTS 5.5',
+];
+const TOPIK = ['Yo‘q', 'TOPIK 1', 'TOPIK 2', 'TOPIK 3', 'TOPIK 4', 'TOPIK 5', 'TOPIK 6'];
+// Sejong Korean Language Assessment - named tiers, not numbers.
+const SKA = ['Yo‘q', 'SKA Beginner 1', 'SKA Beginner 2', 'SKA Intermediate 1', 'SKA Intermediate 2', 'SKA Advanced 1', 'SKA Advanced 2'];
+const IELTS = ['Yo‘q', '5.0', '5.5', '6.0', '6.5', '7.0+'];
+const SOURCES: { value: LeadSource; label: string }[] = [
+  { value: 'Instagram', label: 'Instagram Business' },
+  { value: 'Telegram', label: 'Telegram Bot / Kanal' },
+  { value: 'Website', label: 'Rasmiy Vebsayt' },
+  { value: 'Banner', label: 'Banner / Reklama' },
+  { value: 'Call Center', label: 'Call Center Qo‘ng‘iroq' },
+  { value: 'Referral', label: 'Do‘st Taklifi (Referral)' },
+  { value: 'Friend', label: 'Tanishlar Tavsiyasi' },
+  { value: 'Other', label: 'Boshqa Manba' },
+];
+const CALL_RESULTS: { value: CallAttempt['call_status']; label: string; tone: string }[] = [
+  { value: 'Javob Berdi', label: 'Javob berdi', tone: 'emerald' },
+  { value: 'Gushakni ko‘tarmadi', label: 'Ko‘tarmadi / band', tone: 'red' },
+  { value: 'O‘chirilgan', label: 'O‘chirilgan', tone: 'slate' },
+  { value: 'Qayta bog‘lanishni so‘radi', label: 'Qayta bog‘lanish so‘radi', tone: 'amber' },
+];
+const TONE: Record<string, { on: string; soft: string }> = {
+  emerald: { on: 'bg-emerald-600 text-white', soft: 'bg-emerald-50 text-emerald-800 ring-emerald-600/25' },
+  red: { on: 'bg-[#B3263A] text-white', soft: 'bg-[#FCEEF0] text-[#9B1C2E] ring-[#B3263A]/25' },
+  slate: { on: 'bg-slate-600 text-white', soft: 'bg-slate-100 text-slate-700 ring-slate-500/25' },
+  amber: { on: 'bg-amber-600 text-white', soft: 'bg-amber-50 text-amber-800 ring-amber-600/25' },
+};
+const toneOf = (status?: string) => CALL_RESULTS.find((r) => r.value === status)?.tone || 'amber';
+
+const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+const section = 'space-y-4 rounded-2xl p-4 ring-1 ring-inset ring-[#E3E8F2] sm:p-5';
+const sectionTitle = 'text-[15px] font-bold text-[#0F1B3D]';
 
 export const LeadModal: React.FC<LeadModalProps> = ({
   isOpen,
@@ -90,6 +128,11 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setDob('');
       setInterestedProgram('TIL KURSI - TOPIKSIZ');
       setTopikLevel('Yo‘q');
+      // These three used to keep the previous lead's values, so a new lead
+      // opened after editing another was saved with its SKA and universities.
+      setSkaLevel('Yo‘q');
+      setDesiredUniversities([]);
+      setDesiredUniversityIds([]);
       setIeltsScore('Yo‘q');
       setDesiredUniversity('');
       setDesiredMajor('');
@@ -133,88 +176,128 @@ export const LeadModal: React.FC<LeadModalProps> = ({
     onClose();
   };
 
+  const currentAttempt: CallAttempt = callAttempts.find((c) => c.attempt_number === activeCallAttemptNum) || {
+    attempt_number: activeCallAttemptNum,
+    call_status: 'Gushakni ko‘tarmadi',
+    notes: '',
+    called_at: new Date().toISOString(),
+    called_by: user?.full_name || 'Call Center Xodimi',
+  };
+  const currentIsSaved = callAttempts.some((c) => c.attempt_number === activeCallAttemptNum);
+
+  const updateCurrentAttempt = (updates: Partial<CallAttempt>) => {
+    setCallAttempts((prev) => {
+      const filtered = prev.filter((c) => c.attempt_number !== activeCallAttemptNum);
+      return [
+        ...filtered,
+        {
+          ...currentAttempt,
+          ...updates,
+          attempt_number: activeCallAttemptNum,
+          called_at: new Date().toISOString(),
+          called_by: user?.full_name || 'Call Center Xodimi',
+        },
+      ].sort((a, b) => a.attempt_number - b.attempt_number);
+    });
+  };
+
+  const selectField = (id: string, text: string, value: string, onChange: (v: string) => void, options: { value: string; label: string }[]) => (
+    <div>
+      <label htmlFor={id} className={label}>{text}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={`${ui.input} cursor-pointer`}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+  const asOptions = (list: string[]) => list.map((v) => ({ value: v, label: v }));
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={initialLead ? 'Lid Ma’lumotlarini Tahrirlash' : 'Yangi Lid Qo‘shish (CRM)'}
-      maxWidth="1028px"
+      title={
+        <span className="font-display inline-flex items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+            {initialLead ? <UserRound className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+          </span>
+          {initialLead ? `${initialLead.first_name} ${initialLead.last_name}` : 'Yangi lid'}
+        </span>
+      }
+      maxWidth="4xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input
-            label="Ism"
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-            placeholder="Jasur"
-            required
-          />
-          <Input
-            label="Familiya"
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-            placeholder="Karimov"
-            required
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input
-            label="Telefon Raqam"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+998 90 123-45-67"
-            required
-          />
-          <Input
-            label="Telegram Nik / Username"
-            value={telegram}
-            onChange={(e) => setTelegram(e.target.value)}
-            placeholder="@jasur_k"
-          />
-        </div>
-
-        {/* 📞 1-5 Qo'ng'iroqlar Boshqaruvi va Nazorati */}
-        <div className="bg-slate-50 text-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <PhoneCall className="w-4 h-4 text-amber-600" />
-              <h4 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider">
-                Qo‘ng‘iroqlar Tarixi va Natijasi (1-5 Qo‘ng‘iroq)
-              </h4>
+      <form onSubmit={handleSubmit} className="font-display space-y-5 text-[#0F1B3D]">
+        {/* Contact */}
+        <section className={section}>
+          <h3 className={sectionTitle}>Aloqa ma’lumotlari</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="lead-first" className={label}>Ism</label>
+              <input id="lead-first" required value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Jasur" className={ui.input} />
             </div>
-            <span className="text-xs text-slate-500 italic">
-              Rahbar va Konsultant nazorati uchun
-            </span>
+            <div>
+              <label htmlFor="lead-last" className={label}>Familiya</label>
+              <input id="lead-last" required value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Karimov" className={ui.input} />
+            </div>
+            <div>
+              <label htmlFor="lead-phone" className={label}>Telefon</label>
+              <input
+                id="lead-phone"
+                type="tel"
+                inputMode="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+998 90 123-45-67"
+                className={`${ui.input} tabular-nums`}
+              />
+            </div>
+            <div>
+              <label htmlFor="lead-tg" className={label}>
+                Telegram <span className="font-normal text-slate-400">(ixtiyoriy)</span>
+              </label>
+              <input id="lead-tg" value={telegram} onChange={(e) => setTelegram(e.target.value)} placeholder="@jasur_k" className={ui.input} />
+            </div>
+          </div>
+        </section>
+
+        {/* Calls 1-5 */}
+        <section className={section}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className={`${sectionTitle} flex items-center gap-2`}>
+              <PhoneCall className="h-4 w-4 text-[#1A47B8]" />
+              Qo‘ng‘iroqlar
+            </h3>
+            <span className="text-[13px] text-slate-500">5 tagacha urinish, rahbar va konsultant nazorati uchun</span>
           </div>
 
-          {/* 5 Attempt Tabs */}
-          <div className="grid grid-cols-5 gap-2">
+          <div role="tablist" aria-label="Qo‘ng‘iroq urinishlari" className="grid grid-cols-5 gap-1.5">
             {[1, 2, 3, 4, 5].map((num) => {
               const existing = callAttempts.find((c) => c.attempt_number === num);
               const isSelected = activeCallAttemptNum === num;
-
+              const tone = existing ? TONE[toneOf(existing.call_status)] : null;
               return (
                 <button
                   key={num}
                   type="button"
+                  role="tab"
+                  aria-selected={isSelected}
                   onClick={() => setActiveCallAttemptNum(num)}
-                  className={`py-2.5 px-1.5 rounded-xl text-xs font-extrabold transition-all text-center border cursor-pointer ${
+                  className={`flex min-h-[3.25rem] cursor-pointer flex-col items-center justify-center rounded-xl px-1 py-1.5 text-center transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 ${
                     isSelected
-                      ? 'bg-dongeun-royal text-white border-blue-600 shadow-md ring-2 ring-blue-400/40 font-black'
-                      : existing
-                      ? existing.call_status === 'Javob Berdi'
-                        ? 'bg-emerald-50 text-emerald-900 border-emerald-300 font-bold'
-                        : existing.call_status === 'Gushakni ko‘tarmadi'
-                        ? 'bg-red-50 text-red-900 border-red-300 font-bold'
-                        : 'bg-amber-50 text-amber-900 border-amber-300 font-bold'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 font-semibold'
+                      ? 'bg-[#0F1B3D] text-white'
+                      : tone
+                        ? `${tone.soft} ring-1 ring-inset`
+                        : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:ring-[#1A47B8]'
                   }`}
                 >
-                  <div>{num}-Qo‘ng‘iroq</div>
+                  <span className="text-[13px] font-bold tabular-nums">{num}-qo‘ng‘iroq</span>
                   {existing && (
-                    <span className="block text-[10px] font-bold truncate mt-0.5 opacity-90">
-                      {existing.call_status === 'Javob Berdi' ? 'Javob Berdi' : existing.call_status === 'Gushakni ko‘tarmadi' ? 'Ko‘tarmadi' : existing.call_status}
+                    <span className={`mt-0.5 max-w-full truncate text-[11px] font-medium ${isSelected ? 'text-white/70' : ''}`}>
+                      {CALL_RESULTS.find((r) => r.value === existing.call_status)?.label || existing.call_status}
                     </span>
                   )}
                 </button>
@@ -222,219 +305,106 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             })}
           </div>
 
-          {/* Active Attempt Logger */}
-          {(() => {
-            const currentAttempt = callAttempts.find((c) => c.attempt_number === activeCallAttemptNum) || {
-              attempt_number: activeCallAttemptNum,
-              call_status: 'Gushakni ko‘tarmadi',
-              notes: '',
-              called_at: new Date().toISOString(),
-              called_by: user?.full_name || 'Call Center Xodimi',
-            };
+          <div className="space-y-3 rounded-xl bg-[#F5F7FB] p-3.5 sm:p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-[13px] font-semibold">{activeCallAttemptNum}-qo‘ng‘iroq natijasi</p>
+              {currentIsSaved && <p className="text-[12px] text-slate-500">Yozgan: {currentAttempt.called_by}</p>}
+            </div>
+            <div role="radiogroup" aria-label="Qo‘ng‘iroq natijasi" className="flex flex-wrap gap-1.5">
+              {CALL_RESULTS.map((r) => {
+                const picked = currentIsSaved && currentAttempt.call_status === r.value;
+                return (
+                  <button
+                    key={r.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={picked}
+                    onClick={() => updateCurrentAttempt({ call_status: r.value })}
+                    className={`inline-flex h-9 cursor-pointer items-center rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 ${
+                      picked ? TONE[r.tone].on : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div>
+              <label htmlFor="call-note" className="sr-only">Mijoz nima dedi</label>
+              <input
+                id="call-note"
+                type="text"
+                value={currentAttempt.notes}
+                onChange={(e) => updateCurrentAttempt({ notes: e.target.value })}
+                placeholder="Mijoz nima dedi? Masalan: ertaga soat 10:00 da qayta qo‘ng‘iroq qiling"
+                className={ui.input}
+              />
+            </div>
+          </div>
+        </section>
 
-            const updateCurrentAttempt = (updates: Partial<CallAttempt>) => {
-              setCallAttempts((prev) => {
-                const filtered = prev.filter((c) => c.attempt_number !== activeCallAttemptNum);
-                return [
-                  ...filtered,
-                  {
-                    ...currentAttempt,
-                    ...updates,
-                    attempt_number: activeCallAttemptNum,
-                    called_at: new Date().toISOString(),
-                    called_by: user?.full_name || 'Call Center Xodimi',
-                  },
-                ].sort((a, b) => a.attempt_number - b.attempt_number);
-              });
-            };
-
-            return (
-              <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs space-y-3">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>{activeCallAttemptNum}-Qo‘ng‘iroq Ma’lumotlarini Kiritish:</span>
-                  {currentAttempt.called_at && (
-                    <span className="text-xs text-slate-500 font-mono">
-                      Yozgan: {currentAttempt.called_by}
-                    </span>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
-                      Qo‘ng‘iroq Natijasi
-                    </label>
-                    <select
-                      value={currentAttempt.call_status}
-                      onChange={(e) => updateCurrentAttempt({ call_status: e.target.value as any })}
-                      className="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white text-slate-900 p-2.5 focus:outline-none focus:border-sky-500 font-bold"
-                    >
-                      <option value="Javob Berdi">Javob Berdi (Gaplashildi)</option>
-                      <option value="Gushakni ko‘tarmadi">Gushakni ko‘tarmadi / Band</option>
-                      <option value="O‘chirilgan">O‘chirilgan / Xizmat doirasida emas</option>
-                      <option value="Qayta bog‘lanishni so‘radi">Qayta bog‘lanishni so‘radi</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
-                      Mijoz Nima Dedi / Qo‘ng‘iroq Izohi
-                    </label>
-                    <input
-                      type="text"
-                      value={currentAttempt.notes}
-                      onChange={(e) => updateCurrentAttempt({ notes: e.target.value })}
-                      placeholder="Masalan: Telni ko'tarmadi / Ertaga soat 10:00 da tel qiling"
-                      style={{ color: '#0f172a', backgroundColor: '#ffffff' }}
-                      className="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white text-slate-900 p-2.5 focus:outline-none focus:border-sky-500 font-semibold placeholder:text-slate-400"
-                    />
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              Qiziqqan Yo‘nalishi
-            </label>
-            <select
-              value={interestedProgram}
-              onChange={(e) => setInterestedProgram(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-semibold"
-            >
-              <option value="TIL KURSI - TOPIKSIZ">TIL KURSI - TOPIKSIZ</option>
-              <option value="TIL KURSI - TOPIK 1">TIL KURSI - TOPIK 1</option>
-              <option value="KASBIY TA’LIM - TOPIK 2 / IELTS 5.5">KASBIY TA’LIM - TOPIK 2 / IELTS 5.5</option>
-              <option value="KASBIY TA’LIM ELECTRON VIZA">KASBIY TA’LIM ELECTRON VIZA</option>
-              <option value="BAKALAVR - TOPIK 3 / IELTS 5.5">BAKALAVR - TOPIK 3 / IELTS 5.5</option>
-              <option value="MAGISTRATURA - TOPIK 3 / IELTS 5.5">MAGISTRATURA - TOPIK 3 / IELTS 5.5</option>
-            </select>
+        {/* Interest */}
+        <section className={section}>
+          <h3 className={sectionTitle}>Qiziqishi va darajasi</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {selectField('lead-program', 'Yo‘nalish', interestedProgram, setInterestedProgram, asOptions(PROGRAMS))}
+            {selectField('lead-topik', 'TOPIK', topikLevel, setTopikLevel, asOptions(TOPIK))}
+            {selectField('lead-ska', 'SKA', skaLevel, setSkaLevel, asOptions(SKA))}
+            {selectField('lead-ielts', 'IELTS', ieltsScore, setIeltsScore, asOptions(IELTS))}
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              TOPIK Darajasi
-            </label>
-            <select
-              value={topikLevel}
-              onChange={(e) => setTopikLevel(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-semibold"
-            >
-              <option value="Yo‘q">Yo‘q</option>
-              <option value="TOPIK 1">TOPIK 1</option>
-              <option value="TOPIK 2">TOPIK 2</option>
-              <option value="TOPIK 3">TOPIK 3</option>
-              <option value="TOPIK 4">TOPIK 4</option>
-              <option value="TOPIK 5">TOPIK 5</option>
-              <option value="TOPIK 6">TOPIK 6</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              SKA Darajasi
-            </label>
-            {/* Sejong Korean Language Assessment - named tiers, not numbers. */}
-            <select
-              value={skaLevel}
-              onChange={(e) => setSkaLevel(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-semibold"
-            >
-              <option value="Yo‘q">Yo‘q</option>
-              <option value="SKA Beginner 1">SKA Beginner 1</option>
-              <option value="SKA Beginner 2">SKA Beginner 2</option>
-              <option value="SKA Intermediate 1">SKA Intermediate 1</option>
-              <option value="SKA Intermediate 2">SKA Intermediate 2</option>
-              <option value="SKA Advanced 1">SKA Advanced 1</option>
-              <option value="SKA Advanced 2">SKA Advanced 2</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              IELTS Balli
-            </label>
-            <select
-              value={ieltsScore}
-              onChange={(e) => setIeltsScore(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-semibold"
-            >
-              <option value="Yo‘q">Yo‘q</option>
-              <option value="5.0">5.0</option>
-              <option value="5.5">5.5</option>
-              <option value="6.0">6.0</option>
-              <option value="6.5">6.5</option>
-              <option value="7.0+">7.0+</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Dynamic PDF Universities Selector */}
-        <UniversitySelect
-          multiple
-          selectedIds={desiredUniversityIds}
-          onChangeMultiple={(items: UniversityItem[]) => {
-            setDesiredUniversityIds(items.map((u) => u.id));
-            const names = items.map((u) => u.name);
-            setDesiredUniversities(names);
-            setDesiredUniversity(names[0] || '');
-          }}
-          value={desiredUniversity}
-          onChange={(uniName) => setDesiredUniversity(uniName)}
-          label="Tavsiya Etilgan Koreya Universitetlari (bir nechta tanlash mumkin)"
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              Keltirilgan Manba (Manbani Tanlang)
-            </label>
-            <select
-              value={leadSource}
-              onChange={(e) => setLeadSource(e.target.value as LeadSource)}
-              className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-bold"
-            >
-              <option value="Instagram">Instagram Business</option>
-              <option value="Telegram">Telegram Bot / Kanal</option>
-              <option value="Website">Rasmiy Vebsayt</option>
-              <option value="Banner">Banner / Reklama</option>
-              <option value="Call Center">Call Center Qo‘ng‘iroq</option>
-              <option value="Referral">Do‘st Taklifi (Referral)</option>
-              <option value="Friend">Tanishlar Tavsiyasi</option>
-              <option value="Other">Boshqa Manba</option>
-            </select>
-          </div>
-          <Input
-            label="Tanlangan Mutaxassislik"
-            value={desiredMajor}
-            onChange={(e) => setDesiredMajor(e.target.value)}
-            placeholder="Computer Science, IT, Biznes..."
+          <UniversitySelect
+            multiple
+            selectedIds={desiredUniversityIds}
+            onChangeMultiple={(items: UniversityItem[]) => {
+              setDesiredUniversityIds(items.map((u) => u.id));
+              const names = items.map((u) => u.name);
+              setDesiredUniversities(names);
+              setDesiredUniversity(names[0] || '');
+            }}
+            value={desiredUniversity}
+            onChange={(uniName) => setDesiredUniversity(uniName)}
+            label="Tavsiya etilgan universitetlar (bir nechtasini tanlash mumkin)"
           />
-        </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="lead-major" className={label}>
+                Mutaxassislik <span className="font-normal text-slate-400">(ixtiyoriy)</span>
+              </label>
+              <input
+                id="lead-major"
+                value={desiredMajor}
+                onChange={(e) => setDesiredMajor(e.target.value)}
+                placeholder="Computer Science, IT, Biznes"
+                className={ui.input}
+              />
+            </div>
+            {selectField('lead-source', 'Qayerdan keldi', leadSource, (v) => setLeadSource(v as LeadSource), SOURCES)}
+          </div>
+        </section>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-            Qo‘shimcha Izohlar & Umumi Murojaat Natijasi
+          <label htmlFor="lead-notes" className={label}>
+            Izoh <span className="font-normal text-slate-400">(ixtiyoriy)</span>
           </label>
           <textarea
+            id="lead-notes"
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Murojaat tafsilotlarini yozing..."
-            className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none"
+            placeholder="Murojaat tafsilotlari va umumiy natija"
+            className={`${ui.input} h-auto py-2.5`}
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-          <Button variant="outline" type="button" onClick={onClose}>
+        <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+          <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
             Bekor qilish
-          </Button>
-          <Button variant="primary" type="submit">
-            Saqlash
-          </Button>
+          </button>
+          <button type="submit" className={ui.primaryButton}>
+            {initialLead ? 'O‘zgarishlarni saqlash' : 'Lidni qo‘shish'}
+          </button>
         </div>
       </form>
     </Modal>

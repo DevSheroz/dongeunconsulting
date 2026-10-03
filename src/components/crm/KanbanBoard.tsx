@@ -1,12 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Lead, LeadStatus, LEAD_STATUSES } from '../../types';
-import { getLeadStatusBadgeColor, formatDate } from '../../utils/formatters';
+import { getLeadStatusBadgeColor } from '../../utils/formatters';
 import { migrateLocalStores, fetchKanbanColumns, saveKanbanColumns } from '../../lib/cloudSync';
-import { ChevronLeft, ChevronRight, Edit3, Filter, GraduationCap, GripVertical, Kanban as KanbanIcon, Phone, Plus, Search, Sparkles, Trash2, UserCheck } from 'lucide-react';
-import { Button } from '../common/Button';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Columns3,
+  GraduationCap,
+  GripVertical,
+  MoreHorizontal,
+  Pencil,
+  Phone,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { DynamicColumnModal } from './DynamicColumnModal';
 import { ConvertLeadModal } from './ConvertLeadModal';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { initials, ui } from '../layout/admin/adminUi';
 
 interface KanbanBoardProps {
   leads?: Lead[];
@@ -22,6 +35,37 @@ interface KanbanBoardProps {
   onOpenLeadModal: (lead?: Lead) => void;
   onDeleteLead?: (lead: Lead) => void;
 }
+
+const SOURCE_FILTERS = [
+  { value: 'ALL', label: 'Barcha manbalar' },
+  { value: 'Website', label: 'Website / So‘rovnoma' },
+  { value: 'Instagram', label: 'Instagram' },
+  { value: 'Telegram', label: 'Telegram' },
+  { value: 'Call Center', label: 'Call Center' },
+  { value: 'Referral', label: 'Tavsiya (Referral)' },
+  { value: 'Other', label: 'Boshqa' },
+];
+
+/** The dot colour of a stage, taken from its badge colour. */
+const stageDot = (status: string) => {
+  const badge = getLeadStatusBadgeColor(status as LeadStatus);
+  const m = badge.match(/bg-([a-z]+)-100/);
+  return m ? `bg-${m[1]}-500` : 'bg-slate-400';
+};
+// Tailwind only ships classes it can see in source; list the dot colours.
+// bg-blue-500 bg-indigo-500 bg-sky-500 bg-amber-500 bg-purple-500 bg-teal-500
+// bg-cyan-500 bg-emerald-500 bg-red-500 bg-orange-500 bg-slate-400
+
+/** A lead belongs to a column by its status, matched loosely as it always was. */
+const inColumn = (lead: Lead, column: string) => {
+  if (!lead || !lead.status) return false;
+  const leadSt = String(lead.status).trim();
+  const colSt = String(column).trim();
+  if (leadSt === colSt) return true;
+  if (leadSt.toLowerCase() === colSt.toLowerCase()) return true;
+  if (colSt.toLowerCase().includes('yangi') && leadSt.toLowerCase().includes('yangi')) return true;
+  return false;
+};
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   leads = [],
@@ -57,7 +101,6 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       return changed ? Array.from(existingSet) : prev;
     });
   }, [safeLeads, columnsLoaded]);
-
 
   // Load the shared column set once this browser's own copy has been uploaded.
   useEffect(() => {
@@ -105,7 +148,20 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   };
 
   const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
+  const [renamingColumn, setRenamingColumn] = useState<string | null>(null);
   const [selectedLeadForConvert, setSelectedLeadForConvert] = useState<Lead | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // The column menu closes on any click outside it.
+  useEffect(() => {
+    if (!menuFor) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuFor(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [menuFor]);
 
   const filteredLeads = safeLeads.filter((lead) => {
     if (!lead) return false;
@@ -113,7 +169,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       `${lead.first_name || ''} ${lead.last_name || ''} ${lead.phone || ''} ${lead.interested_program || ''}`
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
-    
+
     const leadSrc = (lead.lead_source || '') as string;
     const matchesSource =
       sourceFilter === 'ALL' ||
@@ -148,38 +204,38 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   };
 
   /**
-    * Removing a column.
-    *
-    * A lead only appears on the board if its status matches a column name, so
-    * deleting a column that still holds leads would make them invisible rather
-    * than deleting them - the exact failure that hid 32 leads earlier. The
-    * column is therefore only removable once it is empty.
-    *
-    * Auto-discovery re-creates a column for any status found in the data, so a
-    * column cannot be deleted out from under a lead even by another device.
-    */
-   const handleDeleteColumn = (colName: string) => {
-     const held = safeLeads.filter((l) => l && l.status === colName).length;
-     if (held > 0) {
-       alert(
-         `"${colName}" ustunida ${held} ta lid bor.\n\n` +
-           'Avval ularni boshqa ustunga ko‘chiring, keyin ustunni o‘chiring.'
-       );
-       return;
-     }
-     if (columns.length <= 1) {
-       alert('Kamida bitta ustun qolishi kerak.');
-       return;
-     }
-     if (!confirm(`"${colName}" ustuni o‘chirilsinmi?`)) return;
-     commitOrder(columns.filter((c) => c !== colName));
-   };
+   * Removing a column.
+   *
+   * A lead only appears on the board if its status matches a column name, so
+   * deleting a column that still holds leads would make them invisible rather
+   * than deleting them - the exact failure that hid 32 leads earlier. The
+   * column is therefore only removable once it is empty.
+   *
+   * Auto-discovery re-creates a column for any status found in the data, so a
+   * column cannot be deleted out from under a lead even by another device.
+   */
+  const handleDeleteColumn = (colName: string) => {
+    const held = safeLeads.filter((l) => l && l.status === colName).length;
+    if (held > 0) {
+      alert(
+        `"${colName}" ustunida ${held} ta lid bor.\n\n` +
+          'Avval ularni boshqa ustunga ko‘chiring, keyin ustunni o‘chiring.'
+      );
+      return;
+    }
+    if (columns.length <= 1) {
+      alert('Kamida bitta ustun qolishi kerak.');
+      return;
+    }
+    if (!confirm(`"${colName}" ustuni o‘chirilsinmi?`)) return;
+    commitOrder(columns.filter((c) => c !== colName));
+  };
 
-  const handleRenameColumn = (oldName: string) => {
-    const newName = window.prompt(`"${oldName}" ustunining yangi nomini kiriting:`, oldName);
-    if (!newName || !newName.trim() || newName.trim() === oldName) return;
-
+  // Renaming a column moves its leads to the new status with it.
+  const handleRenameColumn = (oldName: string, newName: string) => {
     const trimmedNewName = newName.trim();
+    if (!trimmedNewName || trimmedNewName === oldName) return;
+
     if (!isUsableColumnName(trimmedNewName)) {
       alert(
         `"${trimmedNewName}" nomi bilan ustun bo‘lishi mumkin emas.\n\n` +
@@ -256,82 +312,110 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     }
   };
 
+  /**
+   * Scrolls the board itself to a column. scrollIntoView() was used here, but
+   * it also scrolls every ancestor - including the overflow-x-hidden <main> -
+   * which shoved the whole page sideways and left a blank strip on the right.
+   */
+  const boardRef = useRef<HTMLDivElement>(null);
+  const scrollToColumn = (index: number) => {
+    const board = boardRef.current;
+    const col = document.getElementById(`kanban-col-${index}`);
+    if (!board || !col) return;
+    board.scrollTo({ left: col.offsetLeft - 4, behavior: 'smooth' });
+    const top = board.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * 0.6) {
+      window.scrollTo({ top: window.scrollY + top - 96, behavior: 'smooth' });
+    }
+  };
+
+  const pipeline = columns.map((col) => ({ col, count: safeLeads.filter((l) => inColumn(l, col)).length }));
+  const pipelineTotal = Math.max(
+    pipeline.reduce((sum, p) => sum + p.count, 0),
+    1
+  );
+
+  const menuItem =
+    'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-[#0F1B3D] hover:bg-[#F5F7FB] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
+
   return (
-    <div className="flex flex-col h-full space-y-4">
-      {/* Top Filter & Action Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          {/* Search Box */}
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Lidlarni qidirish (Ism, Tel...)"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-slate-900 focus:outline-none focus:border-dongeun-royal"
-            />
+    <div className="flex h-full flex-col space-y-4">
+      {/* Pipeline: where the leads are, stage by stage. Click to jump. */}
+      {columns.length > 0 && (
+        <section className={`${ui.card} p-4 sm:p-5`} aria-label="Lidlar bosqichlar bo‘yicha">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className={ui.cardTitle}>Sotuv bosqichlari</h3>
+            <span className="text-[13px] text-slate-500 tabular-nums">{safeLeads.length} ta lid</span>
           </div>
-
-          {/* Lead Source Filter */}
-          <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
-            <Filter className="w-3.5 h-3.5 text-dongeun-royal" />
-            <select
-              value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value)}
-              className="text-xs rounded-lg border border-slate-300 bg-white p-2 focus:outline-none cursor-pointer"
-            >
-              <option value="ALL">Barcha Manbalar</option>
-              <option value="Website">Website / So‘rovnoma</option>
-              <option value="Instagram">Instagram</option>
-              <option value="Telegram">Telegram</option>
-              <option value="Call Center">Call Center</option>
-              <option value="Referral">Tavsiya (Referral)</option>
-              <option value="Other">Boshqa</option>
-            </select>
+          <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]" aria-hidden="true">
+            {pipeline.map((p) =>
+              p.count > 0 ? (
+                <span key={p.col} className={stageDot(p.col)} style={{ width: `${(p.count / pipelineTotal) * 100}%` }} />
+              ) : null
+            )}
           </div>
-        </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {pipeline.map((p, i) => (
+              <button
+                key={p.col}
+                type="button"
+                onClick={() => scrollToColumn(i)}
+                className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[13px] text-slate-600 ring-1 ring-inset ring-[#E3E8F2] transition-colors hover:text-[#0F1B3D] hover:ring-[#1A47B8] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20"
+              >
+                <span className={`h-2 w-2 rounded-full ${stageDot(p.col)}`} />
+                {p.col}
+                <span className={`font-semibold tabular-nums ${p.count ? 'text-[#0F1B3D]' : 'text-slate-400'}`}>{p.count}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsColumnModalOpen(true)}
-            icon={<KanbanIcon className="w-3.5 h-3.5 text-dongeun-royal" />}
-            className="w-full sm:w-auto"
-          >
-            + Ustun Qo‘shish
-          </Button>
-
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => onOpenLeadModal()}
-            icon={<Plus className="w-4 h-4" />}
-            className="w-full sm:w-auto shadow-md"
-          >
-            Yangi Lid Qo‘shish
-          </Button>
+      {/* Toolbar */}
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+        <label className="relative lg:w-80">
+          <span className="sr-only">Lidlarni qidirish</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            placeholder="Ism, telefon yoki dastur"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className={`${ui.input} pl-9`}
+          />
+        </label>
+        <label className="lg:w-56">
+          <span className="sr-only">Manba bo‘yicha saralash</span>
+          <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} className={`${ui.input} cursor-pointer`}>
+            {SOURCE_FILTERS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex gap-2 lg:ml-auto">
+          <button type="button" onClick={() => setIsColumnModalOpen(true)} className={`${ui.secondaryButton} h-10 flex-1 lg:flex-none`}>
+            <Columns3 className="h-4 w-4" />
+            Ustun qo‘shish
+          </button>
+          <button type="button" onClick={() => onOpenLeadModal()} className={`${ui.primaryButton} flex-1 lg:flex-none`}>
+            <Plus className="h-4 w-4" />
+            Yangi lid
+          </button>
         </div>
       </div>
 
-      {/* Dynamic Kanban Columns Board */}
-      <div className="flex-1 overflow-x-auto pb-2">
-        <div className="inline-flex gap-3 min-w-full items-start">
+      {/* Board */}
+      <div ref={boardRef} className="relative flex-1 overflow-x-auto pb-3">
+        <div className="inline-flex min-w-full items-start gap-3">
           {columns.map((columnStatus, colIndex) => {
-            const columnLeads = filteredLeads.filter((l) => {
-              if (!l || !l.status) return false;
-              const leadSt = String(l.status).trim();
-              const colSt = String(columnStatus).trim();
-              if (leadSt === colSt) return true;
-              if (leadSt.toLowerCase() === colSt.toLowerCase()) return true;
-              if (colSt.toLowerCase().includes('yangi') && leadSt.toLowerCase().includes('yangi')) return true;
-              return false;
-            });
+            const columnLeads = filteredLeads.filter((l) => inColumn(l, columnStatus));
+            const isDragOver = dragOverCol === colIndex && draggedCol !== colIndex;
 
             return (
               <div
+                id={`kanban-col-${colIndex}`}
                 onDragOver={(e) => {
                   e.preventDefault();
                   if (draggedCol !== null) setDragOverCol(colIndex);
@@ -341,11 +425,13 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   e.preventDefault();
                   handleColumnDrop(colIndex);
                 }}
-                data-drag-over={dragOverCol === colIndex && draggedCol !== colIndex ? 'true' : undefined}
+                data-drag-over={isDragOver ? 'true' : undefined}
                 key={columnStatus}
-                className="w-72 flex-shrink-0 bg-slate-100/80 rounded-xl border border-slate-200/80 p-3 flex flex-col min-h-[500px]"
+                className={`flex h-[calc(100dvh-9rem)] min-h-[26rem] w-72 flex-shrink-0 flex-col rounded-2xl p-2.5 transition-colors ${
+                  isDragOver ? 'bg-[#EEF2FC] ring-2 ring-inset ring-[#1A47B8]/40' : 'bg-[#EEF1F6]'
+                } ${draggedCol === colIndex ? 'opacity-50' : ''}`}
               >
-                {/* Column Header - also the drag handle for reordering */}
+                {/* Column header - also the drag handle for reordering */}
                 <div
                   draggable
                   onDragStart={(e) => {
@@ -357,240 +443,229 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     setDragOverCol(null);
                   }}
                   title="Ustunni surib tartibini o‘zgartiring"
-                  className={`flex items-center justify-between pb-2.5 mb-2 border-b px-1 cursor-grab active:cursor-grabbing transition-colors ${
-                    draggedCol === colIndex
-                      ? 'opacity-50 border-dongeun-royal'
-                      : dragOverCol === colIndex
-                      ? 'border-dongeun-royal bg-blue-50/60'
-                      : 'border-slate-200'
-                  }`}
+                  className="relative mb-2.5 flex cursor-grab items-center gap-2 px-1.5 pt-1 active:cursor-grabbing"
                 >
-                  <div className="flex items-center gap-1.5">
-                    <GripVertical className="w-3.5 h-3.5 text-slate-300 flex-shrink-0" />
-                    <span
-                      className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border ${getLeadStatusBadgeColor(
-                        columnStatus as LeadStatus
-                      )}`}
-                    >
-                      {columnStatus}
-                    </span>
-                    <button
-                      onClick={() => handleRenameColumn(columnStatus)}
-                      title="Ustun nomini o‘zgartirish"
-                      className="p-1 text-slate-400 hover:text-dongeun-royal hover:bg-white rounded transition-colors"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteColumn(columnStatus)}
-                      title={
-                        columnLeads.length > 0
-                          ? `Avval ${columnLeads.length} ta lidni ko‘chiring`
-                          : 'Ustunni o‘chirish'
-                      }
-                      className={`p-1 rounded transition-colors ${
-                        columnLeads.length > 0
-                          ? 'text-slate-200 cursor-not-allowed'
-                          : 'text-slate-400 hover:text-red-600 hover:bg-white'
-                      }`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={colIndex === 0}
-                      onClick={() => nudgeColumn(colIndex, -1)}
-                      title="Ustunni chapga surish"
-                      className={`p-0.5 rounded transition-colors ${
-                        colIndex === 0
-                          ? 'text-slate-300 cursor-not-allowed opacity-40'
-                          : 'text-slate-500 hover:text-dongeun-royal hover:bg-white'
-                      }`}
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={colIndex === columns.length - 1}
-                      onClick={() => nudgeColumn(colIndex, 1)}
-                      title="Ustunni o‘ngga surish"
-                      className={`p-0.5 rounded transition-colors ${
-                        colIndex === columns.length - 1
-                          ? 'text-slate-300 cursor-not-allowed opacity-40'
-                          : 'text-slate-500 hover:text-dongeun-royal hover:bg-white'
-                      }`}
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <span className="text-xs font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">
+                  <GripVertical className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
+                  <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${stageDot(columnStatus)}`} aria-hidden="true" />
+                  <h3 className="min-w-0 flex-1 truncate text-[14px] font-bold text-[#0F1B3D]">{columnStatus}</h3>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold text-slate-600 tabular-nums">
                     {columnLeads.length}
                   </span>
+                  <div className="relative" ref={menuFor === columnStatus ? menuRef : undefined}>
+                    <button
+                      type="button"
+                      onClick={() => setMenuFor(menuFor === columnStatus ? null : columnStatus)}
+                      className={`${ui.iconButton} h-8 w-8 hover:bg-white`}
+                      aria-label={`${columnStatus} ustuni amallari`}
+                      aria-expanded={menuFor === columnStatus}
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </button>
+                    {menuFor === columnStatus && (
+                      <div className="absolute right-0 top-9 z-20 w-56 rounded-xl border border-[#E3E8F2] bg-white p-1.5 shadow-[0_12px_32px_rgba(15,27,61,0.14)]">
+                        <button
+                          type="button"
+                          className={menuItem}
+                          onClick={() => {
+                            setMenuFor(null);
+                            setRenamingColumn(columnStatus);
+                          }}
+                        >
+                          <Pencil className="h-4 w-4 text-slate-400" />
+                          Nomini o‘zgartirish
+                        </button>
+                        <button
+                          type="button"
+                          className={menuItem}
+                          disabled={colIndex === 0}
+                          onClick={() => {
+                            setMenuFor(null);
+                            nudgeColumn(colIndex, -1);
+                          }}
+                        >
+                          <ArrowLeft className="h-4 w-4 text-slate-400" />
+                          Chapga surish
+                        </button>
+                        <button
+                          type="button"
+                          className={menuItem}
+                          disabled={colIndex === columns.length - 1}
+                          onClick={() => {
+                            setMenuFor(null);
+                            nudgeColumn(colIndex, 1);
+                          }}
+                        >
+                          <ArrowRight className="h-4 w-4 text-slate-400" />
+                          O‘ngga surish
+                        </button>
+                        <div className="my-1 border-t border-[#EDF1F7]" />
+                        <button
+                          type="button"
+                          className={`${menuItem} text-[#B3263A] hover:bg-[#FCEEF0]`}
+                          onClick={() => {
+                            setMenuFor(null);
+                            handleDeleteColumn(columnStatus);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          {columnLeads.length > 0 ? `O‘chirish (avval ${columnLeads.length} ta lidni ko‘chiring)` : 'Ustunni o‘chirish'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Column Lead Cards Container */}
-                <div className="flex-1 space-y-3 pr-1 overflow-y-auto max-h-[600px] custom-scrollbar">
+                {/* Cards. Every column is one screen tall (minus the top bar) and
+                    scrolls its own cards, so a long column never makes the page
+                    and the column scroll at once. */}
+                <div className="custom-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-0.5">
                   {columnLeads.length === 0 ? (
-                    <div className="p-4 text-center text-[11px] text-slate-400 italic">
-                      Lidlar yo‘q
-                    </div>
+                    <p className="rounded-xl border border-dashed border-[#D8E0EF] px-3 py-6 text-center text-[13px] text-slate-400">
+                      Bu bosqichda lid yo‘q
+                    </p>
                   ) : (
-                    columnLeads.map((lead) => (
-                      <div
-                        key={lead.id}
-                        className={`group relative rounded-xl bg-white p-3.5 shadow-xs border transition-all duration-200 hover:shadow-md hover:border-dongeun-royal ${
-                          lead.status === 'Shartnoma Tuzildi'
-                            ? 'border-emerald-400 bg-emerald-50/20'
-                            : 'border-slate-200'
-                        }`}
-                      >
-                        {/* Lead Card Content */}
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <h4 className="text-xs font-extrabold text-slate-900 group-hover:text-dongeun-royal transition-colors">
-                              {lead.first_name} {lead.last_name}
-                            </h4>
-                            <p className="text-[11px] text-slate-500 font-mono flex items-center gap-1 mt-0.5">
-                              <Phone className="w-3 h-3 text-slate-400" />
-                              {lead.phone}
-                            </p>
-                          </div>
-                          <span className="text-[9px] font-semibold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
-                            {lead.lead_source}
-                          </span>
-                        </div>
+                    columnLeads.map((lead) => {
+                      const unis = lead.desired_universities?.length
+                        ? lead.desired_universities
+                        : lead.desired_university
+                          ? [lead.desired_university]
+                          : [];
+                      const attempts = Array.isArray(lead.call_attempts) ? lead.call_attempts : [];
+                      const lastCall = attempts[attempts.length - 1];
+                      const levels = [
+                        lead.topik_level && lead.topik_level !== 'Yo‘q' ? lead.topik_level : null,
+                        lead.ska_level && lead.ska_level !== 'Yo‘q' ? lead.ska_level : null,
+                        lead.ielts_score && lead.ielts_score !== 'Yo‘q' ? `IELTS ${lead.ielts_score}` : null,
+                      ].filter(Boolean) as string[];
+                      const contractReady = lead.status === 'Shartnoma Tuzildi';
 
-                        {/* Program & Qualifications */}
-                        <div className="mt-2.5 pt-2 border-t border-slate-100 text-[11px] space-y-1">
-                          <p className="font-semibold text-slate-700 truncate">{lead.interested_program}</p>
-                          {/* Target universities. Falls back to the single
-                              field for leads created before multi-select. */}
-                          {(() => {
-                            const unis = lead.desired_universities?.length
-                              ? lead.desired_universities
-                              : lead.desired_university
-                              ? [lead.desired_university]
-                              : [];
-                            if (unis.length === 0) return null;
-                            return (
-                              <p
-                                className="text-[10px] text-dongeun-royal font-semibold truncate"
-                                title={unis.join(', ')}
-                              >
-                                <GraduationCap className="w-3 h-3 inline-block mr-1 -mt-0.5" />{unis[0]}
-                                {unis.length > 1 && (
-                                  <span className="text-slate-400 font-bold"> +{unis.length - 1}</span>
-                                )}
-                              </p>
-                            );
-                          })()}
-                          <div className="flex items-center gap-2 text-[10px] text-slate-500">
-                            <span className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                              TOPIK: <strong>{lead.topik_level}</strong>
-                            </span>
-                            {lead.ska_level && lead.ska_level !== 'Yo‘q' && (
-                              <span className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                                <strong>{lead.ska_level}</strong>
-                              </span>
-                            )}
-                            <span className="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                              IELTS: <strong>{lead.ielts_score}</strong>
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* 📞 1-5 Call Attempts Audit Badge (For Rahbar & Consultant Audit) */}
-                        {(() => {
-                          const attempts = Array.isArray(lead.call_attempts) ? lead.call_attempts : [];
-                          const count = attempts.length;
-                          const last = attempts[attempts.length - 1];
-
-                          if (count === 0) return null;
-
-                          return (
-                            <div className="mt-2 flex items-center justify-between text-[10px] bg-slate-900 text-white p-1.5 rounded-lg border border-slate-800 shadow-xs">
-                              <span className="font-bold text-amber-400 flex items-center gap-1">
-                                <Phone className="w-3 h-3 inline-block mr-1 -mt-0.5" />Qo‘ng‘iroq: {count}/5
-                              </span>
-                              <span
-                                className={`font-extrabold px-1.5 py-0.5 rounded text-[9px] ${
-                                  last?.call_status === 'Javob Berdi'
-                                    ? 'bg-emerald-500 text-slate-950 font-black'
-                                    : last?.call_status === 'Gushakni ko‘tarmadi'
-                                    ? 'bg-red-500 text-white font-black'
-                                    : 'bg-amber-400 text-slate-950 font-black'
-                                }`}
-                              >
-                                {last?.call_status || 'Gushakni ko‘tarmadi'}
-                              </span>
-                            </div>
-                          );
-                        })()}
-
-                        {/* Responsible Employee */}
-                        {lead.responsible_name && (
-                          <div className="mt-2 flex items-center gap-1 text-[10px] text-slate-500">
-                            <UserCheck className="w-3 h-3 text-dongeun-royal" />
-                            <span>{lead.responsible_name}</span>
-                          </div>
-                        )}
-
-                        {/* Special Action: Requirement 21 - TALABAGA AYLANTIRISH */}
-                        {lead.status === 'Shartnoma Tuzildi' && (
-                          <div className="mt-3 pt-2 border-t border-emerald-200">
-                            <Button
-                              variant="success"
-                              size="sm"
-                              onClick={() => setSelectedLeadForConvert(lead)}
-                              icon={<Sparkles className="w-3.5 h-3.5 text-amber-300" />}
-                              className="w-full text-xs font-bold py-1.5 justify-center bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-900/20"
-                            >
-                              TALABAGA AYLANTIRISH
-                            </Button>
-                          </div>
-                        )}
-
-                        {/* Quick Status Shift Controls */}
-                        <div className="mt-3 pt-2 border-t border-slate-100 space-y-2">
-                          <div className="flex items-center justify-between text-[10px]">
-                            <div className="flex items-center gap-2 font-bold">
-                              <button
-                                onClick={() => onOpenLeadModal(lead)}
-                                className="text-slate-500 hover:text-dongeun-royal"
-                              >
-                                Tahrirlash
-                              </button>
-                              {onDeleteLead && (
-                                <button
-                                  onClick={() => {
-                                    if (confirm(`"${lead.first_name} ${lead.last_name}" lidini o‘chirishni tasdiqlaysizmi?`)) {
-                                      onDeleteLead(lead);
-                                    }
-                                  }}
-                                  className="text-red-400 hover:text-red-600"
-                                  title="Lidni O‘chirish"
+                      return (
+                        <article
+                          key={lead.id}
+                          className={`rounded-xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,27,61,0.06)] ring-1 ring-inset ${
+                            contractReady ? 'ring-emerald-500/50' : 'ring-[#E3E8F2]'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h4 className="break-words text-[14px] font-bold leading-snug text-[#0F1B3D]">
+                                {lead.first_name} {lead.last_name}
+                              </h4>
+                              {lead.phone && (
+                                <a
+                                  href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}
+                                  className="mt-0.5 inline-flex items-center gap-1 text-[13px] font-medium text-[#1A47B8] tabular-nums hover:underline"
                                 >
-                                  O‘chirish
-                                </button>
+                                  <Phone className="h-3.5 w-3.5" />
+                                  {lead.phone}
+                                </a>
                               )}
                             </div>
-                            <span className="text-[9px] font-mono text-slate-400">Ustunga o‘tkazish:</span>
+                            {lead.lead_source && (
+                              <span className="flex-shrink-0 rounded-md bg-[#F1F4FA] px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                                {lead.lead_source}
+                              </span>
+                            )}
                           </div>
 
-                          <select
-                            value={lead.status}
-                            onChange={(e) => onUpdateStatus(lead.id, e.target.value as LeadStatus)}
-                            className="w-full text-[10px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-700 focus:outline-none focus:border-dongeun-royal cursor-pointer truncate shadow-xs"
-                          >
-                            {columns.map((st) => (
-                              <option key={st} value={st}>
-                                → {st}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                    ))
+                          <p className="mt-2.5 text-[13px] font-medium text-slate-700">{lead.interested_program}</p>
+
+                          {unis.length > 0 && (
+                            <p className="mt-1 flex items-center gap-1.5 text-[12px] text-slate-500" title={unis.join(', ')}>
+                              <GraduationCap className="h-3.5 w-3.5 flex-shrink-0 text-[#1A47B8]" />
+                              <span className="truncate">{unis[0]}</span>
+                              {unis.length > 1 && <span className="flex-shrink-0 font-semibold text-slate-400">+{unis.length - 1}</span>}
+                            </p>
+                          )}
+
+                          {levels.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1">
+                              {levels.map((lv) => (
+                                <span key={lv} className="rounded-md bg-[#EEF2FC] px-1.5 py-0.5 text-[11px] font-semibold text-[#1A47B8]">
+                                  {lv}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          {attempts.length > 0 && (
+                            <p className="mt-2 flex items-center justify-between gap-2 text-[12px]">
+                              <span className="font-semibold text-slate-600 tabular-nums">Qo‘ng‘iroq {attempts.length}/5</span>
+                              <span
+                                className={`font-semibold ${
+                                  lastCall?.call_status === 'Javob Berdi'
+                                    ? 'text-emerald-700'
+                                    : lastCall?.call_status === 'Gushakni ko‘tarmadi'
+                                      ? 'text-[#B3263A]'
+                                      : 'text-amber-700'
+                                }`}
+                              >
+                                {lastCall?.call_status || 'Gushakni ko‘tarmadi'}
+                              </span>
+                            </p>
+                          )}
+
+                          {lead.responsible_name && (
+                            <p className="mt-2 flex items-center gap-1.5 text-[12px] text-slate-500">
+                              <span className="grid h-5 w-5 place-items-center rounded-full bg-[#EEF2FC] text-[9px] font-bold text-[#1A47B8]">
+                                {initials(lead.responsible_name)}
+                              </span>
+                              {lead.responsible_name}
+                            </p>
+                          )}
+
+                          {contractReady && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedLeadForConvert(lead)}
+                              className="mt-3 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-[13px] font-bold text-white transition-colors hover:bg-emerald-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/30"
+                            >
+                              <Sparkles className="h-4 w-4" />
+                              Talabaga aylantirish
+                            </button>
+                          )}
+
+                          <div className="mt-3 flex items-center gap-1.5 border-t border-[#EDF1F7] pt-3">
+                            <label className="min-w-0 flex-1">
+                              <span className="sr-only">Bosqichni o‘zgartirish</span>
+                              <select
+                                value={lead.status}
+                                onChange={(e) => onUpdateStatus(lead.id, e.target.value as LeadStatus)}
+                                className="h-8 w-full cursor-pointer truncate rounded-lg border border-[#D8E0EF] bg-[#F5F7FB] px-2 text-[12px] font-semibold text-[#0F1B3D] focus:border-[#1A47B8] focus:outline-none focus:ring-2 focus:ring-[#1A47B8]/15"
+                              >
+                                {columns.map((st) => (
+                                  <option key={st} value={st}>
+                                    {st}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => onOpenLeadModal(lead)}
+                              className={`${ui.iconButton} h-8 w-8`}
+                              aria-label={`${lead.first_name} ${lead.last_name}ni tahrirlash`}
+                              title="Tahrirlash"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            {onDeleteLead && (
+                              <button
+                                type="button"
+                                // The page asks for confirmation; asking here too
+                                // made deleting a lead a double prompt.
+                                onClick={() => onDeleteLead(lead)}
+                                className={`${ui.iconButton} h-8 w-8 hover:bg-[#FCEEF0] hover:text-[#B3263A]`}
+                                aria-label={`${lead.first_name} ${lead.last_name}ni o‘chirish`}
+                                title="O‘chirish"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -599,14 +674,24 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         </div>
       </div>
 
-      {/* Add Custom Column Modal */}
+      {/* Add a column */}
       <DynamicColumnModal
         isOpen={isColumnModalOpen}
         onClose={() => setIsColumnModalOpen(false)}
         onAddColumn={handleAddCustomColumn}
+        existingColumns={columns}
       />
 
-      {/* Custom Convert Lead to Student Modal */}
+      {/* Rename a column */}
+      <DynamicColumnModal
+        isOpen={!!renamingColumn}
+        onClose={() => setRenamingColumn(null)}
+        onAddColumn={(name) => renamingColumn && handleRenameColumn(renamingColumn, name)}
+        existingColumns={columns}
+        renaming={renamingColumn}
+      />
+
+      {/* Convert a lead to a student */}
       {selectedLeadForConvert && (
         <ConvertLeadModal
           isOpen={!!selectedLeadForConvert}
