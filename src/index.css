@@ -60,7 +60,7 @@ input, textarea {
   }
 }
 
-/* Login page: one load sequence — copy rises, the Toshkent → Seul route draws, Seoul lights up */
+/* Login page: one load sequence - copy rises, the Toshkent → Seul route draws, Seoul lights up */
 @keyframes de-rise {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }

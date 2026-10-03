@@ -1,8 +1,8 @@
 /**
  * Tariff packages, read from and written to public.tariff_packages.
  *
- * The UI works in nested categories — a title and subtitle holding a list of
- * packages — while the table is flat, one row per package carrying its category
+ * The UI works in nested categories - a title and subtitle holding a list of
+ * packages - while the table is flat, one row per package carrying its category
  * and two ordering columns. Flat storage keeps a package addressable by id so a
  * price edit is a single-row update, and makes the render order data rather
  * than array position. The nesting is rebuilt here on read.
@@ -66,7 +66,7 @@ export const fetchTariffs = async (): Promise<TariffCategory[]> => {
 };
 
 /**
- * Updates one package in place, matched on its category and name — the pair the
+ * Updates one package in place, matched on its category and name - the pair the
  * UI actually knows about, since the nested shape never carries the row id.
  */
 export const saveTariffPackage = async (

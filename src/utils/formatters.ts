@@ -107,12 +107,12 @@ export const OFFICIAL_DOCUMENT_TYPES: string[] = [
   'Xalqaro til bilish sertifikati: TOPIK, SKA, IELTS (elektron shaklda, PDF)',
   'Ota-ona pasporti nusxasi (elektron shaklda, PDF)',
   'Tug\'ilganlik haqida guvohnoma (elektron shaklda, PDF)',
-  'Ota-ona nikoh guvohnomasi (elektron shaklda, PDF). Ajrashgan bo\'lsa — Ajrim haqida ma\'lumotnoma (elektron shaklda, PDF)',
-  'Shahodatnoma yoki Kollej va Litsey diplomi. Magistratura uchun — Bakalavr diplomi. (Asl nusxa va elektron shaklda, PDF)',
+  'Ota-ona nikoh guvohnomasi (elektron shaklda, PDF). Ajrashgan bo\'lsa - Ajrim haqida ma\'lumotnoma (elektron shaklda, PDF)',
+  'Shahodatnoma yoki Kollej va Litsey diplomi. Magistratura uchun - Bakalavr diplomi. (Asl nusxa va elektron shaklda, PDF)',
   'www.my.gov.uz saytidan yillik daromadi 120 000 000 so\'mdan oshgan ota-ona ish joyidan daromad ma\'lumotnomasi. (Asl nusxa va elektron shaklda, PDF)',
-  'Yo\'q bo\'lsa — uy-joy kadastri, avtomobil xujjatlari baholash agentligi tomonidan davlat narxida baholangan xujjat. (Asl nusxa va elektron shaklda, PDF)',
+  'Yo\'q bo\'lsa - uy-joy kadastri, avtomobil xujjatlari baholash agentligi tomonidan davlat narxida baholangan xujjat. (Asl nusxa va elektron shaklda, PDF)',
   'O\'qishga ketmoqchi bo\'lgan talabgorning turmushga chiqmaganlik yoki uylanmaganlik haqidagi ma\'lumotnoma',
-  'STUDY PLAN — Koreys yoki Ingliz tilida. (Asl nusxa va elektron shaklda, PDF)',
+  'STUDY PLAN - Koreys yoki Ingliz tilida. (Asl nusxa va elektron shaklda, PDF)',
   'www.my.gov.uz saytidan oila a\'zolari haqidagi ma\'lumotnoma. (Asl nusxa va elektron shaklda, PDF)',
   'KDB bank ma\'lumotnomasi (elektron shaklda, PDF)'
 ];
@@ -133,7 +133,7 @@ export const generateTempPassword = (): string => {
  * collision vanishingly unlikely. The previous form was
  * `PAY-${Math.floor(100000 + Math.random() * 900000)}` evaluated in a
  * useState initializer, and because PaymentModal is rendered unconditionally
- * it never remounts — so one reference was generated per page load and every
+ * it never remounts - so one reference was generated per page load and every
  * payment taken in that session reused it, across different students. A
  * receipt number that repeats cannot identify the payment it belongs to.
  */

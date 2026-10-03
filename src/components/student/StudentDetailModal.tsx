@@ -113,7 +113,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
 
   /**
    * Students converted from a lead get an account automatically. These two are
-   * for the ones that have none — conversions made while create-staff-user
+   * for the ones that have none - conversions made while create-staff-user
    * still required an ADMIN left every student without a login.
    *
    * Both go through Edge Functions, which allow staff to act on STUDENT
@@ -122,7 +122,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   const [accountBusy, setAccountBusy] = useState(false);
 
   /**
-   * Contract editing is for ADMIN and DIRECTOR only — it changes what a student
+   * Contract editing is for ADMIN and DIRECTOR only - it changes what a student
    * owes. Staff below that record payments instead, which adjusts the totals
    * through addPayment rather than rewriting the agreement.
    */
@@ -174,7 +174,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   const handleCreateStudentAccount = async () => {
     if (!student || !createUser) return;
     const email = window.prompt(
-      `${student.full_name} uchun email kiriting — u tizimga kirish logini bo‘ladi:`
+      `${student.full_name} uchun email kiriting - u tizimga kirish logini bo‘ladi:`
     );
     if (!email || !email.includes('@')) {
       if (email !== null) alert('Haqiqiy email manzili kerak.');
@@ -198,7 +198,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
     alert(
       `${student.full_name} uchun hisob yaratildi.\n\n` +
         `EMAIL: ${email.trim()}\nPAROL: ${password}\n\n` +
-        'Parolni talabaga xavfsiz yetkazing — u boshqa hech qayerda saqlanmaydi.'
+        'Parolni talabaga xavfsiz yetkazing - u boshqa hech qayerda saqlanmaydi.'
     );
   };
 
@@ -484,7 +484,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                   <h3 className="text-base font-black text-sky-400 flex items-center gap-2">
                     <Layers className="w-5 h-5 text-sky-400" />
-                    <span>{student.full_name} — 16-Bosqichli Yo‘l Xaritasi</span>
+                    <span>{student.full_name} - 16-Bosqichli Yo‘l Xaritasi</span>
                   </h3>
                   <Button variant="outline" size="sm" onClick={() => setActiveTab('info')} className="text-xs text-slate-300 border-slate-700">
                     ← Asosiy Profilga Qaytish
@@ -501,7 +501,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                   <h3 className="text-base font-black text-purple-400 flex items-center gap-2">
                     <FileCheck className="w-5 h-5 text-purple-400" />
-                    <span>{student.full_name} — Hujjatlar Tekshiruvi</span>
+                    <span>{student.full_name} - Hujjatlar Tekshiruvi</span>
                   </h3>
                   <Button variant="outline" size="sm" onClick={() => setActiveTab('info')} className="text-xs text-slate-300 border-slate-700">
                     ← Asosiy Profilga Qaytish
@@ -786,7 +786,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                             </label>
                           </div>
 
-                          {/* Derived, never typed — the balance and status are
+                          {/* Derived, never typed - the balance and status are
                               recomputed on save so the figures cannot disagree. */}
                           <p className="text-[10px] text-slate-400">
                             Qoldiq:{' '}
@@ -866,7 +866,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       <div className="flex items-center justify-between py-1.5 border-b border-slate-700/50">
                         <span className="text-slate-400 font-medium">Tizim Logini:</span>
                         {/* Only the login. Passwords are no longer stored in
-                            notes — they are set once at account creation and
+                            notes - they are set once at account creation and
                             handed to the student directly. */}
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-extrabold text-sky-400 bg-sky-950/80 px-2 py-0.5 rounded border border-sky-800">

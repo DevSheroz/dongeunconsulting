@@ -197,7 +197,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
         icon={<BrainCircuit className="w-4 h-4" />}
         eyebrow="Call Center Malaka Oshirish Akademiya Ko‘rsatkichi"
         title={<span>Sotuv Skriptlari va Bilim Testi Ko‘rsatkichi</span>}
-        description="Skript va universitetlarni o‘rganib test topshiring — Ko‘rsatkich foizingiz (0% → 50% → 100%) test natijasiga qarab o‘sadi!"
+        description="Skript va universitetlarni o‘rganib test topshiring - Ko‘rsatkich foizingiz (0% → 50% → 100%) test natijasiga qarab o‘sadi!"
         actions={
           /* Current Rank Badge */
           <div className="flex items-center gap-3 bg-slate-950/80 p-3 rounded-2xl border border-slate-700/80">
@@ -772,7 +772,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
 
               <div className="space-y-2">
                 <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider">
-                  Variantlar (Variant 1 — 4) *
+                  Variantlar (Variant 1 - 4) *
                 </label>
                 <input
                   type="text"

@@ -126,7 +126,7 @@ export const ProfileAvatarModal: React.FC<ProfileAvatarModalProps> = ({ isOpen, 
             <div className="min-w-0">
               <p className="truncate text-[16px] font-bold">{fullName}</p>
               <span className={`mt-1 ${roleBadgeClass(user?.role)}`}>{role}</span>
-              {file && <p className="mt-2 text-[12px] font-semibold text-[#1A47B8]">Yangi rasm — saqlashni unutmang</p>}
+              {file && <p className="mt-2 text-[12px] font-semibold text-[#1A47B8]">Yangi rasm - saqlashni unutmang</p>}
             </div>
           </div>
 
@@ -235,7 +235,7 @@ export const ProfileAvatarModal: React.FC<ProfileAvatarModalProps> = ({ isOpen, 
 
           <h3 className="text-base font-black text-white mt-3">{fullName}</h3>
           <p className="text-xs text-sky-400 font-bold uppercase tracking-wider">{role} PROFILI</p>
-          {file && <p className="mt-2 text-[11px] font-semibold text-emerald-300">Yangi rasm tanlandi — saqlash uchun pastdagi tugmani bosing</p>}
+          {file && <p className="mt-2 text-[11px] font-semibold text-emerald-300">Yangi rasm tanlandi - saqlash uchun pastdagi tugmani bosing</p>}
         </div>
 
         {errorMsg && (

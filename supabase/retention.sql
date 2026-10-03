@@ -1,5 +1,5 @@
 -- =====================================================================
--- DONG-EUN CONSULTING — DATA RETENTION
+-- DONG-EUN CONSULTING - DATA RETENTION
 --
 -- Run AFTER schema.sql, rls_policies.sql and mfa.sql. Idempotent:
 -- cron.schedule() with an existing job name replaces that job.

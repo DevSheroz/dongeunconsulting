@@ -22,7 +22,7 @@ const pageWindow = (current: number, total: number): (number | null)[] => {
 };
 
 /**
- * /admin/activity — every activity_logs row, read-only, 100 per page.
+ * /admin/activity - every activity_logs row, read-only, 100 per page.
  *
  * Each page is fetched from the server with .range(). The shared sync only
  * keeps the newest few rows, because the table is append-only and grows

@@ -8,7 +8,7 @@ import { UserRole } from '../../types';
  * copy, and they had drifted: the mobile ADMIN menu was missing Sotuv Skriptlari
  * and Eslatmalar, and several labels differed. Both now read from here.
  *
- * A link here is only a menu entry — access is decided by ProtectedRoute in
+ * A link here is only a menu entry - access is decided by ProtectedRoute in
  * App.tsx. Adding one does not grant permission, and omitting one does not
  * remove it.
  */

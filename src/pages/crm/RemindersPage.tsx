@@ -417,7 +417,7 @@ export const RemindersPage: React.FC = () => {
               <option value="">-- Klient / Talabani Tanlang --</option>
               {clientOptions.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} ({c.phone}) — {c.program}
+                  {c.name} ({c.phone}) - {c.program}
                 </option>
               ))}
             </select>

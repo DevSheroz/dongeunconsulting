@@ -3,7 +3,7 @@ import { ShieldCheck } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { AdminMfaPolicy } from '../../components/admin/AdminMfaPolicy';
 
-/** /admin/settings — the 2FA policy. */
+/** /admin/settings - the 2FA policy. */
 export const AdminSecurityPage: React.FC = () => (
   <div className="space-y-6">
     <PageHeader

@@ -97,7 +97,7 @@ export const DirectorDashboard: React.FC = () => {
         className="rounded-3xl"
         titleClassName="text-2xl"
         icon={<Shield className="w-4 h-4" />}
-        eyebrow={`Koreya Ta’lim Konsalting — ${roleTitle} Paneli`}
+        eyebrow={`Koreya Ta’lim Konsalting - ${roleTitle} Paneli`}
         title="Moliya, Tushumlar & Xarajatlar Boshqaruvi"
         description="Barcha shartnomalar, kassa tushumlari, 6 oylik xarajatlar va real-vaqt statistikasi (Teng dostup)"
         actions={
@@ -170,7 +170,7 @@ export const DirectorDashboard: React.FC = () => {
           <div className="text-xs text-blue-600 font-bold mt-1">{contracts.length} ta tuzilgan shartnoma</div>
         </div>
 
-        {/* Qarzdorlik Block — Display "Qarzdorlik yo'q" */}
+        {/* Qarzdorlik Block - Display "Qarzdorlik yo'q" */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-slate-400 uppercase">Qarzdorlik Holati</span>
@@ -260,7 +260,7 @@ export const DirectorDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Marketing Lead Source Analytics for Director — Placed right after Program Revenue Distribution */}
+      {/* Marketing Lead Source Analytics for Director - Placed right after Program Revenue Distribution */}
       <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">

@@ -18,7 +18,7 @@ export const PendingTariffRequestsWidget: React.FC = () => {
   const pendingList = (tariffRequests || []).filter((r) => r && r.status === 'PENDING');
 
   /**
-   * Approval moves a contract figure, so it can be refused — a student with no
+   * Approval moves a contract figure, so it can be refused - a student with no
    * contract has nothing to change. Say so instead of reporting success and
    * leaving the request closed over a change that never happened.
    */

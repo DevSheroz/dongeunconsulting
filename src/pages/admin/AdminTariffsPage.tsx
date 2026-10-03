@@ -4,7 +4,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { TariffMatrix } from '../../components/finance/TariffMatrix';
 import { PendingTariffRequestsWidget } from '../../components/crm/PendingTariffRequestsWidget';
 
-/** /admin/tariffs — pending tariff change requests (if any), then the shared tariff matrix. */
+/** /admin/tariffs - pending tariff change requests (if any), then the shared tariff matrix. */
 export const AdminTariffsPage: React.FC = () => (
   <div className="space-y-6">
     <PageHeader

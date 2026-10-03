@@ -29,7 +29,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
   const [phone, setPhone] = useState('+998 ');
   const [telegram, setTelegram] = useState('');
   const [dob, setDob] = useState('');
-  const [interestedProgram, setInterestedProgram] = useState('TIL KURSI — TOPIKSIZ');
+  const [interestedProgram, setInterestedProgram] = useState('TIL KURSI - TOPIKSIZ');
   const [topikLevel, setTopikLevel] = useState('Yo‘q');
   const [skaLevel, setSkaLevel] = useState('Yo‘q');
   const [ieltsScore, setIeltsScore] = useState('Yo‘q');
@@ -55,7 +55,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setPhone(initialLead.phone || '+998 ');
       setTelegram(initialLead.telegram || '');
       setDob(initialLead.dob || '');
-      setInterestedProgram(initialLead.interested_program || 'TIL KURSI — TOPIKSIZ');
+      setInterestedProgram(initialLead.interested_program || 'TIL KURSI - TOPIKSIZ');
       setTopikLevel(initialLead.topik_level || 'Yo‘q');
       setSkaLevel(initialLead.ska_level || 'Yo‘q');
       setIeltsScore(initialLead.ielts_score || 'Yo‘q');
@@ -69,7 +69,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
           : []
       );
       // Leads saved before ids existed, and the two whose name matched more
-      // than one university, have none — the picker simply starts empty for
+      // than one university, have none - the picker simply starts empty for
       // those and the stored names stay visible until it is set again.
       setDesiredUniversityIds(initialLead.desired_university_ids || []);
       setDesiredMajor(initialLead.desired_major || '');
@@ -88,7 +88,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setPhone('+998 ');
       setTelegram('');
       setDob('');
-      setInterestedProgram('TIL KURSI — TOPIKSIZ');
+      setInterestedProgram('TIL KURSI - TOPIKSIZ');
       setTopikLevel('Yo‘q');
       setIeltsScore('Yo‘q');
       setDesiredUniversity('');
@@ -119,7 +119,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       ska_level: skaLevel,
       ielts_score: ieltsScore,
       // The first pick stays in desired_university so everything reading that
-      // field — the student record above all — keeps working unchanged.
+      // field - the student record above all - keeps working unchanged.
       desired_university: desiredUniversities[0] || desiredUniversity || '',
       desired_universities: desiredUniversities,
       desired_university_ids: desiredUniversityIds,
@@ -305,12 +305,12 @@ export const LeadModal: React.FC<LeadModalProps> = ({
               onChange={(e) => setInterestedProgram(e.target.value)}
               className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none font-semibold"
             >
-              <option value="TIL KURSI — TOPIKSIZ">TIL KURSI — TOPIKSIZ</option>
-              <option value="TIL KURSI — TOPIK 1">TIL KURSI — TOPIK 1</option>
-              <option value="KASBIY TA’LIM — TOPIK 2 / IELTS 5.5">KASBIY TA’LIM — TOPIK 2 / IELTS 5.5</option>
+              <option value="TIL KURSI - TOPIKSIZ">TIL KURSI - TOPIKSIZ</option>
+              <option value="TIL KURSI - TOPIK 1">TIL KURSI - TOPIK 1</option>
+              <option value="KASBIY TA’LIM - TOPIK 2 / IELTS 5.5">KASBIY TA’LIM - TOPIK 2 / IELTS 5.5</option>
               <option value="KASBIY TA’LIM ELECTRON VIZA">KASBIY TA’LIM ELECTRON VIZA</option>
-              <option value="BAKALAVR — TOPIK 3 / IELTS 5.5">BAKALAVR — TOPIK 3 / IELTS 5.5</option>
-              <option value="MAGISTRATURA — TOPIK 3 / IELTS 5.5">MAGISTRATURA — TOPIK 3 / IELTS 5.5</option>
+              <option value="BAKALAVR - TOPIK 3 / IELTS 5.5">BAKALAVR - TOPIK 3 / IELTS 5.5</option>
+              <option value="MAGISTRATURA - TOPIK 3 / IELTS 5.5">MAGISTRATURA - TOPIK 3 / IELTS 5.5</option>
             </select>
           </div>
 
@@ -337,7 +337,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               SKA Darajasi
             </label>
-            {/* Sejong Korean Language Assessment — named tiers, not numbers. */}
+            {/* Sejong Korean Language Assessment - named tiers, not numbers. */}
             <select
               value={skaLevel}
               onChange={(e) => setSkaLevel(e.target.value)}

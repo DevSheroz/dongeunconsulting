@@ -131,7 +131,7 @@ export const StudentDashboard: React.FC = () => {
       return;
     }
     if (!isSupabaseConfigured() || !supabase) {
-      alert('Supabase ulanmagan — rasm saqlanmadi.');
+      alert('Supabase ulanmagan - rasm saqlanmadi.');
       return;
     }
 
@@ -267,8 +267,8 @@ export const StudentDashboard: React.FC = () => {
           <div className="text-xl font-black text-slate-900 mt-1">{formatCurrency(contractTotal)}</div>
           <div className="text-xs text-slate-500 mt-0.5">
             {hasContract
-              ? `Shartnoma kodi: ${contract?.contract_code || '—'}`
-              : 'Shartnoma hali tuzilmagan — konsultantingizga murojaat qiling'}
+              ? `Shartnoma kodi: ${contract?.contract_code || '-'}`
+              : 'Shartnoma hali tuzilmagan - konsultantingizga murojaat qiling'}
           </div>
         </div>
 

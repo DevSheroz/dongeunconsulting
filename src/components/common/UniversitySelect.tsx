@@ -8,13 +8,13 @@ interface UniversitySelectProps {
   value: string;
   onChange: (universityName: string) => void;
   /**
-   * Opt-in multi-select. Existing single-select callers are unaffected — a lead
+   * Opt-in multi-select. Existing single-select callers are unaffected - a lead
    * may name several target universities, a student has one.
    */
   multiple?: boolean;
   /**
-   * Selected university ids. Names are ambiguous — three universities appear
-   * twice, once per programme level — so selection is tracked by id.
+   * Selected university ids. Names are ambiguous - three universities appear
+   * twice, once per programme level - so selection is tracked by id.
    */
   selectedIds?: string[];
   /** Emits the full records, so a caller can store ids and display names. */
@@ -118,7 +118,7 @@ export const UniversitySelect: React.FC<UniversitySelectProps> = ({
           {multiple ? (
             selectedItems.length > 0 ? (
               <span className="font-semibold text-slate-900 truncate">
-                {selectedItems.length} ta tanlandi — {selectedItems.map((u) => u.name).join(', ')}
+                {selectedItems.length} ta tanlandi - {selectedItems.map((u) => u.name).join(', ')}
               </span>
             ) : (
               <span className="text-slate-400">Universitetlarni tanlang (bir nechta)</span>

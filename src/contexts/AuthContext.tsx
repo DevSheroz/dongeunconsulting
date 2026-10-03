@@ -13,7 +13,7 @@ import {
  * AUTHENTICATION
  *
  * Supabase Auth is the only way in. The previous implementation tried four
- * sources in turn — a hardcoded DEMO_USERS table, then Supabase, then employee
+ * sources in turn - a hardcoded DEMO_USERS table, then Supabase, then employee
  * records in localStorage, then students matched on a `Parol:` line inside a
  * free-text notes field. Any of the three fallbacks would authenticate someone
  * with no server-side session at all, which is why creating staff appeared to
@@ -25,13 +25,13 @@ import {
  *      session was stored, silently authenticating every first-time visitor as
  *      a CONSULTANT.
  *   2. A `useEffect` signed in with a shared hardcoded password and, on
- *      failure, called signUp() — retrying once a minute forever. It created
+ *      failure, called signUp() - retrying once a minute forever. It created
  *      unconfirmed accounts with no profile row and exhausted the project's
  *      email quota, which in turn blocked genuine password recovery.
  *   3. Passwords were compared against localStorage records in the browser.
  *
  * localStorage still holds the session (dongeun_auth_user), which is what it
- * is for. It no longer holds credentials or acts as an authority on identity —
+ * is for. It no longer holds credentials or acts as an authority on identity -
  * the profile row in public.users decides the role, and RLS enforces it.
  *
  * TWO-FACTOR
@@ -216,7 +216,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     captchaToken?: string
   ): Promise<LoginResult> => {
     if (!isSupabaseConfigured() || !supabase) {
-      return { success: false, error: 'Supabase ulanmagan — tizimga kirib bo‘lmaydi.' };
+      return { success: false, error: 'Supabase ulanmagan - tizimga kirib bo‘lmaydi.' };
     }
 
     const email = emailInput.trim().toLowerCase();
@@ -324,7 +324,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * when `file` is null. The profile row keeps only the storage path; screens
    * turn it into a signed URL with useAvatarUrl().
    *
-   * This used to write the image itself into avatar_url as a base64 data URI —
+   * This used to write the image itself into avatar_url as a base64 data URI -
    * megabytes inside a table row, copied into the cached session in
    * localStorage and sent to every client that read the users table.
    *

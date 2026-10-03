@@ -32,7 +32,7 @@ export const GroupsPage: React.FC = () => {
 
   /**
    * A group member is worth seeing as a person with a phone and an outstanding
-   * balance, not just a name — the card is where a consultant decides who to
+   * balance, not just a name - the card is where a consultant decides who to
    * chase. Balance comes from the student's contract; a student with no
    * contract has no figure to show rather than a misleading $0.
    */
@@ -71,8 +71,8 @@ export const GroupsPage: React.FC = () => {
   /**
    * Only staff can be responsible for a group. `employees` is every row in
    * public.users, students included, so the picker was offering the group's
-   * own members as its consultant. Consultants sort first — the field is
-   * "Mas'ul Konsultant" — with the other staff roles after them.
+   * own members as its consultant. Consultants sort first - the field is
+   * "Mas'ul Konsultant" - with the other staff roles after them.
    */
   const STAFF_ROLES = ['CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN'];
   const assignableStaff = employees
@@ -85,7 +85,7 @@ export const GroupsPage: React.FC = () => {
 
   /**
    * A <select> whose value matches no option renders the first one while state
-   * still holds the old value — so the group would be saved against a name the
+   * still holds the old value - so the group would be saved against a name the
    * operator never saw. Fall back to the first real option instead.
    */
   const selectedConsultant =
@@ -152,7 +152,7 @@ export const GroupsPage: React.FC = () => {
     alert(`✅ "${newGroup.name}" guruhi muvaffaqiyatli yaratildi!`);
   };
 
-  // Soft Delete (Move to Archive) — Allowed for all staff
+  // Soft Delete (Move to Archive) - Allowed for all staff
   const handleArchiveGroup = (groupId: string, groupNameStr: string) => {
     if (!confirm(`"${groupNameStr}" guruhini Arxivga ko'chirmoqchimisiz?`)) return;
 
@@ -169,7 +169,7 @@ export const GroupsPage: React.FC = () => {
     }
   };
 
-  // Restore Group from Archive — Only Admin & Director
+  // Restore Group from Archive - Only Admin & Director
   const handleRestoreGroup = (groupId: string, groupNameStr: string) => {
     if (!isManagementRole) return;
 
@@ -184,7 +184,7 @@ export const GroupsPage: React.FC = () => {
     alert(`🔄 "${groupNameStr}" guruhi Admin/Rahbar tomonidan qayta tiklandi!`);
   };
 
-  // Permanent Delete Group — Only Admin & Director
+  // Permanent Delete Group - Only Admin & Director
   const handlePermanentDelete = (groupId: string, groupNameStr: string) => {
     if (!isManagementRole) return;
     if (!confirm(`⚠️ DIQQAT! "${groupNameStr}" guruhini BUTUNLAY o'chirasizmi? Ushbu amalni ortga qaytarib bo'lmaydi!`)) return;
@@ -561,7 +561,7 @@ export const GroupsPage: React.FC = () => {
             <input
               type="text"
               required
-              placeholder="Masalan: Seul Til Kursi — Sentyabr 2026 Guruhi..."
+              placeholder="Masalan: Seul Til Kursi - Sentyabr 2026 Guruhi..."
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
               className="w-full text-xs rounded-lg border border-slate-300 p-2.5 text-slate-900 font-bold focus:outline-none focus:border-dongeun-royal"
@@ -678,7 +678,7 @@ export const GroupsPage: React.FC = () => {
         <Modal
           isOpen={!!assigningGroup}
           onClose={() => setAssigningGroup(null)}
-          title={<><UserPlus className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TALABA BIRIKTIRISH — {assigningGroup.name}</>}
+          title={<><UserPlus className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TALABA BIRIKTIRISH - {assigningGroup.name}</>}
           maxWidth="md"
         >
           <form onSubmit={handleAddStudentToGroup} className="space-y-4 text-xs text-slate-800">
@@ -722,7 +722,7 @@ export const GroupsPage: React.FC = () => {
         <Modal
           isOpen={!!viewDetailGroup}
           onClose={() => setViewDetailGroup(null)}
-          title={<><Info className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> GURUH BATAFSIL MA’LUMOTLARI — {viewDetailGroup.name}</>}
+          title={<><Info className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> GURUH BATAFSIL MA’LUMOTLARI - {viewDetailGroup.name}</>}
           maxWidth="md"
         >
           <div className="space-y-4 text-xs text-slate-800">

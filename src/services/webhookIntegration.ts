@@ -76,9 +76,9 @@ export const parseTelegramWebhookToLead = (payload: TelegramIncomingMessage) => 
     : '+998 90 000-00-00';
   const telegramHandle = from.username ? `@${from.username}` : `@DongEunConsulting_Fergana`;
 
-  let interestedProgram = 'TIL KURSI — TOPIKSIZ';
-  if (text.toLowerCase().includes('bakalavr')) interestedProgram = 'BAKALAVR — TOPIK 3 / IELTS 5.5';
-  else if (text.toLowerCase().includes('magistr')) interestedProgram = 'MAGISTRATURA — TOPIK 3 / IELTS 5.5';
+  let interestedProgram = 'TIL KURSI - TOPIKSIZ';
+  if (text.toLowerCase().includes('bakalavr')) interestedProgram = 'BAKALAVR - TOPIK 3 / IELTS 5.5';
+  else if (text.toLowerCase().includes('magistr')) interestedProgram = 'MAGISTRATURA - TOPIK 3 / IELTS 5.5';
   else if (text.toLowerCase().includes('viza') || text.toLowerCase().includes('kasb')) interestedProgram = 'KASBIY TA’LIM ELECTRON VIZA';
 
   return {
@@ -111,7 +111,7 @@ export const parseInstagramWebhookToLead = (payload: InstagramIncomingPayload) =
       last_name: 'Klient',
       phone: '+998 90 000-00-00',
       telegram: undefined,
-      interested_program: 'BAKALAVR — TOPIK 3 / IELTS 5.5',
+      interested_program: 'BAKALAVR - TOPIK 3 / IELTS 5.5',
       topik_level: 'Yo‘q',
       ielts_score: 'Yo‘q',
       lead_source: 'Instagram' as const,

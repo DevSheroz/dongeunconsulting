@@ -7,7 +7,7 @@
  * else are skipped silently, so pushing alone does not deploy. A deploy hook
  * builds the branch regardless of who wrote the commit.
  *
- * The hook URL is a secret — anyone holding it can trigger production builds —
+ * The hook URL is a secret - anyone holding it can trigger production builds -
  * so it lives in .env (gitignored) as VERCEL_DEPLOY_HOOK_URL. It is
  * deliberately not VITE_-prefixed: that prefix would bundle it into the client
  * and publish it.
@@ -68,7 +68,7 @@ if (branch && branch !== target) {
 // A hook builds the remote branch, so anything unpushed will not be included.
 const ahead = git(`rev-list --count origin/${target}..${target}`);
 if (ahead && ahead !== '0') {
-  console.warn(`⚠️  "${target}" da ${ahead} ta push qilinmagan commit bor — ular deploy bo‘lmaydi.`);
+  console.warn(`⚠️  "${target}" da ${ahead} ta push qilinmagan commit bor - ular deploy bo‘lmaydi.`);
 }
 
 const res = await fetch(hook, { method: 'POST' });
@@ -84,5 +84,5 @@ try {
   id = JSON.parse(body)?.job?.id || '';
 } catch {}
 
-console.log(`\n✓ Deploy boshlandi${id ? ` (job ${id})` : ''} — branch: ${target}`);
+console.log(`\n✓ Deploy boshlandi${id ? ` (job ${id})` : ''} - branch: ${target}`);
 console.log('  Holatini Vercel → Deployments bo‘limida kuzating.');

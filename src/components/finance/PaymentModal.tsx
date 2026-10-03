@@ -39,8 +39,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const [notes, setNotes] = useState('To‘lov qabul qilindi');
 
   /**
-   * Nothing here remounts between payments — the parents render PaymentModal
-   * unconditionally and only toggle isOpen — so the form has to be cleared on
+   * Nothing here remounts between payments - the parents render PaymentModal
+   * unconditionally and only toggle isOpen - so the form has to be cleared on
    * each open. Left alone, the second payment of a session reused the first
    * one's receipt reference and its amount.
    */
@@ -83,7 +83,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={<><CreditCard className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> To‘lov Qabul Qilish — {resolvedName}</>}
+      title={<><CreditCard className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> To‘lov Qabul Qilish - {resolvedName}</>}
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">

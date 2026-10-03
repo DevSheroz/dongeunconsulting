@@ -4,7 +4,7 @@ import { INSTAGRAM_BUSINESS_CONFIG, TELEGRAM_BUSINESS_CONFIG } from '../../servi
 import { useAuth } from '../../contexts/AuthContext';
 
 /**
- * The marquee is promotional — the centre's contacts, slogan and social links.
+ * The marquee is promotional - the centre's contacts, slogan and social links.
  * Students are its audience; staff already know the contacts, so for them it is
  * only noise along the bottom of every working screen.
  *

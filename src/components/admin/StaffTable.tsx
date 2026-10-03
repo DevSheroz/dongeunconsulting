@@ -34,8 +34,8 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
     return `${e.full_name} ${e.phone} ${e.username} ${e.email} ${e.specialization}`.toLowerCase().includes(query);
   });
 
-  // '—' is what the sync writes for "no position".
-  const position = (e: EmployeeRecord) => (e.specialization && e.specialization !== '—' ? e.specialization : '');
+  // '-' is what the sync writes for "no position".
+  const position = (e: EmployeeRecord) => (e.specialization && e.specialization !== '-' ? e.specialization : '');
 
   return (
     <section className={ui.card}>
@@ -118,7 +118,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
                     <td className={ui.td}>
                       <span className={roleBadgeClass(u.role)}>{u.role}</span>
                     </td>
-                    <td className={`${ui.td} tabular-nums text-slate-600`}>{u.phone || '—'}</td>
+                    <td className={`${ui.td} tabular-nums text-slate-600`}>{u.phone || '-'}</td>
                     <td className={`${ui.td} text-right`}>
                       <div className="flex items-center justify-end gap-1.5">
                         <button type="button" onClick={() => onEdit(u)} className={ui.secondaryButton}>
@@ -130,7 +130,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
                           onClick={() => onDelete(u.id)}
                           className={`${ui.iconButton} hover:!bg-[#FCEEF0] hover:!text-[#B3263A]`}
                           title="Xodimni o‘chirish"
-                          aria-label={`${u.full_name} — o‘chirish`}
+                          aria-label={`${u.full_name} - o‘chirish`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -168,7 +168,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
                     onClick={() => onDelete(u.id)}
                     className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl border border-[#D8E0EF] text-slate-500 transition-colors hover:border-[#B3263A] hover:bg-[#FCEEF0] hover:text-[#B3263A] cursor-pointer"
                     title="Xodimni o‘chirish"
-                    aria-label={`${u.full_name} — o‘chirish`}
+                    aria-label={`${u.full_name} - o‘chirish`}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

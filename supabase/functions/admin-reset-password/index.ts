@@ -1,5 +1,5 @@
 /**
- * admin-reset-password — sets a new password for an existing account.
+ * admin-reset-password - sets a new password for an existing account.
  *
  * Changing someone else's password requires the service_role key, which
  * bypasses RLS and must never reach a browser. Editing the password field in
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   });
 
   // auth_role() is asked as the caller rather than read with the service key,
-  // so it applies exactly the rules RLS does — including returning NULL for an
+  // so it applies exactly the rules RLS does - including returning NULL for an
   // ADMIN session that has not passed 2FA once enforcement is switched on.
   const { data: callerRoleRaw } = await callerClient.rpc('auth_role');
   const callerProfile = { role: (callerRoleRaw as string | null) ?? '' };

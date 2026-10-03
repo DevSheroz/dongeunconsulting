@@ -1,5 +1,5 @@
 /**
- * admin-update-role — changes a user's role.
+ * admin-update-role - changes a user's role.
  *
  * Role is the only field RLS reads to decide what someone can see, so it is
  * not writable from the browser: `authenticated` has no UPDATE privilege on
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   });
 
   // auth_role() is asked as the caller rather than read with the service key,
-  // so it applies exactly the rules RLS does — including returning NULL for an
+  // so it applies exactly the rules RLS does - including returning NULL for an
   // ADMIN session that has not passed 2FA once enforcement is switched on.
   const { data: callerRoleRaw } = await callerClient.rpc('auth_role');
   const callerProfile = { role: (callerRoleRaw as string | null) ?? '' };
@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
   if (!target) return json({ error: 'Foydalanuvchi topilmadi' }, 404);
   if (target.role === role) return json({ success: true, unchanged: true });
 
-  // Never leave the system without an administrator — including by an admin
+  // Never leave the system without an administrator - including by an admin
   // demoting themselves.
   if (target.role === 'ADMIN' && role !== 'ADMIN') {
     const { count } = await admin
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
   if (updErr) return json({ error: `Rol o‘zgartirilmadi: ${updErr.message}` }, 400);
 
   // A CONSULTANT without a consultants row resolves to my_consultant_id() =
-  // NULL and would see zero students, so make sure one exists — the same thing
+  // NULL and would see zero students, so make sure one exists - the same thing
   // create-staff-user does when provisioning a consultant.
   if (role === 'CONSULTANT') {
     const { data: existing } = await admin

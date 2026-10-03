@@ -75,7 +75,7 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={<><Pencil className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TARIF PAKETINI TAHRIRLASH — {tariff.categoryTitle}</>}
+      title={<><Pencil className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TARIF PAKETINI TAHRIRLASH - {tariff.categoryTitle}</>}
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">

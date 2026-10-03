@@ -73,7 +73,7 @@ export const ExpensesManagerWidget: React.FC = () => {
   /**
    * expenses.date is a timestamptz, so a stored value arrives as
    * "2027-02-15T00:00:00+00:00". <input type="date"> accepts only a bare
-   * YYYY-MM-DD and renders blank for anything else — which is why editing an
+   * YYYY-MM-DD and renders blank for anything else - which is why editing an
    * expense showed an empty date field and, on save, wrote whatever the
    * browser made of "". Read the calendar day off the front of the string
    * rather than via new Date(), so the value cannot shift a day by timezone.

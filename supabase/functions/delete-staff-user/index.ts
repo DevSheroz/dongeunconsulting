@@ -1,11 +1,11 @@
 /**
- * delete-staff-user — removes both halves of an account.
+ * delete-staff-user - removes both halves of an account.
  *
  * The counterpart to create-staff-user. Deleting only the public.users profile
  * would leave a working credential behind: the person could still authenticate,
  * they would simply have no role. Deleting only the auth.users row would leave
  * an orphan profile. Both must go, and only the service_role key can touch
- * auth.users — hence an Edge Function.
+ * auth.users - hence an Edge Function.
  *
  * activity_logs.user_id is ON DELETE SET NULL and carries user_name as text, so
  * the audit trail survives with the actor's name intact.
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
   });
 
   // auth_role() is asked as the caller rather than read with the service key,
-  // so it applies exactly the rules RLS does — including returning NULL for an
+  // so it applies exactly the rules RLS does - including returning NULL for an
   // ADMIN session that has not passed 2FA once enforcement is switched on.
   const { data: callerRoleRaw } = await callerClient.rpc('auth_role');
   const callerProfile = { role: (callerRoleRaw as string | null) ?? '' };
@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
   }
 
   // Order matters: drop the credential first. If the profile delete then fails,
-  // the leftover is a role with no login — inert. The reverse would leave a
+  // the leftover is a role with no login - inert. The reverse would leave a
   // working login with no role.
   const { error: authErr } = await admin.auth.admin.deleteUser(targetId);
   if (authErr && !/not found/i.test(authErr.message)) {

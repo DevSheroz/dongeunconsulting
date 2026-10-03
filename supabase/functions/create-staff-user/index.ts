@@ -1,13 +1,13 @@
 /**
- * create-staff-user — provisions a real, loginable account.
+ * create-staff-user - provisions a real, loginable account.
  *
  * Creating an account for somebody else requires the service_role key, which
  * bypasses RLS completely and therefore must never reach a browser. This
  * function is the only place it lives.
  *
  * It performs both halves of a user in one call:
- *   1. auth.users     — the credential (this is what makes login possible)
- *   2. public.users    — the profile row carrying `role` (what RLS reads)
+ *   1. auth.users     - the credential (this is what makes login possible)
+ *   2. public.users    - the profile row carrying `role` (what RLS reads)
  * If the second fails, the first is deleted again so no orphan is left behind.
  *
  * Deploy:  supabase functions deploy create-staff-user
@@ -76,13 +76,13 @@ Deno.serve(async (req) => {
   });
 
   // auth_role() is asked as the caller rather than read with the service key,
-  // so it applies exactly the rules RLS does — including returning NULL for an
+  // so it applies exactly the rules RLS does - including returning NULL for an
   // ADMIN session that has not passed 2FA once enforcement is switched on.
   const { data: callerRoleRaw } = await callerClient.rpc('auth_role');
   const callerProfile = { role: (callerRoleRaw as string | null) ?? '' };
 
   // An ADMIN may create any role. Other staff may create STUDENT accounts and
-  // nothing else — converting a lead into a student is a call-centre job, and
+  // nothing else - converting a lead into a student is a call-centre job, and
   // it silently failed while this required an ADMIN.
   const CREATE_RIGHTS: Record<string, readonly Role[]> = {
     ADMIN: ALLOWED_ROLES,
@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
   }
 
   // ---------------------------------------------------------------
-  // 4. CREATE THE PROFILE ROW — and undo step 3 if it fails
+  // 4. CREATE THE PROFILE ROW - and undo step 3 if it fails
   // ---------------------------------------------------------------
   const { error: profileErr } = await admin.from('users').insert({
     id: newUserId,

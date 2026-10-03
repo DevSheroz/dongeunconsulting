@@ -26,13 +26,13 @@ export const ConsultantDashboard: React.FC = () => {
   const deleteStudent = centralData?.deleteStudent;
   const consultants = centralData?.consultants || [];
 
-  /** The consultants row for whoever is signed in — what RLS matches on. */
+  /** The consultants row for whoever is signed in - what RLS matches on. */
   const myConsultantId = consultants.find((c: any) => c?.user_id === user?.id)?.id;
 
   /**
    * Removing a student takes their contracts, payments, documents, follow-ups
    * and roadmap progress with them, so the confirmation spells that out. The
-   * server refuses anything the caller may not delete — a consultant may only
+   * server refuses anything the caller may not delete - a consultant may only
    * remove a student assigned to them.
    */
   const handleDeleteStudent = async (student: any, e: React.MouseEvent) => {
@@ -86,7 +86,7 @@ export const ConsultantDashboard: React.FC = () => {
   /**
    * ADMIN and DIRECTOR may remove anyone; a consultant their own students,
    * plus unassigned ones that have not paid anything. Mirrors the
-   * students_delete policy — the server is still the authority, this just
+   * students_delete policy - the server is still the authority, this just
    * hides a button that would always be refused.
    */
   const canDelete = (student: any) =>

@@ -9,7 +9,7 @@ import logoShield from '../../../assets/logo-shield.webp';
 /**
  * Sections for the ADMIN menu. Purely presentational: the links themselves
  * still come from getNavLinks('ADMIN'), so a link added there shows up here
- * without touching this file — anything not listed lands in "Boshqa".
+ * without touching this file - anything not listed lands in "Boshqa".
  */
 const SECTIONS: { title: string; paths: string[] }[] = [
   { title: 'Asosiy', paths: ['/admin', '/profile'] },
@@ -35,7 +35,7 @@ const groupLinks = (links: NavItem[]) => {
 
 /*
  * Collapsing must not move anything: only the sidebar's width animates and the
- * overflow clips the rest. So every element keeps the same box in both states —
+ * overflow clips the rest. So every element keeps the same box in both states -
  * icons sit at a fixed x (centred in the 80px rail), labels never unmount or
  * wrap (whitespace-nowrap) and only fade, section titles keep their height.
  * Swapping layouts on toggle is what made it jump.
@@ -70,7 +70,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         className="pointer-events-none absolute -top-24 left-0 h-56 w-[22rem] rounded-full bg-white/[0.09] blur-3xl"
       />
 
-      {/* Brand — the 51px-wide shield sits centred in the 80px rail */}
+      {/* Brand - the 51px-wide shield sits centred in the 80px rail */}
       <div className="relative flex h-[7.5rem] flex-shrink-0 items-center gap-3.5 pl-[14px]">
         <img src={logoShield} alt="" width={171} height={240} className="h-[4.5rem] w-auto flex-shrink-0" />
         <span className={`h-16 w-px flex-shrink-0 bg-white/30 ${fade(collapsed)}`} aria-hidden="true" />
@@ -146,7 +146,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         ))}
       </nav>
 
-      {/* User card — the avatar stays centred in the rail; the text and logout
+      {/* User card - the avatar stays centred in the rail; the text and logout
           fade (logout is always in the top bar too) */}
       <div className="relative flex-shrink-0 border-t border-white/10 px-3 pt-3 pb-4">
         <div

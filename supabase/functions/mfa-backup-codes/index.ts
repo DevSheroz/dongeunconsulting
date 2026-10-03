@@ -1,5 +1,5 @@
 /**
- * mfa-backup-codes — one-time recovery codes for TOTP two-factor auth.
+ * mfa-backup-codes - one-time recovery codes for TOTP two-factor auth.
  *
  * Supabase Auth has TOTP but no backup codes, so they live here:
  *
@@ -204,7 +204,7 @@ Deno.serve(async (req) => {
     await admin.from('activity_logs').insert({
       user_id: userId,
       user_name: caller.user.email ?? null,
-      action: 'Zaxira kod ishlatildi — 2FA qurilmasi o‘chirildi',
+      action: 'Zaxira kod ishlatildi - 2FA qurilmasi o‘chirildi',
       entity: 'Auth',
       entity_id: userId,
     });

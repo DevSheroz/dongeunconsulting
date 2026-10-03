@@ -55,7 +55,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
   /**
    * The package list used to be three hardcoded options that did not exist in
    * the price list, and the contract's tariff_name was then guessed back from
-   * the amount — so every $1,200 contract was labelled "Bakalavr / Til Kursi"
+   * the amount - so every $1,200 contract was labelled "Bakalavr / Til Kursi"
    * even when it was the Magistratura or Kasbiy Ta'lim package at the same
    * price. Both now come from tariff_packages.
    */
@@ -95,7 +95,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
 
   const handleAutoGenerate = () => {
     // The 4-digit suffix only keeps the login unique; it is not a secret. The
-    // password comes from generateTempPassword() — it used to be `DE${pin}!`,
+    // password comes from generateTempPassword() - it used to be `DE${pin}!`,
     // i.e. one of 9,000 guessable values, sharing its digits with the login.
     const randomPin = Math.floor(1000 + Math.random() * 9000);
     setUsername(`${firstName.toLowerCase()}${randomPin}`);
@@ -107,7 +107,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
     // The real name, not the 'talaba user' placeholder firstName/lastName fall back to.
     const studentName = `${lead?.first_name || ''} ${lead?.last_name || ''}`.trim();
     const text =
-      `DONG-EUN CONSULTING — Talaba Kabineti\n` +
+      `DONG-EUN CONSULTING - Talaba Kabineti\n` +
       (studentName ? `🎓 Talaba: ${studentName}\n` : '') +
       `🔗 Sayt: ${LOGIN_URL}\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD`;
     navigator.clipboard.writeText(text);
@@ -116,7 +116,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
   };
 
   const handleSendTelegram = () => {
-    const message = `🇰🇷 DONG-EUN CONSULTING — Talaba Shaxsiy Kabineti\n\nHurmatli ${firstName} ${lastName},\nSizning shaxsiy kabinet rekvizitlaringiz va shartnoma summasi tayyor bo‘ldi:\n\n🌐 Tizim havolasi: ${LOGIN_URL}\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD\n\nSavollar bo‘lsa konsultatsiya markazimizga murojaat qiling: +998 87 105-17-70`;
+    const message = `🇰🇷 DONG-EUN CONSULTING - Talaba Shaxsiy Kabineti\n\nHurmatli ${firstName} ${lastName},\nSizning shaxsiy kabinet rekvizitlaringiz va shartnoma summasi tayyor bo‘ldi:\n\n🌐 Tizim havolasi: ${LOGIN_URL}\n👤 Login: ${username}\n🔑 Parol: ${password}\n💵 Shartnoma summasi: $${contractAmount} USD\n\nSavollar bo‘lsa konsultatsiya markazimizga murojaat qiling: +998 87 105-17-70`;
     const tgUser = (lead?.telegram || '').trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//, '');
 
     if (tgUser) {
@@ -154,7 +154,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={<><GraduationCap className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TALABAGA AYLANTIRISH — {firstName} {lastName}</>}
+      title={<><GraduationCap className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TALABAGA AYLANTIRISH - {firstName} {lastName}</>}
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
@@ -194,8 +194,12 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
                 onChange={(e) => {
                   const picked = e.target.value;
                   setTariffName(picked);
-                  const [cat, nm] = picked.split(' — ');
-                  const pkg = tariffs.find((c) => c.title === cat)?.items.find((i) => i.name === nm);
+                  // Match the whole "category - package" value. Splitting it on the
+                  // separator never worked: category titles contain one themselves
+                  // ("1. TIL KURSI - TOPIKSIZ"), so the price was never filled in.
+                  const pkg = tariffs
+                    .flatMap((c) => c.items.map((i) => ({ key: `${c.title} - ${i.name}`, item: i })))
+                    .find((x) => x.key === picked)?.item;
                   // A negotiable package leaves the amount as typed.
                   if (pkg) {
                     const value = priceToNumber(pkg.price);
@@ -204,11 +208,11 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
                 }}
                 className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2 font-bold text-slate-900 focus:border-dongeun-royal focus:outline-none"
               >
-                <option value="">— Tarif paketini tanlang —</option>
+                <option value="">- Tarif paketini tanlang -</option>
                 {tariffs.map((cat) => (
                   <optgroup key={cat.title} label={cat.title}>
                     {cat.items.map((item) => (
-                      <option key={`${cat.title} — ${item.name}`} value={`${cat.title} — ${item.name}`}>
+                      <option key={`${cat.title} - ${item.name}`} value={`${cat.title} - ${item.name}`}>
                         {item.name} ({item.price})
                       </option>
                     ))}
@@ -303,7 +307,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
             icon={<Send className="w-3.5 h-3.5 text-blue-500" />}
             className="flex-1 text-xs justify-center border-blue-200 bg-blue-50/50 text-blue-800"
           >
-            {telegramCopied ? 'Xabar nusxalandi — chatga joylang' : 'Telegram Orqali Yuborish'}
+            {telegramCopied ? 'Xabar nusxalandi - chatga joylang' : 'Telegram Orqali Yuborish'}
           </Button>
         </div>
 

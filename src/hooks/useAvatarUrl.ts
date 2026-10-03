@@ -4,12 +4,12 @@ import { getSignedAvatarUrl } from '../lib/supabase';
 /**
  * avatar_url holds a path in the private `avatars` bucket, so it has to be
  * exchanged for a signed URL before an <img> can show it. Never store the
- * signed URL — it expires.
+ * signed URL - it expires.
  *
  * Every upload gets a new path, so a path's image never changes and its signed
  * URL can be shared by every avatar on screen until shortly before it expires.
  *
- * Values written before the bucket was used — data: URIs and absolute URLs —
+ * Values written before the bucket was used - data: URIs and absolute URLs -
  * are returned as they are until the person uploads a new photo.
  */
 

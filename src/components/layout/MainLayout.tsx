@@ -21,7 +21,7 @@ export const MainLayout: React.FC = () => {
   const fullName = user?.full_name || 'Foydalanuvchi';
   const avatarLetter = fullName ? fullName.charAt(0) : 'U';
 
-  // Shared with the desktop sidebar — see ./navLinks.
+  // Shared with the desktop sidebar - see ./navLinks.
 
   const navLinks = getNavLinks(role);
 

@@ -1,5 +1,5 @@
 -- ============================================================================
--- DONG-EUN CONSULTING — DATABASE SCHEMA
+-- DONG-EUN CONSULTING - DATABASE SCHEMA
 --
 -- Generated from the live database (project ylwsvaiboczdmkywzvpv) on
 -- 2026-09-06. Structure only: no seed rows, no demo users, no sample leads.
@@ -399,7 +399,7 @@ CREATE INDEX IF NOT EXISTS idx_notifications_student     ON public.notifications
 -- without being granted read access to public.consultants.
 ALTER TABLE public.students ADD COLUMN IF NOT EXISTS consultant_name TEXT;
 
--- MUTAXASSISLIK / LAVOZIMI: a staff member's job title. Purely descriptive —
+-- MUTAXASSISLIK / LAVOZIMI: a staff member's job title. Purely descriptive -
 -- permissions come from `role` alone. The edit form used to write this only to
 -- React state because the column did not exist, so every change was lost.
 -- Must precede the column-level GRANT on public.users below.
@@ -480,7 +480,7 @@ TO authenticated;
 -- person can see, so it is deliberately NOT writable by authenticated: with
 -- table-level UPDATE any signed-in user could PATCH their own row to ADMIN.
 -- It changes only through the ADMIN-gated admin-update-role Edge Function.
--- id and created_at are withheld for the same reason — nothing should rewrite
+-- id and created_at are withheld for the same reason - nothing should rewrite
 -- them.
 -- No INSERT/DELETE: accounts are created and removed only by Edge Functions.
 GRANT SELECT ON TABLE public.users TO authenticated;
@@ -531,7 +531,7 @@ END $$;
 --
 -- Because they are private, uploads persist a storage *path* and the client
 -- mints a short-lived signed URL at render time (getSignedAvatarUrl /
--- getSignedDocumentUrl). A signed URL must never be stored — it expires.
+-- getSignedDocumentUrl). A signed URL must never be stored - it expires.
 -- ============================================================================
 
 INSERT INTO storage.buckets (id, name, public) VALUES ('documents', 'documents', false) ON CONFLICT (id) DO NOTHING;
@@ -551,7 +551,7 @@ DROP POLICY IF EXISTS "Public Insert Avatars Storage"   ON storage.objects;
 --
 -- These columns hold a storage path ('<user_id>/avatar.jpg') or an absolute
 -- URL, never the file itself. Staff avatars used to be saved as base64 data:
--- URLs in users.avatar_url — one 768 KB photo that every staff browser then
+-- URLs in users.avatar_url - one 768 KB photo that every staff browser then
 -- re-downloaded with the staff list on each sync. The constraints make the
 -- database refuse that outright, whatever the client does.
 -- ============================================================================

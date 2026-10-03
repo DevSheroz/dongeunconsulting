@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-DONG-EUN CONSULTING — a single-page WEB-CRM for a Korea education consulting agency (Uzbekistan). React 18 + Vite + TypeScript + Tailwind, with Supabase (PostgreSQL, Realtime, Storage) as the optional backend.
+DONG-EUN CONSULTING - a single-page WEB-CRM for a Korea education consulting agency (Uzbekistan). React 18 + Vite + TypeScript + Tailwind, with Supabase (PostgreSQL, Realtime, Storage) as the optional backend.
 
-**All UI copy, enum values, and comments are in Uzbek.** Domain enums (`LeadStatus`, `payment_status`, `StageStatus`, …) are literal Uzbek strings with typographic apostrophes (`‘` U+2018, `’` U+2019), not ASCII `'`. Copy these exactly from `src/types/index.ts` — a mismatched apostrophe silently breaks status matching.
+**All UI copy, enum values, and comments are in Uzbek.** Domain enums (`LeadStatus`, `payment_status`, `StageStatus`, …) are literal Uzbek strings with typographic apostrophes (`‘` U+2018, `’` U+2019), not ASCII `'`. Copy these exactly from `src/types/index.ts` - a mismatched apostrophe silently breaks status matching.
 
 ## Commands
 
@@ -18,28 +18,28 @@ npm run preview
 npx tsc --noEmit   # typecheck (there is no typecheck script)
 ```
 
-There is **no test suite** and no test runner configured. `npm run lint` is defined in `package.json` but ESLint is not installed and there is no config — it fails. Either install ESLint or ignore the script; don't assume lint passes.
+There is **no test suite** and no test runner configured. `npm run lint` is defined in `package.json` but ESLint is not installed and there is no config - it fails. Either install ESLint or ignore the script; don't assume lint passes.
 
-Path alias `@/*` → `./src/*` (declared in both `vite.config.ts` and `tsconfig.json` — update both).
+Path alias `@/*` → `./src/*` (declared in both `vite.config.ts` and `tsconfig.json` - update both).
 
 ## Supabase setup
 
-Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. Apply `supabase/schema.sql` in the Supabase SQL Editor (it is idempotent — `CREATE TABLE IF NOT EXISTS` plus `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, so schema changes are appended as new `ALTER` statements rather than by editing existing `CREATE TABLE` blocks). It also creates the `documents` and `avatars` storage buckets.
+Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. Apply `supabase/schema.sql` in the Supabase SQL Editor (it is idempotent - `CREATE TABLE IF NOT EXISTS` plus `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, so schema changes are appended as new `ALTER` statements rather than by editing existing `CREATE TABLE` blocks). It also creates the `documents` and `avatars` storage buckets.
 
-**Four SQL files, applied in order:** `supabase/schema.sql` (tables, realtime, buckets — structure only, no policies), then `supabase/rls_policies.sql` (every access rule), then `supabase/mfa.sql` (backup codes, 2FA audit trail, the admin-2FA switch), then `supabase/retention.sql` (the pg_cron job pruning old activity logs). All idempotent. Re-running `rls_policies.sql` drops the policy `mfa.sql` creates, so always re-run `mfa.sql` after it.
+**Four SQL files, applied in order:** `supabase/schema.sql` (tables, realtime, buckets - structure only, no policies), then `supabase/rls_policies.sql` (every access rule), then `supabase/mfa.sql` (backup codes, 2FA audit trail, the admin-2FA switch), then `supabase/retention.sql` (the pg_cron job pruning old activity logs). All idempotent. Re-running `rls_policies.sql` drops the policy `mfa.sql` creates, so always re-run `mfa.sql` after it.
 
-**Never put a policy in `schema.sql`.** Until 2026-09-28 it created `FOR ALL TO authenticated USING (true)` policies ("authorization is enforced in the UI"), and `rls_policies.sql` had never been applied. Permissive policies OR together, so in production any signed-in STUDENT could read every passport and payment, and delete-then-reinsert their own `public.users` row as ADMIN — which every ADMIN-gated Edge Function then trusted. Section 0 of `rls_policies.sql` drops *every* policy in `public` before recreating them, so a stray permissive one cannot survive a re-run.
+**Never put a policy in `schema.sql`.** Until 2026-09-28 it created `FOR ALL TO authenticated USING (true)` policies ("authorization is enforced in the UI"), and `rls_policies.sql` had never been applied. Permissive policies OR together, so in production any signed-in STUDENT could read every passport and payment, and delete-then-reinsert their own `public.users` row as ADMIN - which every ADMIN-gated Edge Function then trusted. Section 0 of `rls_policies.sql` drops *every* policy in `public` before recreating them, so a stray permissive one cannot survive a re-run.
 
 Key invariants:
 
-- Role checks go through `SECURITY DEFINER` helpers — `auth_role()`, `is_staff()`, `is_manager()`, `is_admin()`, `can_see_student(uuid)`. Use these in new policies rather than re-querying `public.users`, or you get infinite policy recursion.
-- A user's role lives in `public.users.role`, keyed by the same UUID as their `auth.users` row. **No profile row means `auth_role()` returns NULL and the user can see nothing** — this is the first thing to check when a logged-in user gets empty screens.
+- Role checks go through `SECURITY DEFINER` helpers - `auth_role()`, `is_staff()`, `is_manager()`, `is_admin()`, `can_see_student(uuid)`. Use these in new policies rather than re-querying `public.users`, or you get infinite policy recursion.
+- A user's role lives in `public.users.role`, keyed by the same UUID as their `auth.users` row. **No profile row means `auth_role()` returns NULL and the user can see nothing** - this is the first thing to check when a logged-in user gets empty screens.
 - `anon` holds exactly one privilege: `INSERT` on `leads`, for the public consultation form on `/login`. It has no `SELECT` anywhere. Don't widen this.
 - `activity_logs` is append-only by design: insert for all authenticated (`user_id` defaults to and must equal `auth.uid()`), select for ADMIN, no update/delete privilege at all. The only deletion is the nightly `prune-activity-logs` pg_cron job (`retention.sql`), which drops rows older than 6 months. The client syncs just the newest 50 rows plus a count; `/admin/activity` pages the rest server-side.
 - `public.users` has no INSERT/DELETE for `authenticated`, and `role`/`id`/`created_at` are not in its column-level UPDATE grant. Accounts and roles change only through the Edge Functions.
 - A STUDENT may update their own `students` row, but the `students_guard_self_update` trigger rejects any change other than `avatar_url`.
 - Staff (all four roles) read all students; narrowing CONSULTANT to their own students is an open follow-up.
-- Storage buckets are **private**. `uploadDocumentFile()` / `uploadAvatarFile()` return a storage *path*, not a URL; call `getSignedDocumentUrl()` at render time. Never persist a signed URL — it expires. Paths must stay `<student_id>/…` and `<user_id>/…`, because the storage policies parse the first segment.
+- Storage buckets are **private**. `uploadDocumentFile()` / `uploadAvatarFile()` return a storage *path*, not a URL; call `getSignedDocumentUrl()` at render time. Never persist a signed URL - it expires. Paths must stay `<student_id>/…` and `<user_id>/…`, because the storage policies parse the first segment.
 - **Files never go into a table row.** Upload to a bucket and store the path. No base64 / `data:` URLs in any column: staff avatars were once saved that way, and one 768 KB photo was re-downloaded by every staff browser on each sync. `users.avatar_url`, `students.avatar_url` and `documents.file_url` carry `CHECK` constraints (`*_not_inline`, end of `schema.sql`) that reject `data:` and `blob:` values, and `activity_logs_no_inline_files` does the same for logged before/after records; give any new file column the same constraint.
 - The client must keep `persistSession: true` / `autoRefreshToken: true` in `src/lib/supabase.ts`. With those off the JWT is discarded, `auth.uid()` is NULL server-side, and every query returns zero rows.
 
@@ -53,7 +53,7 @@ Every entity the app renders is a database row. `src/lib/supabase.ts` exports
 localStorage holds exactly three things, none of them application data: the
 cached session (`dongeun_auth_user`), a cache-busting tag
 (`dongeun_cache_version`), and the remembered login email
-(`dongeun_saved_email`, written only after a successful sign-in — never the
+(`dongeun_saved_email`, written only after a successful sign-in - never the
 password). supabase-js manages its own `dongeun_supabase_auth_token`.
 **Do not add data keys back.** The app spent its
 early life with each browser as its own database: records existed in one
@@ -63,8 +63,8 @@ could not log in from anywhere.
 - `src/lib/cloudSync.ts` holds the one-time migration that lifted the last
   browser-held stores into Postgres and then cleared the retired keys. It runs
   once per browser and is a no-op afterwards.
-- Reference data — universities, tariff packages, sales scripts, flashcards,
-  quiz questions, Kanban columns — lives in its own tables and is read through
+- Reference data - universities, tariff packages, sales scripts, flashcards,
+  quiz questions, Kanban columns - lives in its own tables and is read through
   `src/lib/universities.ts`, `tariffs.ts`, `flashcards.ts`, `quizProgress.ts`.
   None of it is bundled.
 - Cross-device sync is `postgres_changes` realtime subscriptions, plus a
@@ -98,7 +98,7 @@ Four behaviours were removed and must not come back:
 2. A `useState` initializer returning `DEMO_USERS.konsultant.user`, which
    silently signed every first-time visitor in as a CONSULTANT.
 3. A `useEffect` that signed in with a shared hardcoded password and, on
-   failure, called `signUp()` — retrying once a minute forever. It created
+   failure, called `signUp()` - retrying once a minute forever. It created
    unconfirmed accounts and exhausted the project's auth email quota, which in
    turn blocked genuine password recovery.
 4. Passwords compared against localStorage records in the browser.
@@ -106,10 +106,10 @@ Four behaviours were removed and must not come back:
 Account changes go through Edge Functions, because only the `service_role` key
 may write to `auth.users` and it must never reach a browser:
 
-- `create-staff-user` — credential + profile together, rolling back the
+- `create-staff-user` - credential + profile together, rolling back the
   credential if the profile insert fails.
-- `delete-staff-user` — both halves, so no usable credential is left behind.
-- `admin-reset-password` — sets a real password. Without it, editing the
+- `delete-staff-user` - both halves, so no usable credential is left behind.
+- `admin-reset-password` - sets a real password. Without it, editing the
   password field only rewrites a local record while the real credential stays
   as it was.
 
@@ -120,7 +120,7 @@ though `UserRole` carries them; `PROVISIONABLE_ROLES` in `src/lib/supabase.ts`
 is the client-side mirror of that list.
 
 New passwords come from `generateTempPassword()` in `src/utils/formatters.ts`
-(crypto-random) — never a constant. Verify credential changes against the built
+(crypto-random) - never a constant. Verify credential changes against the built
 bundle, not just the source:
 
 ```bash
@@ -131,20 +131,20 @@ npm run build && grep -roE "admin123|talaba123|boshrahbar123|localhost:5173" dis
 
 TOTP is Supabase Auth's own (`supabase.auth.mfa.*`, wrapped in `src/lib/mfa.ts`). A session that passed TOTP has `aal: 'aal2'` in its JWT.
 
-- **Enforcement is server-side.** When `security_settings.enforce_admin_mfa` is true, `auth_role()` returns NULL for an ADMIN whose JWT is not aal2, so RLS shows them nothing. The Edge Functions resolve the caller's role with `callerClient.rpc('auth_role')` for the same reason — never read the caller's role with the service key, or 2FA is bypassed there. `ProtectedRoute` sending such an admin to `/setup-2fa` is only navigation.
+- **Enforcement is server-side.** When `security_settings.enforce_admin_mfa` is true, `auth_role()` returns NULL for an ADMIN whose JWT is not aal2, so RLS shows them nothing. The Edge Functions resolve the caller's role with `callerClient.rpc('auth_role')` for the same reason - never read the caller's role with the service key, or 2FA is bypassed there. `ProtectedRoute` sending such an admin to `/setup-2fa` is only navigation.
 - The switch is `set_admin_mfa_enforced()` (Admin → Settings). It requires the caller to be on aal2 in both directions, and refuses to turn on while any ADMIN lacks a verified factor.
 - `login()` returns `mfaRequired` for anyone with a verified factor and holds the profile back until `verifyMfa()`. A reload mid-challenge signs out.
 - Backup codes: `mfa-backup-codes` Edge Function. Stored as SHA-256 hashes in `mfa_backup_codes` (no API access at all). `generate` requires aal2; `redeem` (5 failures / 15 min per user, 20 per IP) deletes the user's TOTP factors so they can sign in and re-enrol. Events go to `auth_security_events` (ADMIN-readable).
 
 ### Login protection
 
-Sign-in, sign-up and OTP endpoints are Supabase Auth's, not ours; their rate limits and CAPTCHA are configured in the dashboard (Authentication → Rate Limits / Attack Protection). The Turnstile widget (`src/components/auth/Turnstile.tsx`) renders only when `VITE_TURNSTILE_SITE_KEY` is set — deploy that **before** enabling CAPTCHA in Supabase, or every sign-in fails. The login page's doubling delay after 3 failures is UX, not a control. Per-account lockout needs the Password Verification Hook, which is Teams/Enterprise only; the project is on Free.
+Sign-in, sign-up and OTP endpoints are Supabase Auth's, not ours; their rate limits and CAPTCHA are configured in the dashboard (Authentication → Rate Limits / Attack Protection). The Turnstile widget (`src/components/auth/Turnstile.tsx`) renders only when `VITE_TURNSTILE_SITE_KEY` is set - deploy that **before** enabling CAPTCHA in Supabase, or every sign-in fails. The login page's doubling delay after 3 failures is UX, not a control. Per-account lockout needs the Password Verification Hook, which is Teams/Enterprise only; the project is on Free.
 
-The session JWT lives in localStorage because supabase-js must attach it to every PostgREST/Storage/Realtime call from the browser; an httpOnly cookie would need a server proxying all of them. The mitigation is the CSP in `vercel.json` (mirrored in `netlify.toml`) — keep `script-src` free of `'unsafe-inline'`, and add any new external origin there or it will be blocked in production.
+The session JWT lives in localStorage because supabase-js must attach it to every PostgREST/Storage/Realtime call from the browser; an httpOnly cookie would need a server proxying all of them. The mitigation is the CSP in `vercel.json` (mirrored in `netlify.toml`) - keep `script-src` free of `'unsafe-inline'`, and add any new external origin there or it will be blocked in production.
 
 ### Roles and routing
 
-Five roles: `STUDENT`, `CONSULTANT`, `CALL_CENTER`, `DIRECTOR`, `ADMIN`. `App.tsx` declares a large, deliberately redundant route table — each role gets its own path prefix (`/consultant/...`, `/director/...`, `/admin/...`) that often renders the *same* dashboard component with a different `allowedRoles` list on `ProtectedRoute`. Adding a page usually means adding it under several prefixes. `ProtectedRoute` redirects an unauthorized role to `getRolePath(role)` rather than to an error page.
+Five roles: `STUDENT`, `CONSULTANT`, `CALL_CENTER`, `DIRECTOR`, `ADMIN`. `App.tsx` declares a large, deliberately redundant route table - each role gets its own path prefix (`/consultant/...`, `/director/...`, `/admin/...`) that often renders the *same* dashboard component with a different `allowedRoles` list on `ProtectedRoute`. Adding a page usually means adding it under several prefixes. `ProtectedRoute` redirects an unauthorized role to `getRolePath(role)` rather than to an error page.
 
 ### Domain flow
 
@@ -154,11 +154,11 @@ Lead → `convertLeadToStudent()` → Student + Contract, then per-student **16 
 
 ### Notable dead/partial code
 
-- `public/sw.js` and `public/manifest.json` exist but no service worker is ever registered — PWA support is incomplete.
+- `public/sw.js` and `public/manifest.json` exist but no service worker is ever registered - PWA support is incomplete.
 - `src/services/webhookIntegration.ts` only *parses* Telegram/Instagram payloads into lead shapes; there is no server receiving those webhooks.
 - `uploadDocumentFile()` is exported but never called: the `documents` table tracks status while no file ever reaches the bucket.
 - Deploy configs exist for both Netlify (`netlify.toml`, `public/_redirects`) and Vercel (`vercel.json`); both just do SPA fallback to `index.html`.
 
 ## Styling
 
-Tailwind with a custom `dongeun` color scale (`dongeun-navy`, `dongeun-gold`, `dongeun-royal`, …) in `tailwind.config.js`. Note `dongeun-gold` is actually `#38BDF8` sky blue — the name is historical. Icons are `lucide-react`; conditional classes via `clsx` + `tailwind-merge`.
+Tailwind with a custom `dongeun` color scale (`dongeun-navy`, `dongeun-gold`, `dongeun-royal`, …) in `tailwind.config.js`. Note `dongeun-gold` is actually `#38BDF8` sky blue - the name is historical. Icons are `lucide-react`; conditional classes via `clsx` + `tailwind-merge`.

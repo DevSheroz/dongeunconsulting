@@ -12,7 +12,7 @@ import { ui } from '../../components/layout/admin/adminUi';
 const RECENT_LOGS = 8;
 
 /**
- * /admin — the ADMIN home: what needs attention, with links into the pages
+ * /admin - the ADMIN home: what needs attention, with links into the pages
  * that handle it. It owns no workflows of its own; staff live on
  * /admin/employees, tariffs on /admin/tariffs, logs on /admin/activity and
  * 2FA on /admin/settings, each reached from the sidebar.
@@ -52,7 +52,7 @@ export const AdminDashboard: React.FC = () => {
     { label: 'Xodimlar', value: employees.length, hint: 'Xodimlar va rollar', to: '/admin/employees', icon: Users },
     {
       label: '2FA yoqilmagan adminlar',
-      value: adminsWithout2fa ?? '—',
+      value: adminsWithout2fa ?? '-',
       hint: 'Xavfsizlik',
       to: '/admin/settings',
       icon: mfaAlert ? ShieldAlert : ShieldCheck,
@@ -71,7 +71,7 @@ export const AdminDashboard: React.FC = () => {
         description="E’tibor talab qiladigan narsalar shu yerda. Har bir bo‘limga chap menyudan o‘ting."
       />
 
-      {/* Stats — each one opens the page that deals with it */}
+      {/* Stats - each one opens the page that deals with it */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map(({ label, value, hint, to, icon: Icon, alert }) => (
           <Link

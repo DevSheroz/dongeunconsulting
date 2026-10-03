@@ -91,7 +91,7 @@ export const LoginPage: React.FC = () => {
   /**
    * Remembered email.
    *
-   * A convenience — never the password,
+   * A convenience - never the password,
    * which is not stored anywhere on the device. It is written only after a
    * successful sign-in, so a typo is never remembered, and clearing the
    * checkbox erases it immediately.
@@ -121,7 +121,7 @@ export const LoginPage: React.FC = () => {
    * Neither is the security boundary: Supabase Auth rate-limits sign-ins per
    * IP and, once CAPTCHA is enabled in the dashboard, rejects any attempt
    * without a valid Turnstile token. These only make the page behave well
-   * against those limits — a delay that doubles after the third failure
+   * against those limits - a delay that doubles after the third failure
    * (2s, 4s, 8s … capped at 60s) so a mistyped password doesn't burn through
    * the server-side allowance.
    */
@@ -217,7 +217,7 @@ export const LoginPage: React.FC = () => {
 
       {/* ═══ BREND PANELI ═══ */}
       <aside className="relative isolate overflow-hidden bg-[#1A47B8] text-white lg:sticky lg:top-0 lg:h-[100dvh]">
-        {/* 동은 — agentlik nomi hangulda */}
+        {/* 동은 - agentlik nomi hangulda */}
         <span
           aria-hidden="true"
           className="font-hangul pointer-events-none absolute -z-10 select-none whitespace-nowrap leading-none text-white/[0.06] -right-4 -bottom-6 text-[8rem] sm:text-[11rem] lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:right-4 lg:[writing-mode:vertical-rl] lg:text-[12rem] xl:right-8 xl:text-[14rem]"
@@ -273,7 +273,7 @@ export const LoginPage: React.FC = () => {
               </h2>
               <p className="mt-2 text-[15px] leading-relaxed text-slate-600">
                 {useBackup
-                  ? 'Zaxira kodlaringizdan birini kiriting (masalan: abcde-12345). Kod bir marta ishlaydi va authenticator qurilmangiz o‘chiriladi — keyin 2FA ni qayta yoqing.'
+                  ? 'Zaxira kodlaringizdan birini kiriting (masalan: abcde-12345). Kod bir marta ishlaydi va authenticator qurilmangiz o‘chiriladi - keyin 2FA ni qayta yoqing.'
                   : 'Authenticator ilovangizdagi 6 xonali kod.'}
               </p>
             </>
@@ -411,11 +411,11 @@ export const LoginPage: React.FC = () => {
             </form>
           )}
 
-          {/* Bepul maslahat — yangi mijozlar uchun */}
+          {/* Bepul maslahat - yangi mijozlar uchun */}
           <div className="mt-10 border-t border-[#D8E0EF] pt-8">
             <p className="text-[15px] font-semibold text-[#0F1B3D]">Hali talabamiz emasmisiz?</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">
-              3 daqiqalik so‘rovnomani to‘ldiring — mutaxassisimiz siz bilan bog‘lanadi.
+              3 daqiqalik so‘rovnomani to‘ldiring - mutaxassisimiz siz bilan bog‘lanadi.
             </p>
             <button
               type="button"

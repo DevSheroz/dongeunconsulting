@@ -89,7 +89,7 @@ export const AdminMfaPolicy: React.FC = () => {
                 ? 'Parol bilangina kirgan ADMIN sessiyasi ma’lumotlarni ko‘ra olmaydi.'
                 : adminsWithout > 0
                 ? `Yoqishdan oldin ${adminsWithout} ta ADMIN 2FA ni yoqishi kerak (Profil sahifasida).`
-                : 'Barcha ADMINlarda 2FA bor — majburiy qilish mumkin.'}
+                : 'Barcha ADMINlarda 2FA bor - majburiy qilish mumkin.'}
             </p>
             {myLevel !== 'aal2' && (
               <p className="mt-1 text-[13px] font-medium text-amber-700">
@@ -145,7 +145,7 @@ export const AdminMfaPolicy: React.FC = () => {
                     </span>
                   )}
                 </td>
-                <td className={`${ui.td} tabular-nums text-slate-600`}>{r.has_totp ? r.backup_codes_left : '—'}</td>
+                <td className={`${ui.td} tabular-nums text-slate-600`}>{r.has_totp ? r.backup_codes_left : '-'}</td>
               </tr>
             ))}
           </tbody>

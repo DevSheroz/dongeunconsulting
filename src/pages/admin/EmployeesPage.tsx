@@ -82,7 +82,7 @@ export const EmployeesPage: React.FC = () => {
         }
         alert(
           `${data.full_name} uchun yangi parol o‘rnatildi.\n\n` +
-            'Parolni xodimga xavfsiz yetkazing — u boshqa hech qayerda saqlanmaydi.'
+            'Parolni xodimga xavfsiz yetkazing - u boshqa hech qayerda saqlanmaydi.'
         );
       }
       return;
@@ -98,7 +98,7 @@ export const EmployeesPage: React.FC = () => {
 
     // UserRole also carries BOSH_RAHBAR/RAHBAR, which the create-staff-user
     // Edge Function does not accept. The role dropdown never offers them, so
-    // this only guards against a caller reaching here with one — better a
+    // this only guards against a caller reaching here with one - better a
     // clear message than a 400 from the server.
     if (!PROVISIONABLE_ROLES.includes(data.role as ProvisionableRole)) {
       alert(
@@ -127,7 +127,7 @@ export const EmployeesPage: React.FC = () => {
     alert(
       `${data.full_name} muvaffaqiyatli yaratildi.\n\n` +
         `Kirish uchun EMAIL: ${data.email}\n` +
-        `Parolni xodimga xavfsiz yetkazing — u boshqa hech qayerda saqlanmaydi.`
+        `Parolni xodimga xavfsiz yetkazing - u boshqa hech qayerda saqlanmaydi.`
     );
   };
 

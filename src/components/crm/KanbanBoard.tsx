@@ -126,7 +126,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
   /**
    * leads.status is constrained to LEAD_STATUSES, so a column with any other
-   * name can be created but never receive a lead — the drop would be rejected
+   * name can be created but never receive a lead - the drop would be rejected
    * by the database. Refuse it up front instead of letting someone build a
    * column that silently does nothing.
    */
@@ -152,7 +152,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     *
     * A lead only appears on the board if its status matches a column name, so
     * deleting a column that still holds leads would make them invisible rather
-    * than deleting them — the exact failure that hid 32 leads earlier. The
+    * than deleting them - the exact failure that hid 32 leads earlier. The
     * column is therefore only removable once it is empty.
     *
     * Auto-discovery re-creates a column for any status found in the data, so a
@@ -345,7 +345,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                 key={columnStatus}
                 className="w-72 flex-shrink-0 bg-slate-100/80 rounded-xl border border-slate-200/80 p-3 flex flex-col min-h-[500px]"
               >
-                {/* Column Header — also the drag handle for reordering */}
+                {/* Column Header - also the drag handle for reordering */}
                 <div
                   draggable
                   onDragStart={(e) => {

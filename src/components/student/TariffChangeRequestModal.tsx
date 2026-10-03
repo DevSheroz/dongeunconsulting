@@ -66,8 +66,8 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
   }, [isOpen]);
 
   /**
-   * Package names repeat across categories — six categories each offer a
-   * "Standard Paket" — so the option value is the position, not the name.
+   * Package names repeat across categories - six categories each offer a
+   * "Standard Paket" - so the option value is the position, not the name.
    * Selecting by name would always resolve to the first match.
    */
   const options = useMemo(
@@ -76,8 +76,8 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
         cat.items.map((item, itemIdx) => ({
           key: `${catIdx}:${itemIdx}`,
           category: stripNumber(cat.title),
-          label: `${item.name} — ${item.price}`,
-          fullName: `${stripNumber(cat.title)} — ${item.name}`,
+          label: `${item.name} - ${item.price}`,
+          fullName: `${stripNumber(cat.title)} - ${item.name}`,
           price: item.price,
           numeric: toNumeric(item.price),
         }))
@@ -162,7 +162,7 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
                           value={`${catIdx}:${itemIdx}`}
                           className="font-medium bg-white text-slate-800"
                         >
-                          {item.name} — {item.price}
+                          {item.name} - {item.price}
                         </option>
                       ))}
                     </optgroup>

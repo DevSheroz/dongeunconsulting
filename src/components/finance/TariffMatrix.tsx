@@ -16,7 +16,7 @@ export const TariffMatrix: React.FC = () => {
 
   const [tariffs, setTariffs] = useState<TariffCategory[]>([]);
 
-  // Prices are shared reference data — one source, not one per browser.
+  // Prices are shared reference data - one source, not one per browser.
   // Distinguishes "nothing loaded yet" from "the table is genuinely empty".
   // The matrix used to be hardcoded so it could never be empty; now it can.
   const [isLoadingTariffs, setIsLoadingTariffs] = useState(true);
@@ -85,7 +85,7 @@ export const TariffMatrix: React.FC = () => {
 
     const ok = await saveTariffPackage(category.title, original.name, updated);
     if (!ok) {
-      alert('Tarif saqlanmadi. O‘zgarishlar faqat ekranda qoldi — sahifani yangilang.');
+      alert('Tarif saqlanmadi. O‘zgarishlar faqat ekranda qoldi - sahifani yangilang.');
     }
   };
 

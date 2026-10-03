@@ -50,7 +50,7 @@ export const supabase = client as any;
  *
  * Both buckets are private. Uploads therefore return a storage *path*, not a
  * URL, and the path is what gets persisted. A viewable URL is minted on demand
- * by the getSigned*Url helpers below and expires — never store one.
+ * by the getSigned*Url helpers below and expires - never store one.
  *
  * The buckets used to be public with a policy allowing anyone to upload, which
  * meant a student's passport scan was readable by anyone who knew or guessed
@@ -162,7 +162,7 @@ export interface CreateUserInput {
   role: ProvisionableRole;
   username?: string;
   phone?: string;
-  /** MUTAXASSISLIK / LAVOZIMI — a job title only; it never affects `role`. */
+  /** MUTAXASSISLIK / LAVOZIMI - a job title only; it never affects `role`. */
   specialization?: string;
   password?: string;
   send_invite?: boolean;
@@ -177,7 +177,7 @@ export interface CreateUserResult {
 
 export const createStaffUser = async (input: CreateUserInput): Promise<CreateUserResult> => {
   if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase ulanmagan — foydalanuvchi yaratib bo‘lmaydi.' };
+    return { success: false, error: 'Supabase ulanmagan - foydalanuvchi yaratib bo‘lmaydi.' };
   }
   try {
     const { data, error } = await supabase.functions.invoke('create-staff-user', {
@@ -199,7 +199,7 @@ export const createStaffUser = async (input: CreateUserInput): Promise<CreateUse
  * Changes a user's role.
  *
  * role decides what RLS lets someone see, so the column is not writable from
- * the browser — authenticated has no UPDATE privilege on it. This is the only
+ * the browser - authenticated has no UPDATE privilege on it. This is the only
  * route, and the function requires an ADMIN caller.
  */
 export const updateStaffRole = async (
@@ -207,7 +207,7 @@ export const updateStaffRole = async (
   role: ProvisionableRole
 ): Promise<CreateUserResult> => {
   if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase ulanmagan — rolni o‘zgartirib bo‘lmaydi.' };
+    return { success: false, error: 'Supabase ulanmagan - rolni o‘zgartirib bo‘lmaydi.' };
   }
   try {
     const { data, error } = await supabase.functions.invoke('admin-update-role', {
@@ -236,7 +236,7 @@ export const resetStaffPassword = async (
   password: string
 ): Promise<CreateUserResult> => {
   if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase ulanmagan — parol almashtirib bo‘lmaydi.' };
+    return { success: false, error: 'Supabase ulanmagan - parol almashtirib bo‘lmaydi.' };
   }
   try {
     const { data, error } = await supabase.functions.invoke('admin-reset-password', {
@@ -256,14 +256,14 @@ export const resetStaffPassword = async (
 /**
  * Deletes both halves of an account via the delete-staff-user Edge Function.
  *
- * Removing only the profile row would leave a usable credential behind — the
+ * Removing only the profile row would leave a usable credential behind - the
  * person could still sign in, they would simply have no role. Only the
  * service_role key can delete from auth.users, so this must go through the
  * server.
  */
 export const deleteStaffUser = async (userId: string): Promise<CreateUserResult> => {
   if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase ulanmagan — o‘chirib bo‘lmaydi.' };
+    return { success: false, error: 'Supabase ulanmagan - o‘chirib bo‘lmaydi.' };
   }
   try {
     const { data, error } = await supabase.functions.invoke('delete-staff-user', {

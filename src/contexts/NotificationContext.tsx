@@ -22,7 +22,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [allNotifications, setAllNotifications] = useState<NotificationItem[]>([]);
 
 
-  // Fetch notifications from Supabase — again on every sign-in or account
+  // Fetch notifications from Supabase - again on every sign-in or account
   // switch. It used to run once at page load, usually on /login while signed
   // out, so the list stayed empty until a manual reload.
   useEffect(() => {
@@ -97,7 +97,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   /**
    * Clears the badge in one go.
    *
-   * Scoped to the notifications this user can actually see — marking rows the
+   * Scoped to the notifications this user can actually see - marking rows the
    * viewer was never shown would silently clear other people's badges, since
    * `notifications` is one shared table filtered by target_role at render
    * time. Locally-created rows (id prefixed 'n_') have no database row to

@@ -10,8 +10,8 @@ import { AdminSidebar } from './AdminSidebar';
 
 /**
  * The ADMIN-only frame: sidebar, top bar, mobile drawer. It carries exactly the
- * controls MainLayout/Sidebar/Header do — the same menu (getNavLinks), the same
- * notifications and logout — restyled after the login page. One difference:
+ * controls MainLayout/Sidebar/Header do - the same menu (getNavLinks), the same
+ * notifications and logout - restyled after the login page. One difference:
  * the avatar here and in the sidebar open /profile rather than the photo
  * upload dialog, so the photo has a single home.
  * Every other role still gets MainLayout's original frame.

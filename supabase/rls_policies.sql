@@ -1,5 +1,5 @@
 -- =====================================================================
--- DONG-EUN CONSULTING — ROW LEVEL SECURITY
+-- DONG-EUN CONSULTING - ROW LEVEL SECURITY
 --
 -- The ONLY place access rules live. schema.sql is structure only; run this
 -- file after it. Idempotent: safe to re-run.
@@ -232,7 +232,7 @@ create policy students_update on public.students
   with check (public.is_staff() or user_id = (select auth.uid()));
 
 -- A consultant may delete their own students, and also unassigned ones
--- (added by someone with no consultants row) as long as nothing was paid —
+-- (added by someone with no consultants row) as long as nothing was paid -
 -- otherwise those records could be removed by managers only.
 create policy students_delete on public.students
   for delete to authenticated
@@ -381,7 +381,7 @@ create policy logs_select_admin on public.activity_logs
   for select to authenticated using (public.is_admin());
 
 -- ---------------------------------------------------------------------
--- 9. REFERENCE DATA — everyone signed in reads, staff write.
+-- 9. REFERENCE DATA - everyone signed in reads, staff write.
 -- ---------------------------------------------------------------------
 do $$
 declare t text;
@@ -435,7 +435,7 @@ create policy quiz_progress_own_rows on public.quiz_progress
   with check (user_id = (select auth.uid()));
 
 -- ---------------------------------------------------------------------
--- 11. STORAGE — passport scans, bank statements, avatars
+-- 11. STORAGE - passport scans, bank statements, avatars
 --
 -- Paths are "<student_id>/<file>" (documents, student avatars) or
 -- "<user_id>/<file>" (staff avatars). The first segment is compared as text so

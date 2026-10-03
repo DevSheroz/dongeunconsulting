@@ -91,7 +91,7 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(({ onToken,
           callback: (token: string) => onTokenRef.current(token),
           'expired-callback': () => onTokenRef.current(null),
           'error-callback': (code: string) => {
-            console.warn(`[Turnstile] error ${code} — see https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/`);
+            console.warn(`[Turnstile] error ${code} - see https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/`);
             onTokenRef.current(null);
             onErrorRef.current?.(String(code));
           },

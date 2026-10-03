@@ -1,5 +1,5 @@
 -- =====================================================================
--- DONG-EUN CONSULTING — TWO-FACTOR AUTHENTICATION
+-- DONG-EUN CONSULTING - TWO-FACTOR AUTHENTICATION
 --
 -- Run AFTER schema.sql and rls_policies.sql. Idempotent.
 --
@@ -105,7 +105,7 @@ begin
           where f.user_id = u.id and f.factor_type = 'totp' and f.status = 'verified'
        );
     if missing > 0 then
-      raise exception '% ta ADMIN hali 2FA ni yoqmagan — avval ular yoqishi kerak', missing
+      raise exception '% ta ADMIN hali 2FA ni yoqmagan - avval ular yoqishi kerak', missing
         using errcode = 'P0001';
     end if;
   end if;

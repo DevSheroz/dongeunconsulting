@@ -38,8 +38,8 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
 }) => {
   const { role: viewerRole } = useAuth();
   // Only an ADMIN may change someone's password. The Edge Function enforces
-  // this and returns 403 regardless; hiding the field keeps a DIRECTOR — who
-  // can reach this page via /director/employees — from typing one and being
+  // this and returns 403 regardless; hiding the field keeps a DIRECTOR - who
+  // can reach this page via /director/employees - from typing one and being
   // refused after the fact.
   // Gates both the password field and the role dropdown: each is enforced
   // server-side by its Edge Function, and both refuse a non-ADMIN caller.
@@ -90,7 +90,7 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     // existing record only touches profile fields, so neither is required.
     if (!employee) {
       if (!email.trim() || !email.includes('@')) {
-        alert('Yangi xodim uchun haqiqiy email manzili kerak — u tizimga kirish logini bo‘ladi.');
+        alert('Yangi xodim uchun haqiqiy email manzili kerak - u tizimga kirish logini bo‘ladi.');
         return;
       }
       if (password.trim().length < 8) {

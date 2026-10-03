@@ -19,7 +19,7 @@
  *      table as authoritative, and localStorage is only a cache.
  *
  * localStorage is deliberately still written during this phase. Removing it is
- * the follow-up change, once the tables are confirmed populated — a browser
+ * the follow-up change, once the tables are confirmed populated - a browser
  * that never ran phase 1 would otherwise lose its data silently.
  */
 
@@ -188,8 +188,8 @@ export const saveKanbanColumns = async (columns: string[]): Promise<boolean> => 
 
 /**
  * Keys that used to hold application data and are now owned by Postgres.
- * Deliberately excludes the session keys — dongeun_auth_user, dongeun_theme,
- * dongeun_cache_version and supabase-js's own dongeun_supabase_auth_token —
+ * Deliberately excludes the session keys - dongeun_auth_user, dongeun_theme,
+ * dongeun_cache_version and supabase-js's own dongeun_supabase_auth_token -
  * which stay in the browser where they belong.
  */
 const RETIRED_KEYS = [
@@ -216,7 +216,7 @@ const RETIRED_KEYS = [
 ];
 
 /**
- * Clears the retired keys — but only once the upload above has succeeded,
+ * Clears the retired keys - but only once the upload above has succeeded,
  * because until then this browser may hold the only copy of some of them.
  * Avatar and quiz-progress keys are prefixed per user, so they are matched
  * by prefix rather than listed.
@@ -236,7 +236,7 @@ export const purgeRetiredKeys = (): void => {
 };
 
 /**
- * One-time upload of this browser's local data. Safe to call on every load —
+ * One-time upload of this browser's local data. Safe to call on every load -
  * it returns immediately once the flag is set. Upserts rather than inserts, so
  * running it in several browsers merges instead of duplicating.
  */

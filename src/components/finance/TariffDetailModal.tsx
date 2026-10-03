@@ -25,7 +25,7 @@ interface TariffDetailModalProps {
 
 /**
  * Lines in a package's `includes` array are stored with an emoji prefix that
- * marks their kind — a warning, a guarantee, payment terms. The prefix is data
+ * marks their kind - a warning, a guarantee, payment terms. The prefix is data
  * (it lives in public.tariff_packages), so it stays; what changes is that the
  * marker now selects an icon and is stripped from the rendered text instead of
  * being shown as an emoji.
@@ -51,7 +51,7 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
   const safeIncludes = Array.isArray(tariff.includes) ? tariff.includes : [];
 
   const handleCopyText = () => {
-    const text = `🇰🇷 DONG-EUN CONSULTING — Tarif Paketi Ma’lumotlari\n\n📌 Dastur: ${tariff.categoryTitle}\n🏆 Paket: ${tariff.name}\n💵 Narxi: ${tariff.price}\n\n📑 Paketga Kiritilgan Xizmatlar:\n${safeIncludes.map((inc) => `✅ ${inc}`).join('\n')}\n\nSavollar bo‘lsa murojaat qiling: +998 87 105-17-70 | +998 95 377-17-70`;
+    const text = `🇰🇷 DONG-EUN CONSULTING - Tarif Paketi Ma’lumotlari\n\n📌 Dastur: ${tariff.categoryTitle}\n🏆 Paket: ${tariff.name}\n💵 Narxi: ${tariff.price}\n\n📑 Paketga Kiritilgan Xizmatlar:\n${safeIncludes.map((inc) => `✅ ${inc}`).join('\n')}\n\nSavollar bo‘lsa murojaat qiling: +998 87 105-17-70 | +998 95 377-17-70`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
@@ -59,7 +59,7 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
 
   const handleSendTelegram = () => {
     const text = encodeURIComponent(
-      `🇰🇷 DONG-EUN CONSULTING — Tarif Paketi Ma’lumotlari\n\n📌 Dastur: ${tariff.categoryTitle}\n🏆 Paket: ${tariff.name}\n💵 Narxi: ${tariff.price}\n\n📑 Paketga Kiritilgan Xizmatlar:\n${safeIncludes.map((inc) => `✅ ${inc}`).join('\n')}\n\nSavollar bo‘lsa murojaat qiling: +998 87 105-17-70 | +998 95 377-17-70`
+      `🇰🇷 DONG-EUN CONSULTING - Tarif Paketi Ma’lumotlari\n\n📌 Dastur: ${tariff.categoryTitle}\n🏆 Paket: ${tariff.name}\n💵 Narxi: ${tariff.price}\n\n📑 Paketga Kiritilgan Xizmatlar:\n${safeIncludes.map((inc) => `✅ ${inc}`).join('\n')}\n\nSavollar bo‘lsa murojaat qiling: +998 87 105-17-70 | +998 95 377-17-70`
     );
     // The url parameter carries ':' and '/', so it is encoded like any other
     // query value rather than pasted in raw.

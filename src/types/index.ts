@@ -93,12 +93,12 @@ export interface EmployeeLearningProgress {
 
 /**
  * The CRM pipeline, in board order. Every value must also exist in
- * public.kanban_columns and satisfy the leads_status_check constraint —
+ * public.kanban_columns and satisfy the leads_status_check constraint -
  * a status matching no column makes its leads vanish from the board.
  */
 /**
  * The ten CRM pipeline stages, in board order. These strings are the values
- * stored in leads.status and the names of the Kanban columns — a lead whose
+ * stored in leads.status and the names of the Kanban columns - a lead whose
  * status is not exactly one of these matches no column and renders nowhere.
  * Kept in step with the leads_status_check constraint in the database.
  */
@@ -163,7 +163,7 @@ export interface Lead {
   interested_program: string;
   topik_level: string;
   /**
-   * Sejong Korean Language Assessment — the King Sejong Institute's Korean
+   * Sejong Korean Language Assessment - the King Sejong Institute's Korean
    * test and an alternative to TOPIK. Six named levels (Beginner/Intermediate/
    * Advanced 1-2) rather than TOPIK's numbers, and it always includes speaking.
    * Independent of topik_level: an applicant may hold one, both or neither.
@@ -178,8 +178,8 @@ export interface Lead {
   /** Display names of every university this lead is applying to. */
   desired_universities?: string[];
   /**
-   * The same choices as ids. Names cannot identify a university on their own —
-   * three are listed twice, once per programme level — so ids are what the
+   * The same choices as ids. Names cannot identify a university on their own -
+   * three are listed twice, once per programme level - so ids are what the
    * selection is actually keyed on. Empty on leads recorded before this.
    */
   desired_university_ids?: string[];
@@ -208,7 +208,7 @@ export interface Student {
   passport_info?: string;
   topik_level: string;
   /**
-   * Sejong Korean Language Assessment — the King Sejong Institute's Korean
+   * Sejong Korean Language Assessment - the King Sejong Institute's Korean
    * test and an alternative to TOPIK. Six named levels (Beginner/Intermediate/
    * Advanced 1-2) rather than TOPIK's numbers, and it always includes speaking.
    * Independent of topik_level: an applicant may hold one, both or neither.
@@ -314,7 +314,7 @@ export interface FollowUp {
   id: string;
   lead_id?: string;
   student_id?: string;
-  /** uuid of the staff member responsible — references public.users. */
+  /** uuid of the staff member responsible - references public.users. */
   assigned_to?: string;
   /** Their name, denormalised for display and search. */
   assigned_to_name?: string;

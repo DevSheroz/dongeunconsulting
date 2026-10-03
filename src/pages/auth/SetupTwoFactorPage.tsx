@@ -39,7 +39,7 @@ export const SetupTwoFactorPage: React.FC = () => {
             onClick={() => navigate(getRolePath(role), { replace: true })}
             className="w-full rounded-xl bg-[#1B2A4A] py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-blue-900 cursor-pointer"
           >
-            Zaxira kodlarni saqladim — davom etish
+            Zaxira kodlarni saqladim - davom etish
           </button>
         )}
         <button

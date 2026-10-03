@@ -278,7 +278,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
     }
 
-    // Persist the profile fields before touching local state — previously only
+    // Persist the profile fields before touching local state - previously only
     // the position was sent, so name/phone/username reverted on reload.
     // `email` is left out on purpose: it is the login in auth.users, which
     // this update cannot reach. `.select()` makes an update that RLS filtered
@@ -421,7 +421,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   /**
-   * public.users is the authoritative staff list once Supabase is connected —
+   * public.users is the authoritative staff list once Supabase is connected -
    * localStorage only ever held browser-local ghosts that could not log in.
    * `specialization` (MUTAXASSISLIK / LAVOZIMI) is read from public.users;
    * there is no status column, so that one is a cosmetic default.
@@ -446,7 +446,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             email: u.email || '',
             username: u.username || '',
             role: u.role,
-            specialization: u.specialization || '—',
+            specialization: u.specialization || '-',
             status: 'Active' as const,
             avatar_url: u.avatar_url || undefined,
             created_at: u.created_at || new Date().toISOString(),
@@ -482,7 +482,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   );
 
   /**
-   * Changes an employee's real login password. saveEmployee cannot do this —
+   * Changes an employee's real login password. saveEmployee cannot do this -
    * it only touches profile fields, so a password typed into the edit form
    * used to go nowhere.
    */
@@ -501,7 +501,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   /**
    * Deletes the account for real (credential + profile), not just from this
    * browser's list. Previously this only filtered local state, so the person
-   * reappeared on the next load and — more importantly — could still log in.
+   * reappeared on the next load and - more importantly - could still log in.
    */
   const deleteEmployee = async (id: string): Promise<CreateUserResult> => {
     const emp = (Array.isArray(employees) ? employees : []).find((e) => e.id === id);
@@ -533,7 +533,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
    * Supabase Initial Fetch & Realtime Synchronization Listener
    *
    * Keyed on the signed-in user. It used to run once, when the page first
-   * opened — which is normally on /login, signed out — so RLS returned nothing
+   * opened - which is normally on /login, signed out - so RLS returned nothing
    * and the stores loaded only here (staff, expenses, tariff requests,
    * scripts, quizzes) stayed empty until a manual reload. For the same reason
    * one person's data survived in memory after they logged out and someone
@@ -570,7 +570,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         let session = sessionData?.session;
 
         // A missing session means signed out. This previously tried to sign in
-        // with a shared hardcoded password and, failing that, called signUp() —
+        // with a shared hardcoded password and, failing that, called signUp() -
         // which minted unconfirmed accounts and exhausted the email quota.
         // AuthContext owns the session now; the queries below simply return
         // nothing under RLS when there isn't one.
@@ -618,7 +618,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           setPayments(dbPayments as Payment[]);
         }
 
-        // 5. Fetch Activity Logs — only the newest few plus the total. The table is
+        // 5. Fetch Activity Logs - only the newest few plus the total. The table is
         // append-only and never pruned, so fetching all of it on every sync grew
         // without bound; /admin/activity pages through the rest server-side.
         const { data: dbLogs, error: logErr, count: logCount } = await supabase
@@ -772,7 +772,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
       /**
        * Only a non-empty result replaces local state. null means the read
-       * failed, and [] means the table is still empty — which during this
+       * failed, and [] means the table is still empty - which during this
        * table is genuinely empty. That distinction is only safe because
        * migrateLocalStores() is awaited above: by this point anything this
        * browser was the last holder of has already been uploaded, so an empty
@@ -1112,7 +1112,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           });
           return;
         }
-        // No error but nothing deleted means RLS filtered the row out — a
+        // No error but nothing deleted means RLS filtered the row out - a
         // STUDENT has no business deleting leads.
         if (count === 0) {
           addNotification({
@@ -1149,7 +1149,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!lead) return null;
 
     // A consultant converting a lead keeps the student. Anyone else (call
-    // centre, director) leaves them unassigned for a manager to hand out —
+    // centre, director) leaves them unassigned for a manager to hand out -
     // better an empty field than a name nobody chose.
     const actingConsultant =
       (Array.isArray(consultants) ? consultants : []).find((c) => c.user_id && c.user_id === user?.id) || null;
@@ -1262,7 +1262,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         /**
          * A student needs a real credential, not a "Parol:" line in a notes
          * field. createStaffUser creates the auth.users row and the
-         * public.users profile, and links this students row to it — without
+         * public.users profile, and links this students row to it - without
          * which the student can log in but RLS shows them nothing.
          */
         if (customEmail) {
@@ -1284,7 +1284,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           }
         } else {
           alert(
-            `${newStudent.full_name} saqlandi, lekin email manzili yo‘q — ` +
+            `${newStudent.full_name} saqlandi, lekin email manzili yo‘q - ` +
               'kirish hisobi yaratilmadi. Email qo‘shib, hisobni Xodimlar bo‘limidan yarating.'
           );
         }
@@ -1310,7 +1310,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     // The package the operator actually chose. Guessing it back from the
     // amount mislabelled every contract that shared a price with another
-    // package — $1,200 is Standard under three different categories.
+    // package - $1,200 is Standard under three different categories.
     const tariffName = customTariffName?.trim()
       ? customTariffName.trim()
       : `Maxsus Tarif Paket ($${calculatedAmount})`;
@@ -1358,7 +1358,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             `yaratilmadi:\n\n${cErr.message}\n\nShartnomani qo‘lda tuzing.`
         );
       } else if (cData && cData.length > 0) {
-        // Keep the row the database returned — its real id is what later
+        // Keep the row the database returned - its real id is what later
         // edits and payments are keyed on.
         newContract = cData[0] as Contract;
       }
@@ -1379,7 +1379,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   /**
-   * Removes a student and everything hanging off them — contracts, payments,
+   * Removes a student and everything hanging off them - contracts, payments,
    * documents, follow-ups, notifications and roadmap progress all cascade.
    *
    * The server decides who may do this: managers unconditionally, a consultant
@@ -1415,7 +1415,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         return {
           success: false,
           error:
-            'Bu talabani o‘chira olmaysiz — u boshqa konsultantga biriktirilgan yoki to‘lov qilgan. ' +
+            'Bu talabani o‘chira olmaysiz - u boshqa konsultantga biriktirilgan yoki to‘lov qilgan. ' +
             'Bunday talabani faqat ADMIN yoki DIRECTOR o‘chira oladi.',
         };
       }
@@ -1578,7 +1578,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       // where falling back to position attaches one document's status to a
       // different document's name.
       //
-      // There was also a prefix fallback — accept any row whose name contains
+      // There was also a prefix fallback - accept any row whose name contains
       // the first 10 characters of this one. Two official documents begin
       // "www.my.gov", so both rows resolved to whichever of those came first:
       // the income certificate showed the family certificate's status, and
@@ -1654,7 +1654,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   /**
-   * Edits the agreement itself — amount, code, tariff, dates, status.
+   * Edits the agreement itself - amount, code, tariff, dates, status.
    *
    * remaining_amount and payment_status are derived here rather than taken from
    * the caller, so the three figures a student sees can never contradict each
@@ -1968,7 +1968,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
    * Approving a tariff change is a contract change: the agreed figure moves.
    *
    * It used to mark the request APPROVED in the database and then adjust the
-   * contract and the student with setContracts()/setStudents() alone — state
+   * contract and the student with setContracts()/setStudents() alone - state
    * that vanished on the next refresh. The request stayed approved forever
    * while the money never moved, so a student kept being billed the old
    * amount and re-sent the request, which is how the same change came to be
@@ -2099,7 +2099,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const updateExpense = useCallback((id: string, updatedData: Partial<Expense>, actorName?: string) => {
     setExpenses((prev) => {
       const next = prev.map((exp) => (exp.id === id ? { ...exp, ...updatedData } : exp));
-      // Push the merged row, not the partial — upsert replaces the whole record.
+      // Push the merged row, not the partial - upsert replaces the whole record.
       const merged = next.find((exp) => exp.id === id);
       if (merged) upsertRow('expenses', merged);
       return next;

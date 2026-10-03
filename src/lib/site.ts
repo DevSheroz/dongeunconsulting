@@ -1,8 +1,8 @@
 /**
  * The agency's public address.
  *
- * Anything a student receives — a credential message, a Telegram share, a
- * printed link — must point at the official domain, never at wherever the
+ * Anything a student receives - a credential message, a Telegram share, a
+ * printed link - must point at the official domain, never at wherever the
  * staff member happened to be browsing. window.location.origin looked like the
  * right answer but is not: on a Vercel preview build it yields the
  * *-vercel.app hostname, and in development it yields localhost, so the link

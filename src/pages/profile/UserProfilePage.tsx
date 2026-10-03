@@ -28,7 +28,7 @@ const Spinner = () => (
 
 /**
  * In the admin shell this page is also the only place the profile photo is
- * changed — the shell's avatar and sidebar card link here instead of opening
+ * changed - the shell's avatar and sidebar card link here instead of opening
  * the upload dialog themselves. Other roles still get the original layout.
  */
 export const UserProfilePage: React.FC = () => {
@@ -122,9 +122,9 @@ export const UserProfilePage: React.FC = () => {
   if (inAdminShell) {
     const fieldLabel = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
     const facts: [string, React.ReactNode][] = [
-      ['Email (login)', email || '—'],
-      ['Telefon', user?.phone || '—'],
-      ['Foydalanuvchi nomi', <span className="font-mono">{user?.username || '—'}</span>],
+      ['Email (login)', email || '-'],
+      ['Telefon', user?.phone || '-'],
+      ['Foydalanuvchi nomi', <span className="font-mono">{user?.username || '-'}</span>],
     ];
 
     return (
@@ -137,7 +137,7 @@ export const UserProfilePage: React.FC = () => {
         />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Identity — the avatar is the one place a photo is changed in the admin shell */}
+          {/* Identity - the avatar is the one place a photo is changed in the admin shell */}
           <section className={`${ui.card} h-fit p-6`}>
             <div className="flex flex-col items-center text-center">
               <button
@@ -167,7 +167,7 @@ export const UserProfilePage: React.FC = () => {
               </button>
               <p className="mt-2 text-[12px] text-slate-500">Rasmni o‘zgartirish uchun bosing</p>
 
-              <h3 className="mt-4 text-[18px] font-extrabold text-[#0F1B3D]">{user?.full_name || '—'}</h3>
+              <h3 className="mt-4 text-[18px] font-extrabold text-[#0F1B3D]">{user?.full_name || '-'}</h3>
               <span className={`${roleBadgeClass(user?.role)} mt-2`}>{roleName}</span>
             </div>
 

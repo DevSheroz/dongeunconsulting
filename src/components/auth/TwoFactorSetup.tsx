@@ -105,7 +105,7 @@ export const TwoFactorSetup: React.FC<{ onEnrolled?: () => void }> = ({ onEnroll
   const copyCodes = () => navigator.clipboard?.writeText(codesText);
   const downloadCodes = () => {
     const blob = new Blob(
-      [`DONG-EUN CONSULTING — 2FA zaxira kodlari\n${user?.email || ''}\n\n${codesText}\n\nHar bir kod bir marta ishlaydi.\n`],
+      [`DONG-EUN CONSULTING - 2FA zaxira kodlari\n${user?.email || ''}\n\n${codesText}\n\nHar bir kod bir marta ishlaydi.\n`],
       { type: 'text/plain' }
     );
     const a = document.createElement('a');
@@ -124,7 +124,7 @@ export const TwoFactorSetup: React.FC<{ onEnrolled?: () => void }> = ({ onEnroll
       {codes && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3">
           <p className="font-bold text-amber-900">
-            Zaxira kodlaringiz. Ularni hozir saqlang — qayta ko‘rsatilmaydi. Telefoningizni yo‘qotsangiz, har bir kod
+            Zaxira kodlaringiz. Ularni hozir saqlang - qayta ko‘rsatilmaydi. Telefoningizni yo‘qotsangiz, har bir kod
             bilan bir marta kirish mumkin.
           </p>
           <div className="grid grid-cols-2 gap-2 font-mono text-sm font-bold text-slate-900">
@@ -159,7 +159,7 @@ export const TwoFactorSetup: React.FC<{ onEnrolled?: () => void }> = ({ onEnroll
           {remaining !== null && (
             <p className="text-slate-600">
               Ishlatilmagan zaxira kodlar: <b>{remaining}</b>
-              {remaining <= 3 && ' — yangilarini yarating.'}
+              {remaining <= 3 && ' - yangilarini yarating.'}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
@@ -172,7 +172,7 @@ export const TwoFactorSetup: React.FC<{ onEnrolled?: () => void }> = ({ onEnroll
               </Button>
             )}
           </div>
-          {locked && <p className="text-[11px] text-slate-500">ADMIN uchun 2FA majburiy — o‘chirib bo‘lmaydi.</p>}
+          {locked && <p className="text-[11px] text-slate-500">ADMIN uchun 2FA majburiy - o‘chirib bo‘lmaydi.</p>}
         </div>
       )}
 
