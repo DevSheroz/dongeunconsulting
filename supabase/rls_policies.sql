@@ -423,8 +423,19 @@ create policy tariff_requests_staff_update on public.tariff_requests
 create policy tariff_requests_manager_delete on public.tariff_requests
   for delete to authenticated using (public.is_manager());
 
-create policy groups_staff_all on public.groups
-  for all to authenticated using (public.is_staff()) with check (public.is_staff());
+-- Any staff member may create, edit and archive a group. An archived group can
+-- only be changed (restored) by a manager, and only managers delete. GroupsPage
+-- hides those actions from CONSULTANT/CALL_CENTER; this enforces it.
+create policy groups_staff_select on public.groups
+  for select to authenticated using (public.is_staff());
+create policy groups_staff_insert on public.groups
+  for insert to authenticated with check (public.is_staff());
+create policy groups_staff_update on public.groups
+  for update to authenticated
+  using (public.is_manager() or (public.is_staff() and status is distinct from 'Arxivlangan'))
+  with check (public.is_staff());
+create policy groups_manager_delete on public.groups
+  for delete to authenticated using (public.is_manager());
 
 create policy expenses_staff_all on public.expenses
   for all to authenticated using (public.is_staff()) with check (public.is_staff());

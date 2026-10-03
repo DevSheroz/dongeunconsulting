@@ -28,6 +28,8 @@ interface PageHeaderProps {
   tone?: 'sky' | 'amber';
   className?: string;
   titleClassName?: string;
+  /** Use the shell's look for every role, not only below AdminShell. */
+  shellLook?: boolean;
 }
 
 const ROW = 'flex flex-col md:flex-row md:items-center justify-between gap-4';
@@ -43,10 +45,11 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   tone = 'sky',
   className,
   titleClassName,
+  shellLook,
 }) => {
   const inAdmin = useInAdminShell();
 
-  if (inAdmin) {
+  if (inAdmin || shellLook) {
     return (
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1D4FC4] via-[#1A47B8] to-[#143A9A] p-5 font-display text-white shadow-[0_8px_24px_rgba(26,71,184,0.18)] sm:p-6">
         <div

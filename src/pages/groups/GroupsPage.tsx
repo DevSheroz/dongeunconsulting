@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Archive, BookOpen, CheckCircle2, ChevronLeft, FolderPlus, GraduationCap, Info, Pin, RefreshCw, RotateCcw, Search, Trash2, UserPlus, Users, X, Zap } from 'lucide-react';
-import { Button } from '../../components/common/Button';
+import { Archive, ArrowLeft, FolderPlus, Info, Plus, RotateCcw, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { PageHeader } from '../../components/common/PageHeader';
 import { useCentralData } from '../../hooks/useCentralData';
 import { useAuth } from '../../contexts/AuthContext';
 import { migrateLocalStores, fetchCollection, upsertRow, deleteRow } from '../../lib/cloudSync';
 import { formatCurrency } from '../../utils/formatters';
+import { initials, ui } from '../../components/layout/admin/adminUi';
 
 export interface StudentGroup {
   id: string;
@@ -22,6 +22,66 @@ export interface StudentGroup {
   created_at: string;
 }
 
+const STATUS_BADGE: Record<StudentGroup['status'], string> = {
+  Faol: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+  'Viza Kutilmoqda': 'bg-amber-50 text-amber-700 ring-amber-600/20',
+  Tugallangan: 'bg-[#EEF2FC] text-[#1A47B8] ring-[#1A47B8]/20',
+  Arxivlangan: 'bg-slate-100 text-slate-600 ring-slate-500/20',
+};
+
+const badge = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ring-inset';
+const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+const MEMBER_PREVIEW = 4;
+// Beyond this many places the seat row would wrap into a wall; use a bar.
+const MAX_SEATS_DRAWN = 40;
+
+/**
+ * Capacity drawn as seats: one per place, filled in brand blue. A cohort is a
+ * fixed number of places, and seats read faster than a percentage bar.
+ */
+const SeatRow: React.FC<{ taken: number; capacity: number; muted?: boolean }> = ({ taken, capacity, muted }) => {
+  const full = taken >= capacity;
+  const fill = muted ? 'bg-slate-400' : full ? 'bg-emerald-600' : 'bg-[#1A47B8]';
+  const summary = `${taken} / ${capacity} o‘rin band`;
+
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] font-semibold text-[#0F1B3D]">
+          <span className="tabular-nums">{taken}</span>
+          <span className="text-slate-400"> / {capacity}</span> o‘rin
+        </span>
+        <span className={`text-[12px] font-medium ${full ? 'text-emerald-700' : 'text-slate-500'}`}>
+          {taken > capacity ? `${taken - capacity} ta ortiqcha` : full ? 'To‘ldi' : `${capacity - taken} ta bo‘sh`}
+        </span>
+      </div>
+      {capacity <= MAX_SEATS_DRAWN ? (
+        <div role="img" aria-label={summary} className="mt-2 flex flex-wrap gap-1">
+          {Array.from({ length: Math.max(capacity, taken) }, (_, i) => (
+            <span
+              key={i}
+              className={`h-2.5 w-2.5 rounded-[3px] ${
+                i >= capacity ? 'bg-[#B3263A]' : i < taken ? fill : 'bg-[#E3E8F2]'
+              }`}
+            />
+          ))}
+        </div>
+      ) : (
+        <div role="img" aria-label={summary} className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#E3E8F2]">
+          <div className={`h-full ${fill}`} style={{ width: `${Math.min(100, (taken / capacity) * 100)}%` }} />
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** Modal title in the shell's style: an icon chip and the heading. */
+const ModalTitle: React.FC<{ icon: React.ReactNode; children: React.ReactNode }> = ({ icon, children }) => (
+  <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+    <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">{icon}</span>
+    <span className="truncate">{children}</span>
+  </span>
+);
 
 export const GroupsPage: React.FC = () => {
   const { user, role } = useAuth();
@@ -47,8 +107,7 @@ export const GroupsPage: React.FC = () => {
     };
   };
 
-
-  // Strictly check if current logged in user is Admin or Director
+  // Restoring and permanent deletion are for ADMIN and DIRECTOR (enforced by RLS).
   const isManagementRole = role === 'ADMIN' || role === 'DIRECTOR';
 
   const [groups, setGroups] = useState<StudentGroup[]>([]);
@@ -59,6 +118,7 @@ export const GroupsPage: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [assigningGroup, setAssigningGroup] = useState<StudentGroup | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
+  const [studentQuery, setStudentQuery] = useState('');
   const [viewDetailGroup, setViewDetailGroup] = useState<StudentGroup | null>(null);
 
   // New Group Form State
@@ -98,10 +158,13 @@ export const GroupsPage: React.FC = () => {
   const [maxCapacity, setMaxCapacity] = useState('15');
   const [notes, setNotes] = useState('');
 
+  // Writes only the groups that changed. Rewriting every row also touched
+  // archived groups, which RLS lets only managers modify.
   const saveGroups = (newGroups: StudentGroup[]) => {
+    const before = new Map(groups.map((g) => [g.id, JSON.stringify(g)]));
     const removed = groups.filter((g) => !newGroups.some((n) => n.id === g.id));
     setGroups(newGroups);
-    newGroups.forEach((g) => upsertRow('groups', g));
+    newGroups.filter((g) => before.get(g.id) !== JSON.stringify(g)).forEach((g) => upsertRow('groups', g));
     removed.forEach((g) => deleteRow('groups', g.id));
   };
 
@@ -118,7 +181,6 @@ export const GroupsPage: React.FC = () => {
     };
   }, []);
 
-  // Create Group Handler
   const handleCreateGroup = (e: React.FormEvent) => {
     e.preventDefault();
     if (!groupName) return;
@@ -137,7 +199,7 @@ export const GroupsPage: React.FC = () => {
       target_university: targetUni || 'Koreya Universitetlari',
       consultant_name: selectedConsultant || user?.full_name || 'Konsultant',
       max_capacity: capacity,
-      notes: notes || 'Yangi yaratilgan talaba guruhi',
+      notes: notes || '',
       student_ids: [],
       status: 'Faol',
       created_at: new Date().toISOString(),
@@ -149,51 +211,35 @@ export const GroupsPage: React.FC = () => {
     setTargetUni('');
     setNotes('');
     setMaxCapacity('15');
-    alert(`✅ "${newGroup.name}" guruhi muvaffaqiyatli yaratildi!`);
   };
 
-  // Soft Delete (Move to Archive) - Allowed for all staff
+  // Archiving is allowed for all staff.
   const handleArchiveGroup = (groupId: string, groupNameStr: string) => {
-    if (!confirm(`"${groupNameStr}" guruhini Arxivga ko'chirmoqchimisiz?`)) return;
+    if (!confirm(`"${groupNameStr}" guruhini arxivga ko‘chirasizmi? Uni faqat Admin yoki Rahbar qaytara oladi.`)) return;
 
-    const updated = groups.map((g) => {
-      if (g.id === groupId) {
-        return { ...g, status: 'Arxivlangan' as const };
-      }
-      return g;
-    });
-
-    saveGroups(updated);
+    saveGroups(groups.map((g) => (g.id === groupId ? { ...g, status: 'Arxivlangan' as const } : g)));
     if (viewDetailGroup && viewDetailGroup.id === groupId) {
       setViewDetailGroup(null);
     }
   };
 
-  // Restore Group from Archive - Only Admin & Director
-  const handleRestoreGroup = (groupId: string, groupNameStr: string) => {
+  const handleRestoreGroup = (groupId: string) => {
     if (!isManagementRole) return;
-
-    const updated = groups.map((g) => {
-      if (g.id === groupId) {
-        return { ...g, status: 'Faol' as const };
-      }
-      return g;
-    });
-
-    saveGroups(updated);
-    alert(`🔄 "${groupNameStr}" guruhi Admin/Rahbar tomonidan qayta tiklandi!`);
+    saveGroups(groups.map((g) => (g.id === groupId ? { ...g, status: 'Faol' as const } : g)));
   };
 
-  // Permanent Delete Group - Only Admin & Director
   const handlePermanentDelete = (groupId: string, groupNameStr: string) => {
     if (!isManagementRole) return;
-    if (!confirm(`⚠️ DIQQAT! "${groupNameStr}" guruhini BUTUNLAY o'chirasizmi? Ushbu amalni ortga qaytarib bo'lmaydi!`)) return;
-
-    const updated = groups.filter((g) => g.id !== groupId);
-    saveGroups(updated);
+    if (!confirm(`"${groupNameStr}" guruhi butunlay o‘chiriladi. Buni ortga qaytarib bo‘lmaydi. Davom etasizmi?`)) return;
+    saveGroups(groups.filter((g) => g.id !== groupId));
   };
 
-  // Add Student to Group
+  const closeAssign = () => {
+    setAssigningGroup(null);
+    setSelectedStudentId('');
+    setStudentQuery('');
+  };
+
   const handleAddStudentToGroup = (e: React.FormEvent) => {
     e.preventDefault();
     if (!assigningGroup || !selectedStudentId) return;
@@ -203,36 +249,18 @@ export const GroupsPage: React.FC = () => {
       return;
     }
 
-    const updatedGroups = groups.map((g) => {
-      if (g.id === assigningGroup.id) {
-        return {
-          ...g,
-          student_ids: [...g.student_ids, selectedStudentId],
-        };
-      }
-      return g;
-    });
-
-    saveGroups(updatedGroups);
-    setAssigningGroup(null);
-    setSelectedStudentId('');
+    saveGroups(
+      groups.map((g) => (g.id === assigningGroup.id ? { ...g, student_ids: [...g.student_ids, selectedStudentId] } : g))
+    );
+    closeAssign();
   };
 
-  // Remove Student from Group
   const handleRemoveStudentFromGroup = (groupId: string, studentId: string) => {
-    if (!confirm('Haqiqatan ham ushbu talabani guruhdan chiqarmoqchimisiz?')) return;
+    if (!confirm('Talabani guruhdan chiqarasizmi?')) return;
 
-    const updatedGroups = groups.map((g) => {
-      if (g.id === groupId) {
-        return {
-          ...g,
-          student_ids: g.student_ids.filter((id) => id !== studentId),
-        };
-      }
-      return g;
-    });
-
-    saveGroups(updatedGroups);
+    saveGroups(
+      groups.map((g) => (g.id === groupId ? { ...g, student_ids: g.student_ids.filter((id) => id !== studentId) } : g))
+    );
     if (viewDetailGroup && viewDetailGroup.id === groupId) {
       setViewDetailGroup({
         ...viewDetailGroup,
@@ -241,403 +269,407 @@ export const GroupsPage: React.FC = () => {
     }
   };
 
-  const archivedCount = groups.filter((g) => g.status === 'Arxivlangan').length;
+  const activeGroups = groups.filter((g) => g.status !== 'Arxivlangan');
+  const archivedCount = groups.length - activeGroups.length;
 
-  // Active view toggle restriction
+  // Only managers can open the archive.
   const actualShowArchived = isManagementRole && showArchived;
 
+  // Categories are free text, so the filter offers the ones actually in use.
+  const categories = Array.from(new Set(activeGroups.map((g) => g.category).filter(Boolean))).sort();
+
+  const query = searchTerm.trim().toLowerCase();
   const filteredGroups = groups.filter((g) => {
-    if (actualShowArchived) {
-      return g.status === 'Arxivlangan';
-    }
+    if (actualShowArchived) return g.status === 'Arxivlangan';
     if (g.status === 'Arxivlangan') return false;
 
     const matchesCat = categoryFilter === 'ALL' || g.category === categoryFilter;
     const matchesSearch = `${g.name} ${g.category} ${g.target_university} ${g.intake_season} ${g.consultant_name}`
       .toLowerCase()
-      .includes(searchTerm.toLowerCase());
+      .includes(query);
     return matchesCat && matchesSearch;
   });
 
+  const memberRow = (s: any, groupId: string, removable: boolean, compact: boolean) => {
+    const info = memberDetails(s.id);
+
+    // The detail view shows everything in full, wrapping rather than truncating.
+    if (!compact) {
+      const facts = [info.phone || 'Telefon kiritilmagan', s.program, s.desired_university].filter(Boolean);
+      return (
+        <li key={s.id} className="flex items-start gap-3 py-3">
+          <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-[#EEF2FC] text-[12px] font-bold text-[#1A47B8]">
+            {initials(s.full_name)}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="min-w-0">
+              <p className="break-words text-[14px] font-semibold text-[#0F1B3D]">{s.full_name}</p>
+              <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-slate-500">
+                {facts.map((f, i) => (
+                  <li key={i} className="break-words">{f}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex-shrink-0 text-[13px] tabular-nums sm:text-right">
+              {!info.hasContract ? (
+                <p className="font-semibold text-slate-400">Shartnoma yo‘q</p>
+              ) : (
+                <>
+                  <p className={`font-semibold ${info.remaining > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                    {info.remaining > 0 ? `Qarz ${formatCurrency(info.remaining)}` : 'To‘liq to‘langan'}
+                  </p>
+                  <p className="text-slate-500">To‘landi {formatCurrency(info.paid)}</p>
+                </>
+              )}
+            </div>
+          </div>
+          {removable && (
+            <button
+              type="button"
+              onClick={() => handleRemoveStudentFromGroup(groupId, s.id)}
+              className={`${ui.iconButton} -mr-1.5 h-8 w-8 flex-shrink-0 hover:text-[#B3263A]`}
+              aria-label={`${s.full_name}ni guruhdan chiqarish`}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </li>
+      );
+    }
+
+    return (
+      <li key={s.id} className="flex items-center gap-3 py-2">
+        <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-[#EEF2FC] text-[11px] font-bold text-[#1A47B8]">
+          {initials(s.full_name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[14px] font-semibold text-[#0F1B3D]">{s.full_name}</p>
+          <p className="truncate text-[12px] text-slate-500">
+            {info.phone || 'Telefon kiritilmagan'}
+          </p>
+        </div>
+        <span
+          className={`flex-shrink-0 text-right text-[12px] font-semibold tabular-nums ${
+            !info.hasContract ? 'text-slate-400' : info.remaining > 0 ? 'text-amber-700' : 'text-emerald-700'
+          }`}
+        >
+          {!info.hasContract
+            ? 'Shartnoma yo‘q'
+            : info.remaining > 0
+              ? `Qarz ${formatCurrency(info.remaining)}`
+              : 'To‘langan'}
+        </span>
+        {removable && (
+          <button
+            type="button"
+            onClick={() => handleRemoveStudentFromGroup(groupId, s.id)}
+            className={`${ui.iconButton} -mr-1.5 h-8 w-8 flex-shrink-0 hover:text-[#B3263A]`}
+            aria-label={`${s.full_name}ni guruhdan chiqarish`}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </li>
+    );
+  };
+
+  const assignCandidates = assigningGroup
+    ? students
+        .filter((s: any) => !assigningGroup.student_ids.includes(s.id))
+        .filter((s: any) =>
+          `${s.full_name} ${s.phone || ''} ${s.program || ''}`.toLowerCase().includes(studentQuery.trim().toLowerCase())
+        )
+    : [];
+
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
+    <div className={`${ui.page} space-y-6`}>
       <PageHeader
-        icon={<Users className="w-4 h-4" />}
-        eyebrow="XODIMLAR UCHUN GURUHLAR BOSHGARUVI (CRM)"
-        title={
-          <>
-            <Users className="w-5 h-5" /> Guruhlar Boshqaruvi va Talaba Biriktirish Paneli
-          </>
+        shellLook
+        icon={<Users className="h-4 w-4" />}
+        eyebrow="Talabalar"
+        title={actualShowArchived ? 'Arxivlangan guruhlar' : 'Guruhlar'}
+        description={
+          actualShowArchived
+            ? 'Arxivga ko‘chirilgan guruhlar. Qaytarilgan guruh yana faol ro‘yxatda ko‘rinadi.'
+            : 'Qabul mavsumi bo‘yicha talaba guruhlari: kim qaysi guruhda, nechta o‘rin bo‘sh va kimda qarz qolgan.'
         }
-        iconTitle
-        description="Til kursi, Bakalavr, Magistratura va Kasbiy ta'lim guruhlarini yarating va talabalarni biriktiring"
         actions={
-          <div className="flex items-center gap-3">
-            {/* Arxiv Access Button: STRICTLY RESTRICTED TO ADMIN & DIRECTOR ONLY */}
+          <div className="flex flex-wrap items-center gap-2">
             {isManagementRole && (
               <button
+                type="button"
                 onClick={() => setShowArchived(!showArchived)}
-                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all border ${
-                  showArchived
-                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg'
-                    : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
-                }`}
-                title="Faqat Admin va Rahbar uchun ruxsat berilgan"
+                aria-pressed={showArchived}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-[14px] font-semibold text-white ring-1 ring-inset ring-white/30 transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
               >
-                <Archive className="w-4 h-4" />
-                <span className="inline-flex items-center gap-1.5">
-                  {showArchived ? <ChevronLeft className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
-                  {showArchived ? 'Faol Guruhlarga Qaytish' : `Arxivlangan Guruhlar (${archivedCount})`}
-                </span>
+                {showArchived ? <ArrowLeft className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
+                {showArchived ? 'Faol guruhlar' : `Arxiv (${archivedCount})`}
               </button>
             )}
-
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => setIsAddModalOpen(true)}
-              icon={<FolderPlus className="w-4 h-4" />}
-              className="bg-gradient-to-r from-dongeun-royal to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white font-bold text-xs py-2.5 shadow-lg shadow-blue-900/40"
-            >
-              Yangi Guruh Yaratish
-            </Button>
+            {!actualShowArchived && (
+              <button type="button" onClick={() => setIsAddModalOpen(true)} className={ui.bannerButton}>
+                <Plus className="h-4 w-4" />
+                Yangi guruh
+              </button>
+            )}
           </div>
         }
       />
 
-      {/* Filter & Search Bar */}
-      {!actualShowArchived && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="flex flex-wrap items-center gap-3 w-full">
-            {/* Search Box */}
-            <div className="relative flex-1 min-w-[240px]">
-              <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Guruh nomi, toifasi, universitet yoki qabul mavsumi bo‘yicha qidirish..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full text-xs rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-slate-900 focus:outline-none focus:border-dongeun-royal"
-              />
-            </div>
-
-            {/* Category Tabs */}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
-              <button
-                onClick={() => setCategoryFilter('ALL')}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all inline-flex items-center gap-1.5 ${
-                  categoryFilter === 'ALL' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Barcha Faol ({groups.filter((g) => g.status !== 'Arxivlangan').length})
-              </button>
-              <button
-                onClick={() => setCategoryFilter('TIL KURSI')}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all inline-flex items-center gap-1.5 ${
-                  categoryFilter === 'TIL KURSI' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5" /> Til Kursi
-              </button>
-              <button
-                onClick={() => setCategoryFilter('BAKALAVRIAT')}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all inline-flex items-center gap-1.5 ${
-                  categoryFilter === 'BAKALAVRIAT' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <GraduationCap className="w-3.5 h-3.5" /> Bakalavriat
-              </button>
-              <button
-                onClick={() => setCategoryFilter('KASBIY TA’LIM (E-VISA)')}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all inline-flex items-center gap-1.5 ${
-                  categoryFilter === 'KASBIY TA’LIM (E-VISA)' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Zap className="w-3.5 h-3.5" /> E-VISA Guruhlari
-              </button>
-            </div>
+      {!actualShowArchived && activeGroups.length > 0 && (
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <label className="relative lg:w-80">
+            <span className="sr-only">Guruhlarni qidirish</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Nom, universitet, mavsum yoki mas’ul"
+              className={`${ui.input} pl-9`}
+            />
+          </label>
+          <div role="group" aria-label="Toifa bo‘yicha saralash" className="flex flex-wrap gap-1.5">
+            {['ALL', ...categories].map((cat) => {
+              const active = categoryFilter === cat;
+              const count = cat === 'ALL' ? activeGroups.length : activeGroups.filter((g) => g.category === cat).length;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  aria-pressed={active}
+                  className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 ${
+                    active
+                      ? 'bg-[#0F1B3D] text-white'
+                      : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                  }`}
+                >
+                  {cat === 'ALL' ? 'Barchasi' : cat}
+                  <span className={`tabular-nums ${active ? 'text-white/60' : 'text-slate-400'}`}>{count}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {actualShowArchived && (
-        <div className="bg-amber-950/40 border border-amber-500/40 p-4 rounded-xl text-amber-200 text-xs flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Archive className="w-5 h-5 text-amber-400 flex-shrink-0" />
-            <span>
-              <strong>Admin / Rahbar Arxiv Paneli:</strong> Bu yerda o‘chirilgan guruhlar saqlanadi. Istalgan guruhni <strong>"Qaytarish"</strong> tugmasi orqali faol holatga qaytarishingiz mumkin!
-            </span>
-          </div>
+      {filteredGroups.length === 0 ? (
+        <div className={`${ui.card} flex flex-col items-center px-6 py-14 text-center`}>
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
+            {actualShowArchived ? <Archive className="h-6 w-6" /> : <Users className="h-6 w-6" />}
+          </span>
+          <h3 className="mt-4 text-[16px] font-bold text-[#0F1B3D]">
+            {actualShowArchived
+              ? 'Arxiv bo‘sh'
+              : activeGroups.length === 0
+                ? 'Hali guruh yo‘q'
+                : 'Hech narsa topilmadi'}
+          </h3>
+          <p className="mt-1 max-w-sm text-[14px] text-slate-500">
+            {actualShowArchived
+              ? 'Arxivga ko‘chirilgan guruhlar shu yerda saqlanadi.'
+              : activeGroups.length === 0
+                ? 'Birinchi guruhni yarating va unga talabalarni biriktiring.'
+                : 'Qidiruv yoki toifani o‘zgartirib ko‘ring.'}
+          </p>
+          {!actualShowArchived && activeGroups.length === 0 && (
+            <button type="button" onClick={() => setIsAddModalOpen(true)} className={`${ui.primaryButton} mt-5`}>
+              <FolderPlus className="h-4 w-4" />
+              Yangi guruh
+            </button>
+          )}
         </div>
-      )}
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {filteredGroups.map((group) => {
+            const members = students.filter((s: any) => group.student_ids.includes(s.id));
+            const isArchived = group.status === 'Arxivlangan';
+            const capacity = group.max_capacity || 15;
 
-      {/* Groups Grid Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filteredGroups.map((group) => {
-          const assignedStudentObjects = students.filter((s) => group.student_ids.includes(s.id));
-          const isArchived = group.status === 'Arxivlangan';
-
-          return (
-            <div
-              key={group.id}
-              className={`group relative rounded-2xl p-5 shadow-xl border flex flex-col justify-between transition-all duration-200 ${
-                isArchived
-                  ? 'bg-slate-950/90 text-slate-300 border-amber-800/60 opacity-90'
-                  : 'bg-slate-900 text-white border-slate-800 hover:border-sky-400/60'
-              }`}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-[9px] font-extrabold uppercase bg-sky-400/20 text-sky-300 px-2 py-0.5 rounded border border-sky-400/30">
-                      {group.category}
-                    </span>
-                    <h3 className="text-base font-black text-white group-hover:text-sky-300 transition-colors mt-2">
-                      {group.name}
-                    </h3>
+            return (
+              <article key={group.id} className={`${ui.card} flex flex-col ${isArchived ? 'bg-[#FAFBFD]' : ''}`}>
+                <div className="flex items-start justify-between gap-3 px-5 pt-5">
+                  <div className="min-w-0">
+                    <p className="text-[12px] font-semibold text-[#1A47B8]">{group.category}</p>
+                    <h3 className="mt-1 text-[17px] font-bold leading-snug text-[#0F1B3D]">{group.name}</h3>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full flex items-center gap-1 border ${
-                        isArchived
-                          ? 'bg-amber-950 text-amber-300 border-amber-500/40'
-                          : 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
-                      }`}
-                    >
-                      {isArchived ? <Archive className="w-3 h-3 text-amber-400" /> : <CheckCircle2 className="w-3 h-3 text-emerald-400" />}
-                      {group.status}
-                    </span>
-
-                    {!isArchived && (
-                      <button
-                        onClick={() => handleArchiveGroup(group.id, group.name)}
-                        className="text-slate-500 hover:text-red-400 transition-colors p-1"
-                        title="Guruhni Arxivga ko'chirish"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
+                  <span className={`${badge} ${STATUS_BADGE[group.status] || STATUS_BADGE.Faol} flex-shrink-0`}>
+                    {group.status}
+                  </span>
                 </div>
 
-                <div className="mt-4 space-y-2 text-xs text-slate-300">
-                  <div className="flex items-center justify-between bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
-                    <span className="text-slate-400 font-medium">Qabul Mavsumi:</span>
-                    <span className="font-bold text-white">{group.intake_season}</span>
+                <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 px-5 text-[13px]">
+                  <div className="min-w-0">
+                    <dt className="text-slate-500">Qabul mavsumi</dt>
+                    <dd className="mt-0.5 truncate font-semibold text-[#0F1B3D]">{group.intake_season}</dd>
                   </div>
+                  <div className="min-w-0">
+                    <dt className="text-slate-500">Mas’ul</dt>
+                    <dd className="mt-0.5 truncate font-semibold text-[#0F1B3D]">{group.consultant_name}</dd>
+                  </div>
+                  <div className="col-span-2 min-w-0">
+                    <dt className="text-slate-500">Mo‘ljal universitet</dt>
+                    <dd className="mt-0.5 truncate font-semibold text-[#0F1B3D]">{group.target_university}</dd>
+                  </div>
+                </dl>
 
-                  <div className="flex items-center justify-between bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
-                    <span className="text-slate-400 font-medium">Mo‘ljal Universitet:</span>
-                    <span className="font-bold text-sky-300 truncate max-w-[140px]">{group.target_university}</span>
-                  </div>
-
-                  <div className="flex items-center justify-between bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
-                    <span className="text-slate-400 font-medium">Mas’ul Konsultant:</span>
-                    <span className="font-bold text-slate-200">{group.consultant_name}</span>
-                  </div>
-
-                  <div className="flex items-center justify-between bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
-                    <span className="text-slate-400 font-medium">Sig'im & Talabalar Soni:</span>
-                    <span className="font-mono font-black text-emerald-400 text-sm">
-                      {group.student_ids.length} / {group.max_capacity || 15} ta talaba
-                    </span>
-                  </div>
+                <div className="mx-5 mt-4 border-t border-[#EDF1F7] pt-4">
+                  <SeatRow taken={group.student_ids.length} capacity={capacity} muted={isArchived} />
                 </div>
 
-                {/* Assigned Students Preview List */}
-                <div className="mt-3 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 space-y-1.5">
-                  <div className="text-[10px] font-extrabold text-slate-400 uppercase">Guruh A’zolari:</div>
-                  {assignedStudentObjects.length > 0 ? (
-                    <div className="space-y-1">
-                      {assignedStudentObjects.map((s) => {
-                        const info = memberDetails(s.id);
-                        return (
-                          <div
-                            key={s.id}
-                            className="flex items-center justify-between gap-2 bg-slate-800 rounded-md border border-slate-700 px-2 py-1.5"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="text-[11px] font-bold text-slate-100 truncate">
-                                <GraduationCap className="w-3 h-3 inline-block mr-1 -mt-0.5" />{s.full_name}
-                              </div>
-                              <div className="flex items-center gap-2 mt-0.5 text-[10px] font-semibold">
-                                <span className="text-slate-400 truncate">
-                                  {info.phone || 'Tel. yo‘q'}
-                                </span>
-                                <span className="text-slate-600">|</span>
-                                {!info.hasContract ? (
-                                  <span className="text-slate-500">Shartnoma yo‘q</span>
-                                ) : info.remaining > 0 ? (
-                                  <span className="text-amber-400 tabular-nums">
-                                    Qoldiq: {formatCurrency(info.remaining)}
-                                  </span>
-                                ) : (
-                                  <span className="text-emerald-400">To‘liq to‘langan</span>
-                                )}
-                              </div>
-                            </div>
-                            {!isArchived && (
-                              <button
-                                onClick={() => handleRemoveStudentFromGroup(group.id, s.id)}
-                                className="text-red-400 hover:text-red-300 flex-shrink-0"
-                                title="Guruhdan chiqarish"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+                <div className="mx-5 mt-4 flex-1">
+                  {members.length > 0 ? (
+                    <ul className="divide-y divide-[#EDF1F7]">
+                      {members.slice(0, MEMBER_PREVIEW).map((s: any) => memberRow(s, group.id, false, true))}
+                    </ul>
                   ) : (
-                    <div className="text-[11px] text-slate-500 italic">Hali talaba biriktirilmagan</div>
+                    <p className="rounded-xl bg-[#F5F7FB] px-3.5 py-3 text-[13px] text-slate-500">
+                      Hali talaba biriktirilmagan.
+                    </p>
+                  )}
+                  {members.length > MEMBER_PREVIEW && (
+                    <button
+                      type="button"
+                      onClick={() => setViewDetailGroup(group)}
+                      className="mt-1 cursor-pointer text-[13px] font-semibold text-[#1A47B8] hover:underline"
+                    >
+                      Yana {members.length - MEMBER_PREVIEW} ta talaba
+                    </button>
                   )}
                 </div>
-              </div>
 
-              {/* Action Buttons for Active vs Archived */}
-              <div className="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
-                {isArchived ? (
-                  <>
-                    <button
-                      onClick={() => handleRestoreGroup(group.id, group.name)}
-                      className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-all shadow-md flex-1 justify-center"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span className="inline-flex items-center gap-1.5"><RotateCcw className="w-3.5 h-3.5" /> Qaytarish (Tiklash)</span>
-                    </button>
+                <div className="mt-5 flex items-center gap-2 border-t border-[#EDF1F7] px-5 py-4">
+                  {isArchived ? (
+                    <>
+                      <button type="button" onClick={() => handleRestoreGroup(group.id)} className={`${ui.primaryButton} flex-1`}>
+                        <RotateCcw className="h-4 w-4" />
+                        Qaytarish
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePermanentDelete(group.id, group.name)}
+                        className={`${ui.secondaryButton} h-10 hover:border-[#B3263A] hover:text-[#B3263A]`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        O‘chirish
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" onClick={() => setAssigningGroup(group)} className={`${ui.primaryButton} flex-1`}>
+                        <UserPlus className="h-4 w-4" />
+                        Talaba qo‘shish
+                      </button>
+                      <button type="button" onClick={() => setViewDetailGroup(group)} className={`${ui.secondaryButton} h-10`}>
+                        Batafsil
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleArchiveGroup(group.id, group.name)}
+                        className={`${ui.iconButton} h-10 w-10`}
+                        aria-label={`${group.name} guruhini arxivga ko‘chirish`}
+                        title="Arxivga ko‘chirish"
+                      >
+                        <Archive className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-                    <button
-                      onClick={() => handlePermanentDelete(group.id, group.name)}
-                      className="bg-red-950/60 hover:bg-red-900 text-red-300 font-bold text-xs px-3 py-2 rounded-xl border border-red-800 transition-colors"
-                      title="Butunlay o'chirish"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" /> O‘chirish
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => setAssigningGroup(group)}
-                      className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-all shadow-md flex-1 justify-center"
-                    >
-                      <UserPlus className="w-3.5 h-3.5" />
-                      <span>Talaba Biriktirish</span>
-                    </button>
-
-                    <button
-                      onClick={() => setViewDetailGroup(group)}
-                      className="bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs px-3 py-2 rounded-xl border border-slate-700 transition-colors"
-                    >
-                      Batafsil
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        })}
-
-        {filteredGroups.length === 0 && (
-          <div className="col-span-full bg-slate-900 text-slate-400 p-8 rounded-2xl border border-slate-800 text-center italic">
-            {actualShowArchived ? 'Arxivda hozircha o‘chirilgan guruhlar yo‘q.' : 'Guruhlar topilmadi.'}
-          </div>
-        )}
-      </div>
-
-      {/* Add New Group Modal */}
+      {/* New group */}
       <Modal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        title={<><Users className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> YANGI TALABA GURUHI YARATISH</>}
-        maxWidth="md"
+        title={<ModalTitle icon={<FolderPlus className="h-4 w-4" />}>Yangi guruh</ModalTitle>}
+        maxWidth="lg"
       >
-        <form onSubmit={handleCreateGroup} className="space-y-4 text-xs text-slate-800">
+        <form onSubmit={handleCreateGroup} className="font-display space-y-4 text-[#0F1B3D]">
           <div>
-            <label className="block text-[11px] font-extrabold text-slate-900 uppercase mb-1">
-              Guruh Nomi: *
-            </label>
+            <label htmlFor="grp-name" className={label}>Guruh nomi</label>
             <input
+              id="grp-name"
               type="text"
               required
-              placeholder="Masalan: Seul Til Kursi - Sentyabr 2026 Guruhi..."
+              placeholder="Masalan: Seul til kursi, sentyabr 2026"
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 p-2.5 text-slate-900 font-bold focus:outline-none focus:border-dongeun-royal"
+              className={ui.input}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                Guruh Toifasi: *
-              </label>
+              <label htmlFor="grp-category" className={label}>Toifa</label>
               <input
+                id="grp-category"
                 type="text"
                 required
-                placeholder="Masalan: TIL KURSI, BAKALAVRIAT, MAGISTRATURA..."
+                list="grp-category-options"
+                placeholder="TIL KURSI, BAKALAVRIAT…"
                 value={groupCategory}
                 onChange={(e) => setGroupCategory(e.target.value)}
-                className="w-full text-xs rounded-lg border border-slate-300 p-2.5 text-slate-900 font-bold focus:outline-none focus:border-dongeun-royal"
+                className={ui.input}
               />
+              <datalist id="grp-category-options">
+                {categories.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
             </div>
-
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                Qabul Mavsumi: *
-              </label>
+              <label htmlFor="grp-season" className={label}>Qabul mavsumi</label>
               <input
+                id="grp-season"
                 type="text"
                 required
-                placeholder="Masalan: Kuz 2026 (Sentyabr), Bahor 2027..."
+                placeholder="Kuz 2026 (Sentyabr)"
                 value={intakeSeason}
                 onChange={(e) => setIntakeSeason(e.target.value)}
-                className="w-full text-xs rounded-lg border border-slate-300 p-2.5 text-slate-900 font-bold focus:outline-none focus:border-dongeun-royal"
+                className={ui.input}
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                Mo‘ljal Universitet:
-              </label>
+              <label htmlFor="grp-uni" className={label}>Mo‘ljal universitet</label>
               <input
+                id="grp-uni"
                 type="text"
-                placeholder="Masalan: Hanyang & Sejong..."
+                placeholder="Hanyang, Sejong"
                 value={targetUni}
                 onChange={(e) => setTargetUni(e.target.value)}
-                className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-900 focus:outline-none focus:border-dongeun-royal"
+                className={ui.input}
               />
             </div>
-
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                Mas’ul Konsultant:
-              </label>
+              <label htmlFor="grp-owner" className={label}>Mas’ul xodim</label>
               <select
+                id="grp-owner"
                 value={selectedConsultant}
                 onChange={(e) => setConsultantName(e.target.value)}
-                className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-900 font-semibold focus:outline-none focus:border-dongeun-royal"
+                className={ui.input}
               >
                 {assignableStaff.map((emp: any) => (
                   <option key={emp.id} value={emp.full_name}>
                     {emp.full_name} ({emp.role})
                   </option>
                 ))}
-                {assignableStaff.length === 0 && (
-                  <option value="">Xodim topilmadi</option>
-                )}
+                {assignableStaff.length === 0 && <option value="">Xodim topilmadi</option>}
               </select>
             </div>
           </div>
 
-          <div>
-            <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-              Maksimal Talabalar Sig'imi (Sig'im):
-            </label>
+          <div className="sm:w-1/2 sm:pr-2">
+            <label htmlFor="grp-capacity" className={label}>O‘rinlar soni</label>
             <input
+              id="grp-capacity"
               type="number"
               inputMode="numeric"
               min={1}
@@ -645,169 +677,188 @@ export const GroupsPage: React.FC = () => {
               required
               value={maxCapacity}
               onChange={(e) => setMaxCapacity(e.target.value.replace(/\D/g, '').slice(0, 3))}
-              className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-900 font-bold focus:outline-none focus:border-dongeun-royal"
+              className={ui.input}
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-              Guruh Eslatmasi / Izoh:
+            <label htmlFor="grp-notes" className={label}>
+              Izoh <span className="font-normal text-slate-400">(ixtiyoriy)</span>
             </label>
             <textarea
+              id="grp-notes"
               rows={2}
-              placeholder="Masalan: Depozit va viza fayllari tayyorlanmoqda..."
+              placeholder="Masalan: depozit va viza hujjatlari tayyorlanmoqda"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-900 focus:outline-none focus:border-dongeun-royal"
+              className={`${ui.input} h-auto py-2.5`}
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-            <Button variant="outline" type="button" onClick={() => setIsAddModalOpen(false)}>
-              Bekor Qilish
-            </Button>
-            <Button variant="primary" type="submit">
-              Yangi Guruhni Saqlash
-            </Button>
+          <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+            <button type="button" onClick={() => setIsAddModalOpen(false)} className={`${ui.secondaryButton} h-10`}>
+              Bekor qilish
+            </button>
+            <button type="submit" className={ui.primaryButton}>
+              Guruhni yaratish
+            </button>
           </div>
         </form>
       </Modal>
 
-      {/* Assign Student Modal */}
+      {/* Assign a student */}
       {assigningGroup && (
         <Modal
           isOpen={!!assigningGroup}
-          onClose={() => setAssigningGroup(null)}
-          title={<><UserPlus className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TALABA BIRIKTIRISH - {assigningGroup.name}</>}
-          maxWidth="md"
+          onClose={closeAssign}
+          title={<ModalTitle icon={<UserPlus className="h-4 w-4" />}>Talaba qo‘shish</ModalTitle>}
+          maxWidth="lg"
         >
-          <form onSubmit={handleAddStudentToGroup} className="space-y-4 text-xs text-slate-800">
-            <div className="bg-slate-900 text-white p-3 rounded-xl border border-slate-800 text-xs">
-              <strong>Guruh:</strong> {assigningGroup.name} ({assigningGroup.category})
+          <form onSubmit={handleAddStudentToGroup} className="font-display space-y-4 text-[#0F1B3D]">
+            <p className="text-[14px] text-slate-500">
+              Guruh: <span className="font-semibold text-[#0F1B3D]">{assigningGroup.name}</span>
+            </p>
+            <SeatRow taken={assigningGroup.student_ids.length} capacity={assigningGroup.max_capacity || 15} />
+
+            <label className="relative block">
+              <span className="sr-only">Talabani qidirish</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                autoFocus
+                value={studentQuery}
+                onChange={(e) => setStudentQuery(e.target.value)}
+                placeholder="Ism, telefon yoki dastur"
+                className={`${ui.input} pl-9`}
+              />
+            </label>
+
+            <div role="radiogroup" aria-label="Talaba" className="max-h-72 overflow-y-auto rounded-xl ring-1 ring-inset ring-[#E3E8F2]">
+              {assignCandidates.length === 0 ? (
+                <p className="px-4 py-8 text-center text-[13px] text-slate-500">
+                  {studentQuery ? 'Bu qidiruvga mos talaba yo‘q.' : 'Qo‘shish uchun boshqa talaba yo‘q.'}
+                </p>
+              ) : (
+                assignCandidates.map((s: any) => {
+                  const picked = selectedStudentId === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={picked}
+                      onClick={() => setSelectedStudentId(s.id)}
+                      className={`flex w-full cursor-pointer items-center gap-3 border-b border-[#EDF1F7] px-4 py-2.5 text-left last:border-b-0 focus:outline-none focus-visible:bg-[#F5F7FB] ${
+                        picked ? 'bg-[#EEF2FC]' : 'hover:bg-[#F5F7FB]'
+                      }`}
+                    >
+                      <span
+                        className={`grid h-8 w-8 flex-shrink-0 place-items-center rounded-full text-[11px] font-bold ${
+                          picked ? 'bg-[#1A47B8] text-white' : 'bg-[#EEF2FC] text-[#1A47B8]'
+                        }`}
+                      >
+                        {initials(s.full_name)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-semibold">{s.full_name}</span>
+                        <span className="block truncate text-[12px] text-slate-500">
+                          {[s.phone, s.program, s.desired_university].filter(Boolean).join(', ') || 'Ma’lumot kiritilmagan'}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })
+              )}
             </div>
 
-            <div>
-              <label className="block text-[11px] font-extrabold text-slate-900 uppercase mb-1">
-                Tizimdagi Talabani Tanlang:
-              </label>
-              <select
-                required
-                value={selectedStudentId}
-                onChange={(e) => setSelectedStudentId(e.target.value)}
-                className="w-full text-xs rounded-lg border border-slate-300 p-2.5 text-slate-900 font-bold focus:outline-none focus:border-dongeun-royal"
-              >
-                <option value="">-- Talabani Tanlang --</option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    <GraduationCap className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" />{s.full_name} ({s.phone || 'Tel kiritilmagan'}) | {s.program} | {s.desired_university || 'Koreya'}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <Button variant="outline" type="button" onClick={() => setAssigningGroup(null)}>
-                Bekor Qilish
-              </Button>
-              <Button variant="success" type="submit" icon={<UserPlus className="w-4 h-4" />}>
-                Guruhga Qo‘shish
-              </Button>
+            <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+              <button type="button" onClick={closeAssign} className={`${ui.secondaryButton} h-10`}>
+                Bekor qilish
+              </button>
+              <button type="submit" disabled={!selectedStudentId} className={ui.primaryButton}>
+                <UserPlus className="h-4 w-4" />
+                Guruhga qo‘shish
+              </button>
             </div>
           </form>
         </Modal>
       )}
 
-      {/* Detail View Modal */}
+      {/* Group details */}
       {viewDetailGroup && (
         <Modal
           isOpen={!!viewDetailGroup}
           onClose={() => setViewDetailGroup(null)}
-          title={<><Info className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> GURUH BATAFSIL MA’LUMOTLARI - {viewDetailGroup.name}</>}
-          maxWidth="md"
+          title={<ModalTitle icon={<Info className="h-4 w-4" />}>{viewDetailGroup.name}</ModalTitle>}
+          maxWidth="2xl"
         >
-          <div className="space-y-4 text-xs text-slate-800">
-            <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 space-y-2">
-              <span className="text-[10px] font-bold uppercase bg-sky-400/20 text-sky-300 px-2 py-0.5 rounded border border-sky-400/30">
-                {viewDetailGroup.category}
+          <div className="font-display space-y-5 text-[#0F1B3D]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[13px] font-semibold text-[#1A47B8]">{viewDetailGroup.category}</span>
+              <span className={`${badge} ${STATUS_BADGE[viewDetailGroup.status] || STATUS_BADGE.Faol}`}>
+                {viewDetailGroup.status}
               </span>
-              <h3 className="text-base font-black text-white">{viewDetailGroup.name}</h3>
-              <p className="text-xs text-slate-300">
-                Mavsum: {viewDetailGroup.intake_season} | Mas'ul: {viewDetailGroup.consultant_name} | Sig'im: {viewDetailGroup.student_ids.length}/{viewDetailGroup.max_capacity || 15}
-              </p>
-              {viewDetailGroup.notes && (
-                <p className="text-[11px] text-sky-300 italic bg-slate-950 p-2 rounded border border-slate-800">
-                  <Pin className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" />{viewDetailGroup.notes}
-                </p>
-              )}
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
-              <h4 className="font-black text-slate-900 text-xs uppercase tracking-wider border-b pb-2 flex items-center justify-between">
-                <span>Guruh A’zolari Ro‘yxati ({viewDetailGroup.student_ids.length} ta)</span>
-                <Button
-                  size="sm"
-                  variant="success"
-                  onClick={() => {
-                    setAssigningGroup(viewDetailGroup);
-                    setViewDetailGroup(null);
-                  }}
-                  icon={<UserPlus className="w-3.5 h-3.5" />}
-                >
-                  Qo‘shish
-                </Button>
-              </h4>
+            <dl className="grid grid-cols-1 gap-3 text-[13px] sm:grid-cols-3">
+              <div>
+                <dt className="text-slate-500">Qabul mavsumi</dt>
+                <dd className="mt-0.5 font-semibold">{viewDetailGroup.intake_season}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Mas’ul</dt>
+                <dd className="mt-0.5 font-semibold">{viewDetailGroup.consultant_name}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Mo‘ljal universitet</dt>
+                <dd className="mt-0.5 font-semibold">{viewDetailGroup.target_university}</dd>
+              </div>
+            </dl>
+
+            {viewDetailGroup.notes && (
+              <p className="rounded-xl bg-[#F5F7FB] px-4 py-3 text-[14px] leading-relaxed text-slate-700">
+                {viewDetailGroup.notes}
+              </p>
+            )}
+
+            <SeatRow
+              taken={viewDetailGroup.student_ids.length}
+              capacity={viewDetailGroup.max_capacity || 15}
+              muted={viewDetailGroup.status === 'Arxivlangan'}
+            />
+
+            <section>
+              <div className="flex items-center justify-between gap-3 border-b border-[#EDF1F7] pb-3">
+                <h4 className="text-[15px] font-bold">
+                  A’zolar <span className="font-semibold text-slate-400">{viewDetailGroup.student_ids.length}</span>
+                </h4>
+                {viewDetailGroup.status !== 'Arxivlangan' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAssigningGroup(viewDetailGroup);
+                      setViewDetailGroup(null);
+                    }}
+                    className={ui.secondaryButton}
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    Talaba qo‘shish
+                  </button>
+                )}
+              </div>
 
               {viewDetailGroup.student_ids.length > 0 ? (
-                <div className="divide-y divide-slate-100">
+                <ul className="divide-y divide-[#EDF1F7]">
                   {students
-                    .filter((s) => viewDetailGroup.student_ids.includes(s.id))
-                    .map((s) => {
-                      const info = memberDetails(s.id);
-                      return (
-                      <div key={s.id} className="py-2 flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="font-bold text-slate-900 flex items-center gap-1.5"><GraduationCap className="w-4 h-4 text-dongeun-royal" />{s.full_name}</div>
-                          <div className="text-[10px] text-slate-500">
-                            {s.phone || 'Tel. yo‘q'} | {s.program} | {s.desired_university}
-                          </div>
-                          <div className="text-[10px] font-bold mt-0.5">
-                            {!info.hasContract ? (
-                              <span className="text-slate-400">Shartnoma tuzilmagan</span>
-                            ) : (
-                              <>
-                                <span className="text-emerald-700 tabular-nums">
-                                  To‘langan: {formatCurrency(info.paid)}
-                                </span>
-                                <span className="text-slate-300 mx-1.5">|</span>
-                                <span
-                                  className={
-                                    info.remaining > 0
-                                      ? 'text-amber-700 tabular-nums'
-                                      : 'text-emerald-700'
-                                  }
-                                >
-                                  {info.remaining > 0
-                                    ? `Qoldiq: ${formatCurrency(info.remaining)}`
-                                    : 'To‘liq to‘langan'}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => handleRemoveStudentFromGroup(viewDetailGroup.id, s.id)}
-                          className="text-red-600 hover:text-red-800 text-xs font-bold bg-red-50 px-2 py-1 rounded border border-red-200"
-                        >
-                          Chiqarish
-                        </button>
-                      </div>
-                      );
-                    })}
-                </div>
+                    .filter((s: any) => viewDetailGroup.student_ids.includes(s.id))
+                    .map((s: any) =>
+                      memberRow(s, viewDetailGroup.id, viewDetailGroup.status !== 'Arxivlangan', false)
+                    )}
+                </ul>
               ) : (
-                <div className="text-slate-400 italic text-center py-4">Ushbu guruhga hali talaba biriktirilmagan.</div>
+                <p className="py-6 text-center text-[14px] text-slate-500">Bu guruhga hali talaba biriktirilmagan.</p>
               )}
-            </div>
+            </section>
           </div>
         </Modal>
       )}
