@@ -40,6 +40,7 @@ Key invariants:
 - A STUDENT may update their own `students` row, but the `students_guard_self_update` trigger rejects any change other than `avatar_url`.
 - Staff (all four roles) read all students; narrowing CONSULTANT to their own students is an open follow-up.
 - Storage buckets are **private**. `uploadDocumentFile()` / `uploadAvatarFile()` return a storage *path*, not a URL; call `getSignedDocumentUrl()` at render time. Never persist a signed URL — it expires. Paths must stay `<student_id>/…` and `<user_id>/…`, because the storage policies parse the first segment.
+- **Files never go into a table row.** Upload to a bucket and store the path. No base64 / `data:` URLs in any column: staff avatars were once saved that way, and one 768 KB photo was re-downloaded by every staff browser on each sync. `users.avatar_url`, `students.avatar_url` and `documents.file_url` carry `CHECK` constraints (`*_not_inline`, end of `schema.sql`) that reject `data:` and `blob:` values; give any new file column the same constraint.
 - The client must keep `persistSession: true` / `autoRefreshToken: true` in `src/lib/supabase.ts`. With those off the JWT is discarded, `auth.uid()` is NULL server-side, and every query returns zero rows.
 
 ## Architecture

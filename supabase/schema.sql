@@ -399,6 +399,21 @@ CREATE INDEX IF NOT EXISTS idx_notifications_student     ON public.notifications
 -- without being granted read access to public.consultants.
 ALTER TABLE public.students ADD COLUMN IF NOT EXISTS consultant_name TEXT;
 
+-- MUTAXASSISLIK / LAVOZIMI: a staff member's job title. Purely descriptive —
+-- permissions come from `role` alone. The edit form used to write this only to
+-- React state because the column did not exist, so every change was lost.
+-- Must precede the column-level GRANT on public.users below.
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS specialization TEXT;
+
+-- SKA Korean certificate, recorded alongside TOPIK.
+ALTER TABLE public.leads    ADD COLUMN IF NOT EXISTS ska_level TEXT DEFAULT 'Yo‘q';
+ALTER TABLE public.students ADD COLUMN IF NOT EXISTS ska_level TEXT DEFAULT 'Yo‘q';
+
+-- A lead may name several universities. desired_university stays as the first
+-- choice; these hold the full list as names and as universities.id values.
+ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS desired_universities   JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS desired_university_ids JSONB DEFAULT '[]'::jsonb;
+
 -- A receipt reference identifies one payment. The client once generated it in
 -- a useState initializer on a modal that never unmounts, so a single reference
 -- was reused for every payment taken in a browser session, across students.
@@ -530,7 +545,32 @@ DROP POLICY IF EXISTS "Public Insert Documents Storage" ON storage.objects;
 DROP POLICY IF EXISTS "Public Read Avatars Storage"     ON storage.objects;
 DROP POLICY IF EXISTS "Public Insert Avatars Storage"   ON storage.objects;
 
--- MUTAXASSISLIK / LAVOZIMI: a staff member's job title. Purely descriptive —
--- permissions come from `role` alone. The edit form used to write this only to
--- React state because the column did not exist, so every change was lost.
-ALTER TABLE public.users ADD COLUMN IF NOT EXISTS specialization TEXT;
+-- ============================================================================
+-- FILES LIVE IN STORAGE, NEVER IN A ROW
+--
+-- These columns hold a storage path ('<user_id>/avatar.jpg') or an absolute
+-- URL, never the file itself. Staff avatars used to be saved as base64 data:
+-- URLs in users.avatar_url — one 768 KB photo that every staff browser then
+-- re-downloaded with the staff list on each sync. The constraints make the
+-- database refuse that outright, whatever the client does.
+-- ============================================================================
+
+DO $$
+DECLARE
+    c RECORD;
+BEGIN
+    FOR c IN
+        SELECT * FROM (VALUES
+            ('users',     'avatar_url', 'users_avatar_url_not_inline'),
+            ('students',  'avatar_url', 'students_avatar_url_not_inline'),
+            ('documents', 'file_url',   'documents_file_url_not_inline')
+        ) AS v(tbl, col, con)
+    LOOP
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = c.con) THEN
+            EXECUTE format(
+                'ALTER TABLE public.%I ADD CONSTRAINT %I CHECK (%I IS NULL OR %I !~* %L)',
+                c.tbl, c.con, c.col, c.col, '^(data|blob):'
+            );
+        END IF;
+    END LOOP;
+END $$;
