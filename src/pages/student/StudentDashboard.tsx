@@ -386,7 +386,7 @@ export const StudentDashboard: React.FC = () => {
             </div>
           </div>
         )}
-        {activeTab === 'kdb-bank' && <KdbBankInfoPage />}
+        {activeTab === 'kdb-bank' && <KdbBankInfoPage embedded />}
       </div>
 
       {/* Tariff Change Request Modal */}

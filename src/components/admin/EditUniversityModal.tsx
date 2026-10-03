@@ -1,21 +1,86 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
-import { Input } from '../common/Input';
-import { Button } from '../common/Button';
 import { UniversityItem } from '../../types';
-import { Check, CheckCircle2, Pencil, Plus, Trash2, X, XCircle, Zap } from 'lucide-react';
+import { Pencil, Plus, X } from 'lucide-react';
+import { ui } from '../layout/admin/adminUi';
 
 interface EditUniversityModalProps {
   isOpen: boolean;
   onClose: () => void;
   university?: UniversityItem | null;
+  /** Number for a newly added university (one past the highest in the list). */
+  nextNumber?: number;
   onSave: (updatedUni: UniversityItem) => void;
 }
+
+const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+
+/** A list of short strings edited as removable chips plus an add field. */
+const ListEditor: React.FC<{
+  title: string;
+  hint?: string;
+  items: string[];
+  onChange: (next: string[]) => void;
+  placeholder: string;
+  tone?: 'blue' | 'emerald';
+}> = ({ title, hint, items, onChange, placeholder, tone = 'blue' }) => {
+  const [draft, setDraft] = useState('');
+  const add = () => {
+    if (!draft.trim()) return;
+    onChange([...items, draft.trim()]);
+    setDraft('');
+  };
+  const chip = tone === 'emerald' ? 'bg-emerald-50 text-emerald-800' : 'bg-[#EEF2FC] text-[#1A47B8]';
+  return (
+    <section className="space-y-2.5">
+      <p className="text-[13px] font-semibold">
+        {title} {hint && <span className="font-normal text-slate-400">{hint}</span>}
+      </p>
+      {items.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {items.map((it, idx) => (
+            <span key={`${it}-${idx}`} className={`inline-flex items-center gap-1 rounded-lg py-1 pl-2.5 pr-1 text-[13px] font-medium ${chip}`}>
+              {it}
+              <button
+                type="button"
+                onClick={() => onChange(items.filter((_, i) => i !== idx))}
+                className="grid h-5 w-5 cursor-pointer place-items-center rounded-md opacity-60 transition-opacity hover:bg-white/70 hover:opacity-100"
+                aria-label={`${it}ni olib tashlash`}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="flex gap-2">
+        <input
+          type="text"
+          placeholder={placeholder}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          className={`${ui.input} min-w-0 flex-1`}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              add();
+            }
+          }}
+        />
+        <button type="button" onClick={add} className={`${ui.secondaryButton} h-10`}>
+          <Plus className="h-4 w-4" />
+          Qo‘shish
+        </button>
+      </div>
+    </section>
+  );
+};
 
 export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
   isOpen,
   onClose,
   university,
+  nextNumber,
   onSave,
 }) => {
   const [name, setName] = useState('');
@@ -26,15 +91,12 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
   const [applicationFeeDisplay, setApplicationFeeDisplay] = useState('');
   const [ageLimitDisplay, setAgeLimitDisplay] = useState('');
   const [eVisaAvailable, setEVisaAvailable] = useState(false);
-  
+  const [telexVisaAvailable, setTelexVisaAvailable] = useState(false);
+  const [dormitoryInfo, setDormitoryInfo] = useState('');
   const [majors, setMajors] = useState<string[]>([]);
-  const [newMajor, setNewMajor] = useState('');
-  
   const [requirements, setRequirements] = useState<string[]>([]);
-  const [newRequirement, setNewRequirement] = useState('');
-
   const [discounts, setDiscounts] = useState<string[]>([]);
-  const [newDiscount, setNewDiscount] = useState('');
+  const [perks, setPerks] = useState<string[]>([]);
 
   useEffect(() => {
     if (university) {
@@ -46,9 +108,12 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
       setApplicationFeeDisplay(university.applicationFeeDisplay || '');
       setAgeLimitDisplay(university.ageLimitDisplay || '');
       setEVisaAvailable(university.eVisaAvailable || false);
+      setTelexVisaAvailable(university.telexVisaAvailable || false);
+      setDormitoryInfo(university.dormitoryInfo && university.dormitoryInfo !== 'Ma’lumot kiritilmagan' ? university.dormitoryInfo : '');
       setMajors(Array.isArray(university.majors) ? [...university.majors] : []);
       setRequirements(Array.isArray(university.requirements) ? [...university.requirements] : []);
       setDiscounts(Array.isArray(university.discounts) ? [...university.discounts] : []);
+      setPerks(Array.isArray(university.perks) ? [...university.perks] : []);
     } else {
       setName('');
       setKoreanName('');
@@ -58,32 +123,14 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
       setApplicationFeeDisplay('$100');
       setAgeLimitDisplay('18-30 yosh');
       setEVisaAvailable(true);
+      setTelexVisaAvailable(false);
+      setDormitoryInfo('');
       setMajors([]);
       setRequirements([]);
       setDiscounts([]);
+      setPerks([]);
     }
   }, [university, isOpen]);
-
-  const handleAddMajor = () => {
-    if (newMajor.trim()) {
-      setMajors((prev) => [...prev, newMajor.trim()]);
-      setNewMajor('');
-    }
-  };
-
-  const handleAddRequirement = () => {
-    if (newRequirement.trim()) {
-      setRequirements((prev) => [...prev, newRequirement.trim()]);
-      setNewRequirement('');
-    }
-  };
-
-  const handleAddDiscount = () => {
-    if (newDiscount.trim()) {
-      setDiscounts((prev) => [...prev, newDiscount.trim()]);
-      setNewDiscount('');
-    }
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,13 +139,11 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
       return;
     }
 
+    // Every stored field goes back in the payload. Telex visa and perks used to
+    // be left out, so saving an edit wiped them from the university.
     const payload: UniversityItem = {
-      // The form has no dormitory field, so carry the existing value through on
-      // edit rather than dropping it. Omitting it erased dormitory info from
-      // every university that was edited.
-      dormitoryInfo: university?.dormitoryInfo || 'Ma’lumot kiritilmagan',
       id: university?.id || 'u_' + Date.now(),
-      number: university?.number || Math.floor(Math.random() * 900) + 100,
+      number: university?.number || nextNumber || 1,
       name: name.trim(),
       koreanName: koreanName.trim() || undefined,
       category,
@@ -107,226 +152,136 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
       applicationFeeDisplay: applicationFeeDisplay.trim() || '$100',
       ageLimitDisplay: ageLimitDisplay.trim() || '18-30 yosh',
       eVisaAvailable,
-      majors: majors.length > 0 ? majors : ['Biznes Boshqaruvi', 'IT & Dasturlash', 'Kasbiy Ta\'lim'],
-      requirements: requirements.length > 0 ? requirements : ['Zagran Pasport', 'Diplom / Attestat'],
+      telexVisaAvailable,
+      dormitoryInfo: dormitoryInfo.trim() || 'Ma’lumot kiritilmagan',
+      // Saved as entered. Empty lists used to be filled with invented majors
+      // and requirements that then showed as real catalogue data.
+      majors,
+      requirements,
       discounts: discounts.length > 0 ? discounts : undefined,
+      perks,
     };
 
     onSave(payload);
     onClose();
   };
 
+  const toggle = (on: boolean, onClick: () => void, text: string) => (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={onClick}
+      className={`inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-xl px-3.5 text-[14px] font-semibold ring-1 ring-inset transition-colors active:scale-[0.97] ${
+        on ? 'bg-emerald-50 text-emerald-800 ring-emerald-600/30' : 'bg-white text-slate-600 ring-[#D8E0EF] hover:ring-[#1A47B8]'
+      }`}
+    >
+      <span className={`relative h-5 w-9 rounded-full transition-colors duration-200 ${on ? 'bg-emerald-600' : 'bg-slate-300'}`}>
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-[left] duration-200 ${on ? 'left-[18px]' : 'left-0.5'}`} />
+      </span>
+      {text}
+    </button>
+  );
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={university
-        ? <><Pencil className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> UNIVERSITET TAHRIRLASH (#{university.number})</>
-        : <><Plus className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> YANGI KOREYA UNIVERSITETINI QO‘SHISH</>}
-      maxWidth="xl"
+      title={
+        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+            {university ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+          </span>
+          <span className="truncate">{university ? `${university.name} (#${university.number})` : 'Yangi universitet'}</span>
+        </span>
+      }
+      maxWidth="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
-        {/* Basic Fields */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <Input
-            label="Universitet Nomi (English)"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Masalan: Seoul National University"
-            required
-            className="bg-white font-bold text-slate-900"
-          />
-
-          <Input
-            label="Universitet Nomi (Koreyscha)"
-            value={koreanName}
-            onChange={(e) => setKoreanName(e.target.value)}
-            placeholder="Masalan: 서울대학교"
-            className="bg-white font-medium text-slate-900"
-          />
-
+      <form onSubmit={handleSubmit} className="font-display space-y-5 text-[#0F1B3D]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-[11px] font-black text-slate-800 uppercase tracking-wider mb-1">
-              Universitet Toifasi (Kategoriya):
+            <label htmlFor="uni-name" className={label}>Nomi (inglizcha)</label>
+            <input id="uni-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Seoul National University" className={ui.input} />
+          </div>
+          <div>
+            <label htmlFor="uni-kr" className={label}>
+              Nomi (koreyscha) <span className="font-normal text-slate-400">(ixtiyoriy)</span>
             </label>
+            <input id="uni-kr" value={koreanName} onChange={(e) => setKoreanName(e.target.value)} placeholder="서울대학교" className={ui.input} />
+          </div>
+          <div>
+            <label htmlFor="uni-cat" className={label}>Toifa</label>
             <select
+              id="uni-cat"
               value={category}
               onChange={(e) => setCategory(e.target.value as 'KOLLEJ' | 'MAGISTRATURA' | 'BAKALAVRIAT')}
-              className="w-full text-xs rounded-xl border-2 border-slate-300 bg-white p-3 font-black text-slate-900 focus:outline-none focus:border-sky-500 shadow-xs"
+              className={`${ui.input} cursor-pointer`}
             >
-              <option value="KOLLEJ">Kasbiy ta'lim (Kollej / D-2-1)</option>
-              <option value="BAKALAVRIAT">Bakalavr (Bakalavriat / D-2-2)</option>
-              <option value="MAGISTRATURA">Magistratura (D-2-3 / D-2-4)</option>
+              <option value="KOLLEJ">Kasbiy ta’lim (Kollej, D-2-1)</option>
+              <option value="BAKALAVRIAT">Bakalavriat (D-2-2)</option>
+              <option value="MAGISTRATURA">Magistratura (D-2-3, D-2-4)</option>
             </select>
           </div>
-
-          <Input
-            label="Joylashuvi (Shahar / Viloyat)"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder="Masalan: Seul shahri / Pusan"
-            required
-            className="bg-white font-bold text-slate-900"
-          />
-
-          <Input
-            label="Kontrakt Narxi (Tuition Fee)"
-            value={tuitionDisplay}
-            onChange={(e) => setTuitionDisplay(e.target.value)}
-            placeholder="Masalan: $1,400 ~ $2,800 / Semestr"
-            required
-            className="bg-white font-extrabold text-emerald-700"
-          />
-
-          <Input
-            label="Application Fee (Hujjat Badali)"
-            value={applicationFeeDisplay}
-            onChange={(e) => setApplicationFeeDisplay(e.target.value)}
-            placeholder="Masalan: $100 (70,000 KRW)"
-            className="bg-white font-bold text-slate-900"
-          />
-
-          <Input
-            label="Yosh Chegarasi"
-            value={ageLimitDisplay}
-            onChange={(e) => setAgeLimitDisplay(e.target.value)}
-            placeholder="Masalan: 18-28 yosh"
-            className="bg-white font-bold text-slate-900"
-          />
-
-          {/* E-VISA Belgilash Radiolari */}
-          <div className="col-span-1 sm:col-span-2 bg-emerald-50/80 p-3.5 rounded-2xl border-2 border-emerald-200">
-            <label className="block text-xs font-black text-emerald-950 uppercase tracking-wider mb-2">
-              <Zap className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" />ELEKTRON VIZA (E-VISA) SUPPORT STATUSI:
-            </label>
-            <div className="flex items-center gap-6">
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-black text-emerald-900">
-                <input
-                  type="radio"
-                  name="eVisaStatus"
-                  checked={eVisaAvailable === true}
-                  onChange={() => setEVisaAvailable(true)}
-                  className="w-4 h-4 text-emerald-600 focus:ring-emerald-500"
-                />
-                <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> Ha, E-VISA (Elektron Viza) Mavjud</span>
-              </label>
-
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-black text-slate-700">
-                <input
-                  type="radio"
-                  name="eVisaStatus"
-                  checked={eVisaAvailable === false}
-                  onChange={() => setEVisaAvailable(false)}
-                  className="w-4 h-4 text-slate-500 focus:ring-slate-400"
-                />
-                <span className="inline-flex items-center gap-1.5"><XCircle className="w-3.5 h-3.5" /> Yo'q, Oddiy Viza</span>
-              </label>
+          <div>
+            <label htmlFor="uni-loc" className={label}>Joylashuvi</label>
+            <input id="uni-loc" required value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Seul, Pusan" className={ui.input} />
+          </div>
+          <div>
+            <label htmlFor="uni-tuition" className={label}>Kontrakt narxi</label>
+            <input
+              id="uni-tuition"
+              required
+              value={tuitionDisplay}
+              onChange={(e) => setTuitionDisplay(e.target.value)}
+              placeholder="$1,400 ~ $2,800 / semestr"
+              className={`${ui.input} font-semibold tabular-nums`}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="uni-fee" className={label}>Hujjat badali</label>
+              <input id="uni-fee" value={applicationFeeDisplay} onChange={(e) => setApplicationFeeDisplay(e.target.value)} placeholder="$100" className={ui.input} />
+            </div>
+            <div>
+              <label htmlFor="uni-age" className={label}>Yosh chegarasi</label>
+              <input id="uni-age" value={ageLimitDisplay} onChange={(e) => setAgeLimitDisplay(e.target.value)} placeholder="18-28 yosh" className={ui.input} />
             </div>
           </div>
         </div>
 
-        {/* Majors List Editor */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
-          <div className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-            Mavjud Yo‘nalishlar:
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {majors.map((m, idx) => (
-              <span key={idx} className="bg-blue-50 text-blue-900 font-bold px-2 py-1 rounded border border-blue-200 flex items-center gap-1.5 text-[11px]">
-                <span>{m}</span>
-                <button type="button" onClick={() => setMajors(majors.filter((_, i) => i !== idx))} className="text-red-500 hover:text-red-700">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-          <div className="flex gap-2 pt-1">
-            <input
-              type="text"
-              placeholder="Yangi yo‘nalish..."
-              value={newMajor}
-              onChange={(e) => setNewMajor(e.target.value)}
-              className="flex-1 text-xs rounded-lg border border-slate-300 px-3 py-1.5"
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddMajor(); } }}
-            />
-            <Button type="button" variant="outline" size="sm" onClick={handleAddMajor} icon={<Plus className="w-3.5 h-3.5" />}>
-              Qo‘shish
-            </Button>
-          </div>
+        <div className="flex flex-wrap gap-2">
+          {toggle(eVisaAvailable, () => setEVisaAvailable((v) => !v), 'E-VISA mavjud')}
+          {toggle(telexVisaAvailable, () => setTelexVisaAvailable((v) => !v), 'Telex viza mavjud')}
         </div>
 
-        {/* Requirements List Editor */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
-          <div className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-            Kirish Uchun Hujjatlar Talablari:
-          </div>
-          <div className="space-y-1.5">
-            {requirements.map((req, idx) => (
-              <div key={idx} className="flex items-center justify-between bg-slate-50 p-2 rounded border border-slate-200 text-xs">
-                <span className="inline-flex items-start gap-1.5"><Check className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />{req}</span>
-                <button type="button" onClick={() => setRequirements(requirements.filter((_, i) => i !== idx))} className="text-red-500">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-          <div className="flex gap-2 pt-1">
-            <input
-              type="text"
-              placeholder="Yangi talab..."
-              value={newRequirement}
-              onChange={(e) => setNewRequirement(e.target.value)}
-              className="flex-1 text-xs rounded-lg border border-slate-300 px-3 py-1.5"
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddRequirement(); } }}
-            />
-            <Button type="button" variant="outline" size="sm" onClick={handleAddRequirement} icon={<Plus className="w-3.5 h-3.5" />}>
-              Qo‘shish
-            </Button>
-          </div>
+        <ListEditor title="Yo‘nalishlar" items={majors} onChange={setMajors} placeholder="Yangi yo‘nalish" />
+        <ListEditor title="Kirish uchun hujjatlar" items={requirements} onChange={setRequirements} placeholder="Yangi talab" />
+        <ListEditor title="Chegirmalar" hint="(ixtiyoriy)" items={discounts} onChange={setDiscounts} placeholder="Masalan: TOPIK 3 bo‘lsa 30%" tone="emerald" />
+        <ListEditor title="Imtiyozlar" hint="(ixtiyoriy)" items={perks} onChange={setPerks} placeholder="Masalan: bepul aeroport transferi" />
+
+        <div>
+          <label htmlFor="uni-dorm" className={label}>
+            Yotoqxona <span className="font-normal text-slate-400">(ixtiyoriy)</span>
+          </label>
+          <textarea
+            id="uni-dorm"
+            rows={2}
+            value={dormitoryInfo}
+            onChange={(e) => setDormitoryInfo(e.target.value)}
+            placeholder="Narxi, sharoiti, joylar soni"
+            className={`${ui.input} h-auto py-2.5`}
+          />
         </div>
 
-        {/* Discounts List Editor */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
-          <div className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-            Kontrakti Chegirmalari:
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {discounts.map((disc, idx) => (
-              <span key={idx} className="bg-emerald-50 text-emerald-900 font-bold px-2 py-1 rounded border border-emerald-200 flex items-center gap-1.5 text-[11px]">
-                <span>{disc}</span>
-                <button type="button" onClick={() => setDiscounts(discounts.filter((_, i) => i !== idx))} className="text-red-500">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-          <div className="flex gap-2 pt-1">
-            <input
-              type="text"
-              placeholder="Yangi chegirma..."
-              value={newDiscount}
-              onChange={(e) => setNewDiscount(e.target.value)}
-              className="flex-1 text-xs rounded-lg border border-slate-300 px-3 py-1.5"
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddDiscount(); } }}
-            />
-            <Button type="button" variant="outline" size="sm" onClick={handleAddDiscount} icon={<Plus className="w-3.5 h-3.5" />}>
-              Qo‘shish
-            </Button>
-          </div>
-        </div>
-
-        {/* Submit Actions */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-          <span className="text-[10px] text-slate-400 font-semibold italic">
-            O‘zgarishlar barcha foydalanuvchilarda real-vaqt rejimida saqlanadi.
-          </span>
+        <div className="flex flex-col-reverse gap-3 border-t border-[#EDF1F7] pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[13px] text-slate-500">O‘zgarishlar barcha xodimlarda darhol ko‘rinadi.</p>
           <div className="flex gap-2">
-            <Button variant="outline" type="button" onClick={onClose}>
+            <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
               Bekor qilish
-            </Button>
-            <Button variant="primary" type="submit" icon={<CheckCircle2 className="w-4 h-4" />}>
-              Saqlash & Yangilash
-            </Button>
+            </button>
+            <button type="submit" className={ui.primaryButton}>
+              {university ? 'O‘zgarishlarni saqlash' : 'Universitetni qo‘shish'}
+            </button>
           </div>
         </div>
       </form>

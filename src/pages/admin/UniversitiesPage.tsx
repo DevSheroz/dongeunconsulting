@@ -1,21 +1,33 @@
 import React, { useState, useEffect } from 'react';
 import { UniversityItem } from '../../types';
 import { fetchUniversities, saveUniversity } from '../../lib/universities';
-import { Award, CheckCircle2, DollarSign, Edit3, Filter, GraduationCap, Landmark, MapPin, Plus, ScrollText, Search, Sparkles } from 'lucide-react';
+import { Award, BedDouble, Check, Gift, GraduationCap, MapPin, Pencil, Plus, Search, Sparkles } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { EditUniversityModal } from '../../components/admin/EditUniversityModal';
 import { useAuth } from '../../contexts/AuthContext';
-import { Button } from '../../components/common/Button';
 import { PageHeader } from '../../components/common/PageHeader';
+import { ui } from '../../components/layout/admin/adminUi';
+import { useFreshIds } from '../../hooks/useFreshIds';
+
+type Category = 'ALL' | 'BAKALAVRIAT' | 'KOLLEJ' | 'MAGISTRATURA';
+
+const CATEGORY_LABELS: Record<Exclude<Category, 'ALL'>, string> = {
+  BAKALAVRIAT: 'Bakalavriat',
+  KOLLEJ: 'Kollej',
+  MAGISTRATURA: 'Magistratura',
+};
+
+const MAJOR_PREVIEW = 4;
 
 export const UniversitiesPage: React.FC = () => {
   const { role } = useAuth();
   const canEdit = role === 'DIRECTOR' || role === 'ADMIN' || role === 'CONSULTANT';
 
   const [universities, setUniversities] = useState<UniversityItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'BAKALAVRIAT' | 'KOLLEJ' | 'MAGISTRATURA'>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<Category>('ALL');
   const [eVisaOnly, setEVisaOnly] = useState(false);
   const [selectedUni, setSelectedUni] = useState<UniversityItem | null>(null);
   const [editingUni, setEditingUni] = useState<UniversityItem | null>(null);
@@ -25,7 +37,9 @@ export const UniversitiesPage: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     fetchUniversities().then((rows) => {
-      if (!cancelled) setUniversities(rows);
+      if (cancelled) return;
+      setUniversities(rows);
+      setLoading(false);
     });
     return () => {
       cancelled = true;
@@ -33,7 +47,9 @@ export const UniversitiesPage: React.FC = () => {
   }, []);
 
   const safeUnis = Array.isArray(universities) ? universities : [];
+  const freshUnis = useFreshIds(safeUnis.map((u) => u.id));
 
+  const query = searchTerm.trim().toLowerCase();
   const filtered = safeUnis.filter((uni) => {
     if (!uni) return false;
     const matchesCategory = categoryFilter === 'ALL' || uni.category === categoryFilter;
@@ -41,7 +57,7 @@ export const UniversitiesPage: React.FC = () => {
     const majorsList = Array.isArray(uni.majors) ? uni.majors.join(' ') : '';
     const matchesSearch = `${uni.name || ''} ${uni.koreanName || ''} ${uni.location || ''} ${majorsList}`
       .toLowerCase()
-      .includes(searchTerm.toLowerCase());
+      .includes(query);
     return matchesCategory && matchesEVisa && matchesSearch;
   });
 
@@ -56,280 +72,281 @@ export const UniversitiesPage: React.FC = () => {
     if (!ok) alert('Universitet saqlanmadi. Internet aloqasini tekshiring.');
   };
 
-  const bakCount = safeUnis.filter((u) => u && u.category === 'BAKALAVRIAT').length;
-  const colCount = safeUnis.filter((u) => u && u.category === 'KOLLEJ').length;
-  const magCount = safeUnis.filter((u) => u && u.category === 'MAGISTRATURA').length;
+  const counts: Record<Category, number> = {
+    ALL: safeUnis.length,
+    BAKALAVRIAT: safeUnis.filter((u) => u?.category === 'BAKALAVRIAT').length,
+    KOLLEJ: safeUnis.filter((u) => u?.category === 'KOLLEJ').length,
+    MAGISTRATURA: safeUnis.filter((u) => u?.category === 'MAGISTRATURA').length,
+  };
+  const nextNumber = safeUnis.reduce((max, u) => Math.max(max, Number(u?.number) || 0), 0) + 1;
+
+  const chip = (active: boolean) =>
+    `inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 active:scale-[0.97] ${
+      active ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+    }`;
+
+  const sel = selectedUni;
+  const listSection = (title: string, icon: React.ReactNode, items?: string[]) =>
+    Array.isArray(items) && items.length > 0 ? (
+      <section>
+        <h4 className="mb-2 flex items-center gap-2 text-[15px] font-bold">
+          {icon}
+          {title}
+        </h4>
+        <ul className="space-y-1.5">
+          {items.map((it, i) => (
+            <li key={i} className="flex items-start gap-2 text-[14px] text-slate-700">
+              <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#1A47B8]" />
+              <span>{it}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
 
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
+    <div className={`${ui.page} space-y-6`}>
       <PageHeader
-        icon={<GraduationCap className="w-4 h-4" />}
-        eyebrow="DONG-EUN CONSULTING TAVSIYA ETADIGAN KOREYA UNIVERSITETLARI KATALOGI"
-        title={`${safeUnis.length} Ta Rasmiy Bakalavriat, Kollej va Magistratura Universitetlari`}
+        shellLook
+        icon={<GraduationCap className="h-4 w-4" />}
+        eyebrow="Ma’lumotlar"
+        title="Universitetlar katalogi"
         description={
           canEdit
-            ? 'Kontrakt narxlari, E-Visa va shartlarini tahrirlashingiz hamda yangi universitet qo‘shishingiz mumkin'
-            : 'Kontrakt narxlari, chegirmalar, E-VISA imkoniyatlari va qabul shartlari'
+            ? `${safeUnis.length} ta Koreya universiteti: kontrakt narxi, viza turi, talablar va chegirmalar. Ma’lumotlarni tahrirlashingiz mumkin.`
+            : `${safeUnis.length} ta Koreya universiteti: kontrakt narxi, viza turi, talablar va chegirmalar.`
         }
         actions={
-          <div className="flex flex-wrap items-center gap-3">
-            {canEdit && (
-              <button
-                onClick={() => setIsAddingUni(true)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-dongeun-royal hover:bg-blue-600 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all cursor-pointer border border-sky-300/40"
-              >
-                <Plus className="w-4.5 h-4.5 text-white" />
-                <span>Yangi Universitet Qo'shish</span>
-              </button>
-            )}
-
-            <div className="flex items-center gap-2 bg-dongeun-royal/40 text-sky-200 px-4 py-2.5 rounded-xl border border-sky-300/40 font-extrabold text-xs">
-              <span>{safeUnis.length} Ta Universitet Baza Bilan Bog‘langan</span>
-            </div>
-          </div>
+          canEdit ? (
+            <button type="button" onClick={() => setIsAddingUni(true)} className={ui.bannerButton}>
+              <Plus className="h-4 w-4" />
+              Yangi universitet
+            </button>
+          ) : undefined
         }
       />
 
-      {/* Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-3 w-full">
-          {/* Search Box */}
-          <div className="relative flex-1 min-w-[240px]">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Universitet, shahar yoki mutaxassislik bo‘yicha qidirish..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full text-xs rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-slate-900 focus:outline-none focus:border-dongeun-royal"
-            />
-          </div>
-
-          {/* Category Tabs */}
-          <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg">
-            <button
-              onClick={() => setCategoryFilter('ALL')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-bold rounded-md transition-all ${
-                categoryFilter === 'ALL' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Barchasi ({safeUnis.length})
+      <div className="space-y-3">
+        <label className="relative block sm:max-w-md">
+          <span className="sr-only">Universitetlarni qidirish</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            placeholder="Nom, shahar yoki yo‘nalish"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className={`${ui.input} pl-9`}
+          />
+        </label>
+        <div className="flex flex-wrap gap-1.5">
+          {(['ALL', 'BAKALAVRIAT', 'KOLLEJ', 'MAGISTRATURA'] as Category[]).map((c) => (
+            <button key={c} type="button" aria-pressed={categoryFilter === c} onClick={() => setCategoryFilter(c)} className={chip(categoryFilter === c)}>
+              {c === 'ALL' ? 'Barchasi' : CATEGORY_LABELS[c]}
+              <span className={`tabular-nums ${categoryFilter === c ? 'text-white/60' : 'text-slate-400'}`}>{counts[c]}</span>
             </button>
-            <button
-              onClick={() => setCategoryFilter('BAKALAVRIAT')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-bold rounded-md transition-all ${
-                categoryFilter === 'BAKALAVRIAT' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <GraduationCap className="w-3.5 h-3.5" /> Bakalavriat ({bakCount})
-            </button>
-            <button
-              onClick={() => setCategoryFilter('KOLLEJ')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-bold rounded-md transition-all ${
-                categoryFilter === 'KOLLEJ' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Landmark className="w-3.5 h-3.5" /> Kollejlar ({colCount})
-            </button>
-            <button
-              onClick={() => setCategoryFilter('MAGISTRATURA')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-bold rounded-md transition-all ${
-                categoryFilter === 'MAGISTRATURA' ? 'bg-dongeun-royal text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <ScrollText className="w-3.5 h-3.5" /> Magistratura ({magCount})
-            </button>
-          </div>
-
-          {/* E-Visa Filter */}
-          <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
-            <input
-              type="checkbox"
-              checked={eVisaOnly}
-              onChange={(e) => setEVisaOnly(e.target.checked)}
-              className="rounded text-emerald-600 focus:ring-emerald-500"
-            />
-            <span>E-VISA Turi Borlar</span>
-          </label>
+          ))}
+          <span className="mx-1 hidden w-px self-stretch bg-[#E3E8F2] sm:block" aria-hidden="true" />
+          <button
+            type="button"
+            aria-pressed={eVisaOnly}
+            onClick={() => setEVisaOnly((v) => !v)}
+            className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/20 active:scale-[0.97] ${
+              eVisaOnly ? 'bg-emerald-600 text-white' : 'bg-white text-emerald-700 ring-1 ring-inset ring-emerald-600/30 hover:ring-emerald-600'
+            }`}
+          >
+            <Sparkles className="h-4 w-4" />
+            Faqat E-VISA
+          </button>
         </div>
       </div>
 
-      {/* University Grid Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filtered.map((uni) => (
-          <div
-            key={uni.id}
-            className="group relative rounded-2xl bg-white p-5 shadow-xs border border-slate-200 hover:border-dongeun-royal hover:shadow-md transition-all duration-200 flex flex-col justify-between"
-          >
-            <div onClick={() => setSelectedUni(uni)} className="cursor-pointer">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="text-[10px] font-extrabold uppercase font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                    #{uni.number} {uni.category}
-                  </span>
-                  <h3 className="text-sm font-black text-slate-900 group-hover:text-dongeun-royal transition-colors mt-1">
-                    {uni.name}
-                  </h3>
-                  {uni.koreanName && (
-                    <p className="text-xs font-bold text-slate-500">{uni.koreanName}</p>
-                  )}
+      {loading ? (
+        <div className={`${ui.card} px-6 py-12 text-center text-[14px] text-slate-500`}>Universitetlar yuklanmoqda…</div>
+      ) : filtered.length === 0 ? (
+        <div key={`empty-${categoryFilter}-${eVisaOnly}`} className={`${ui.card} de-swap px-6 py-12 text-center text-[14px] text-slate-500`}>
+          {safeUnis.length === 0 ? 'Katalog hali bo‘sh.' : 'Bu qidiruvga mos universitet yo‘q.'}
+        </div>
+      ) : (
+        <div key={`${categoryFilter}-${eVisaOnly}`} className="de-swap grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {filtered.map((uni) => {
+            const majors = Array.isArray(uni.majors) ? uni.majors : [];
+            return (
+              <article key={uni.id} className={`${ui.card} flex flex-col p-5 ${freshUnis.has(uni.id) ? 'de-enter' : ''}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-[12px] font-semibold text-[#1A47B8]">
+                    <span className="text-slate-400 tabular-nums">#{uni.number}</span> {CATEGORY_LABELS[uni.category] || uni.category}
+                  </p>
+                  <div className="flex flex-shrink-0 gap-1">
+                    {uni.eVisaAvailable && (
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">E-VISA</span>
+                    )}
+                    {uni.telexVisaAvailable && (
+                      <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-600/20">Telex</span>
+                    )}
+                  </div>
                 </div>
-                {uni.eVisaAvailable && (
-                  <span className="text-[9px] font-black uppercase text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full flex items-center gap-1">
-                    <Sparkles className="w-2.5 h-2.5 text-emerald-600" />
-                    E-VISA
-                  </span>
+                <h3 className="mt-1 text-[16px] font-bold leading-snug">{uni.name}</h3>
+                {uni.koreanName && <p className="text-[13px] text-slate-500">{uni.koreanName}</p>}
+                {uni.location && (
+                  <p className="mt-2 flex items-center gap-1.5 text-[13px] text-slate-600">
+                    <MapPin className="h-4 w-4 flex-shrink-0 text-slate-400" />
+                    {uni.location}
+                  </p>
                 )}
-              </div>
 
-              <div className="mt-3 space-y-1.5 text-xs">
-                <div className="flex items-center gap-1.5 text-slate-600 text-[11px]">
-                  <MapPin className="w-3.5 h-3.5 text-dongeun-royal flex-shrink-0" />
-                  <span>{uni.location}</span>
+                <div className="mt-4 rounded-xl bg-[#F5F7FB] px-4 py-3">
+                  <p className="text-[12px] text-slate-500">Kontrakt</p>
+                  <p className="mt-0.5 text-[17px] font-extrabold leading-snug text-[#1A47B8] tabular-nums">{uni.tuitionDisplay || '-'}</p>
                 </div>
-                <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                  <DollarSign className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                  <span>Kontrakt: <strong className="text-emerald-700">{uni.tuitionDisplay}</strong></span>
-                </div>
-              </div>
 
-              {/* Majors List Preview */}
-              <div className="mt-3 pt-3 border-t border-slate-100">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">Yo‘nalishlar:</div>
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {(Array.isArray(uni.majors) ? uni.majors : []).slice(0, 3).map((m, idx) => (
-                    <span key={idx} className="text-[10px] font-medium bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">
-                      {m}
-                    </span>
-                  ))}
-                  {Array.isArray(uni.majors) && uni.majors.length > 3 && (
-                    <span className="text-[10px] text-slate-400 font-bold">+{uni.majors.length - 3} ta</span>
+                {majors.length > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {majors.slice(0, MAJOR_PREVIEW).map((m, i) => (
+                      <span key={i} className="rounded-lg bg-[#F1F4FA] px-2 py-1 text-[12px] font-medium text-slate-700">
+                        {m}
+                      </span>
+                    ))}
+                    {majors.length > MAJOR_PREVIEW && (
+                      <span className="px-1 py-1 text-[12px] font-semibold text-slate-400">+{majors.length - MAJOR_PREVIEW}</span>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-auto pt-5">
+                  <div className="flex items-center gap-2 border-t border-[#EDF1F7] pt-4">
+                    <button type="button" onClick={() => setSelectedUni(uni)} className={`${ui.secondaryButton} h-10 flex-1`}>
+                      Batafsil
+                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingUni(uni)}
+                        className={`${ui.iconButton} h-10 w-10`}
+                        aria-label={`${uni.name}ni tahrirlash`}
+                        title="Tahrirlash"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Details */}
+      {sel && (
+        <Modal
+          isOpen={!!sel}
+          onClose={() => setSelectedUni(null)}
+          title={
+            <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+              <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+                <GraduationCap className="h-4 w-4" />
+              </span>
+              <span className="truncate">{sel.name}</span>
+            </span>
+          }
+          maxWidth="2xl"
+        >
+          <div className="font-display space-y-5 text-[#0F1B3D]">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-[#1A47B8]">
+                  #{sel.number} {CATEGORY_LABELS[sel.category] || sel.category}
+                </p>
+                {sel.koreanName && <p className="text-[14px] text-slate-500">{sel.koreanName}</p>}
+                {sel.location && (
+                  <p className="mt-1 flex items-center gap-1.5 text-[14px] text-slate-600">
+                    <MapPin className="h-4 w-4 text-slate-400" />
+                    {sel.location}
+                  </p>
+                )}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ring-inset ${
+                      sel.eVisaAvailable ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-slate-100 text-slate-600 ring-slate-500/20'
+                    }`}
+                  >
+                    {sel.eVisaAvailable ? 'E-VISA mavjud' : 'Oddiy viza'}
+                  </span>
+                  {sel.telexVisaAvailable && (
+                    <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[12px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-600/20">Telex viza</span>
                   )}
                 </div>
               </div>
-            </div>
-
-            <div className="mt-4 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
-              <button
-                onClick={() => setSelectedUni(uni)}
-                className="text-dongeun-royal hover:underline"
-              >
-                Batafsil shartlarni ko‘rish →
-              </button>
-
-              {/* Edit Button for DIRECTOR and ADMIN ONLY */}
               {canEdit && (
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditingUni(uni);
+                  type="button"
+                  onClick={() => {
+                    const current = sel;
+                    setSelectedUni(null);
+                    setEditingUni(current);
                   }}
-                  className="text-slate-500 hover:text-dongeun-royal font-bold flex items-center gap-1 bg-slate-50 px-2 py-0.5 rounded border border-slate-200 shadow-2xs hover:border-dongeun-royal"
+                  className={ui.secondaryButton}
                 >
-                  <Edit3 className="w-3 h-3" />
-                  <span>Tahrirlash</span>
+                  <Pencil className="h-4 w-4" />
+                  Tahrirlash
                 </button>
               )}
             </div>
-          </div>
-        ))}
-      </div>
 
-      {/* Detail Modal */}
-      {selectedUni && (
-        <Modal
-          isOpen={!!selectedUni}
-          onClose={() => setSelectedUni(null)}
-          title={`#${selectedUni.number} ${selectedUni.name} (${selectedUni.category})`}
-          maxWidth="xl"
-        >
-          <div className="space-y-4 text-xs text-slate-800">
-            <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-black text-sky-400">{selectedUni.name}</h3>
-                <p className="text-xs text-slate-300 font-bold">{selectedUni.koreanName} | {selectedUni.location}</p>
-              </div>
-              
-              <div className="flex items-center gap-2">
-                {selectedUni.eVisaAvailable && (
-                  <span className="text-xs font-black uppercase text-emerald-300 bg-emerald-950 border border-emerald-500 px-3 py-1 rounded-full">
-                    E-VISA MAVJUD
-                  </span>
-                )}
-                {canEdit && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      const current = selectedUni;
-                      setSelectedUni(null);
-                      setEditingUni(current);
-                    }}
-                    icon={<Edit3 className="w-3.5 h-3.5 text-sky-400" />}
-                    className="border-slate-700 bg-slate-800 text-white"
-                  >
-                    Tahrirlash
-                  </Button>
-                )}
-              </div>
-            </div>
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                ['Kontrakt', sel.tuitionDisplay, 'text-[#1A47B8]'],
+                ['Hujjat badali', sel.applicationFeeDisplay, ''],
+                ['Yosh chegarasi', sel.ageLimitDisplay, ''],
+              ].map(([k, v, tone]) => (
+                <div key={k} className="rounded-xl bg-[#F5F7FB] px-4 py-3">
+                  <dt className="text-[12px] text-slate-500">{k}</dt>
+                  <dd className={`mt-0.5 text-[15px] font-bold tabular-nums ${tone}`}>{v || '-'}</dd>
+                </div>
+              ))}
+            </dl>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Kontrakt To‘lovi:</div>
-                <div className="font-extrabold text-emerald-700 text-sm mt-0.5">{selectedUni.tuitionDisplay}</div>
-              </div>
-              <div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Application Fee:</div>
-                <div className="font-bold text-slate-900 text-xs mt-0.5">{selectedUni.applicationFeeDisplay}</div>
-              </div>
-              <div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Yosh Chegarasi:</div>
-                <div className="font-bold text-slate-900 text-xs mt-0.5">{selectedUni.ageLimitDisplay}</div>
-              </div>
-            </div>
-
-            {/* Majors */}
-            <div className="space-y-1.5">
-              <h4 className="text-xs font-extrabold uppercase text-slate-900">Mavjud Yo‘nalishlar:</h4>
-              <div className="flex flex-wrap gap-1.5">
-                {(Array.isArray(selectedUni.majors) ? selectedUni.majors : []).map((m, idx) => (
-                  <span key={idx} className="bg-blue-50 text-blue-900 font-bold px-2 py-1 rounded border border-blue-200">
-                    {m}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Requirements */}
-            <div className="space-y-1.5 border-t border-slate-100 pt-3">
-              <h4 className="text-xs font-extrabold uppercase text-slate-900">Kirish Uchun Talab Qilinadigan Hujjatlar:</h4>
-              <ul className="space-y-1">
-                {(Array.isArray(selectedUni.requirements) ? selectedUni.requirements : []).map((req, idx) => (
-                  <li key={idx} className="flex items-start gap-1.5 text-slate-700">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Discounts */}
-            {selectedUni.discounts && Array.isArray(selectedUni.discounts) && selectedUni.discounts.length > 0 && (
-              <div className="space-y-1.5 border-t border-slate-100 pt-3 bg-blue-50/60 p-3 rounded-xl border border-blue-200">
-                <h4 className="text-xs font-extrabold uppercase text-blue-900 flex items-center gap-1">
-                  <Award className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Kontraktdan Chegirmalar:</span>
-                </h4>
+            {Array.isArray(sel.majors) && sel.majors.length > 0 && (
+              <section>
+                <h4 className="mb-2 text-[15px] font-bold">Yo‘nalishlar</h4>
                 <div className="flex flex-wrap gap-1.5">
-                  {selectedUni.discounts.map((disc, idx) => (
-                    <span key={idx} className="bg-white text-blue-900 font-bold text-[11px] px-2 py-0.5 rounded border border-blue-300">
-                      {disc}
+                  {sel.majors.map((m, i) => (
+                    <span key={i} className="rounded-lg bg-[#EEF2FC] px-2.5 py-1 text-[13px] font-medium text-[#1A47B8]">
+                      {m}
                     </span>
                   ))}
                 </div>
-              </div>
+              </section>
+            )}
+
+            {listSection('Kirish uchun hujjatlar', null, sel.requirements)}
+
+            {Array.isArray(sel.discounts) && sel.discounts.length > 0 && (
+              <section className="rounded-xl bg-emerald-50 px-4 py-3.5 ring-1 ring-inset ring-emerald-600/15">
+                <h4 className="mb-2 flex items-center gap-2 text-[15px] font-bold text-emerald-900">
+                  <Award className="h-4 w-4 text-emerald-600" />
+                  Chegirmalar
+                </h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {sel.discounts.map((d, i) => (
+                    <span key={i} className="rounded-lg bg-white px-2.5 py-1 text-[13px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-600/20">
+                      {d}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {listSection('Imtiyozlar', <Gift className="h-4 w-4 text-[#1A47B8]" />, sel.perks)}
+
+            {sel.dormitoryInfo && sel.dormitoryInfo !== 'Ma’lumot kiritilmagan' && (
+              <section>
+                <h4 className="mb-1.5 flex items-center gap-2 text-[15px] font-bold">
+                  <BedDouble className="h-4 w-4 text-[#1A47B8]" />
+                  Yotoqxona
+                </h4>
+                <p className="text-[14px] leading-relaxed text-slate-700">{sel.dormitoryInfo}</p>
+              </section>
             )}
           </div>
         </Modal>
@@ -344,6 +361,7 @@ export const UniversitiesPage: React.FC = () => {
             setIsAddingUni(false);
           }}
           university={editingUni}
+          nextNumber={nextNumber}
           onSave={handleSaveUniversity}
         />
       )}
