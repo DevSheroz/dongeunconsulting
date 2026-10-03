@@ -194,9 +194,6 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
                 onChange={(e) => {
                   const picked = e.target.value;
                   setTariffName(picked);
-                  // Match the whole "category - package" value. Splitting it on the
-                  // separator never worked: category titles contain one themselves
-                  // ("1. TIL KURSI - TOPIKSIZ"), so the price was never filled in.
                   const pkg = tariffs
                     .flatMap((c) => c.items.map((i) => ({ key: `${c.title} - ${i.name}`, item: i })))
                     .find((x) => x.key === picked)?.item;
