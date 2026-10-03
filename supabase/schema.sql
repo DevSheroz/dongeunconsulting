@@ -510,7 +510,8 @@ BEGIN
         'leads', 'students', 'contracts', 'payments', 'consulting_progress',
         'documents', 'notifications', 'universities', 'tariff_packages',
         'sales_scripts', 'university_flashcards', 'quiz_questions',
-        'kanban_columns', 'tariff_requests', 'groups', 'expenses'
+        'kanban_columns', 'tariff_requests', 'groups', 'expenses',
+        'activity_logs', 'follow_ups'
     ]
     LOOP
         BEGIN
@@ -573,4 +574,17 @@ BEGIN
             );
         END IF;
     END LOOP;
+END $$;
+
+-- The same rule for the audit trail: a logged before/after record carries the
+-- avatar path, never the image. Two rows from before the rule held whole
+-- base64 photos (139 KB and 769 KB); they were replaced by a placeholder.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'activity_logs_no_inline_files') THEN
+        ALTER TABLE public.activity_logs ADD CONSTRAINT activity_logs_no_inline_files CHECK (
+            coalesce(prev_value::text, '') !~* '"(data|blob):'
+            AND coalesce(new_value::text, '') !~* '"(data|blob):'
+        );
+    END IF;
 END $$;

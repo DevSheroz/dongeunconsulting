@@ -59,7 +59,7 @@ export const AdminDashboard: React.FC = () => {
       alert: mfaAlert,
     },
     { label: 'Tarif so‘rovlari', value: pendingRequests, hint: 'Tasdiq kutmoqda', to: '/admin/tariffs', icon: ClipboardList },
-    { label: 'Jurnal yozuvlari', value: logs.length, hint: 'Faoliyat jurnali', to: '/admin/activity', icon: Activity },
+    { label: 'Jurnal yozuvlari', value: centralData?.logsTotal ?? logs.length, hint: 'Faoliyat jurnali', to: '/admin/activity', icon: Activity },
   ];
 
   return (

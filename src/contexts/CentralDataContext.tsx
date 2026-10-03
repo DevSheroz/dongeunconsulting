@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   Lead,
   Student,
@@ -34,6 +34,14 @@ import { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { OFFICIAL_ROADMAP_STAGES, OFFICIAL_DOCUMENT_TYPES, generateTempPassword } from '../utils/formatters';
 import { useNotifications } from './NotificationContext';
 import { useAuth } from './AuthContext';
+
+/** How many activity_logs rows the periodic sync keeps in memory (newest first). */
+const RECENT_LOG_LIMIT = 50;
+
+/** Full re-sync interval while the tab is visible; realtime covers the gaps. */
+const FALLBACK_SYNC_MS = 5 * 60 * 1000;
+/** Focus/visibility events closer together than this share one sync. */
+const MIN_RESYNC_GAP_MS = 10 * 1000;
 
 export interface EmployeeRecord {
   id: string;
@@ -74,6 +82,8 @@ interface CentralDataContextType {
   contracts: Contract[];
   payments: Payment[];
   logs: ActivityLog[];
+  /** Row count of activity_logs; `logs` holds only the newest RECENT_LOG_LIMIT. */
+  logsTotal: number;
   tariffRequests: TariffChangeRequest[];
   universities: University[];
   consultants: Consultant[];
@@ -145,6 +155,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [payments, setPayments] = useState<Payment[]>([]);
 
   const [logs, setLogs] = useState<ActivityLog[]>([]);
+  const [logsTotal, setLogsTotal] = useState(0);
+  // Ids already counted in logsTotal, so a row seen both locally and via realtime counts once.
+  const seenLogIds = useRef(new Set<string>());
 
   const [tariffRequests, setTariffRequests] = useState<TariffChangeRequest[]>([]);
 
@@ -235,7 +248,13 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
     }
 
-    setLogs((prevLogs) => [newLog, ...(Array.isArray(prevLogs) ? prevLogs.filter((l) => l.id !== newLog.id) : [])]);
+    setLogs((prevLogs) =>
+      [newLog, ...(Array.isArray(prevLogs) ? prevLogs.filter((l) => l.id !== newLog.id) : [])].slice(0, RECENT_LOG_LIMIT)
+    );
+    if (!seenLogIds.current.has(newLog.id)) {
+      seenLogIds.current.add(newLog.id);
+      setLogsTotal((n) => n + 1);
+    }
   };
 
   // Save Employee with Automatic Cascading Updates Across All CRM Modules
@@ -529,6 +548,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setContracts([]);
     setPayments([]);
     setLogs([]);
+    setLogsTotal(0);
+    seenLogIds.current.clear();
     setTariffRequests([]);
     setRoadmaps({});
     setDocuments({});
@@ -597,12 +618,20 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           setPayments(dbPayments as Payment[]);
         }
 
-        // 5. Fetch Activity Logs
-        const { data: dbLogs, error: logErr } = await supabase.from('activity_logs').select('*').order('created_at', { ascending: false });
+        // 5. Fetch Activity Logs — only the newest few plus the total. The table is
+        // append-only and never pruned, so fetching all of it on every sync grew
+        // without bound; /admin/activity pages through the rest server-side.
+        const { data: dbLogs, error: logErr, count: logCount } = await supabase
+          .from('activity_logs')
+          .select('*', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .limit(RECENT_LOG_LIMIT);
         if (logErr) {
           console.error('[Supabase Sync ERROR] Fetching activity_logs failed:', logErr);
-        } else if (dbLogs && dbLogs.length > 0) {
+        } else if (dbLogs) {
           setLogs(dbLogs as ActivityLog[]);
+          setLogsTotal(logCount ?? dbLogs.length);
+          (dbLogs as ActivityLog[]).forEach((l) => seenLogIds.current.add(l.id));
         }
 
         // 6. Fetch Follow-Ups
@@ -759,7 +788,25 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
     syncCloudOnlyStores();
 
-    // 10. Realtime Subscriptions for PostgreSQL tables
+    // 10. Fallback sync. Realtime carries changes as they happen; this only
+    // catches what it cannot: tables without a realtime handler, and anything
+    // missed while the tab was hidden or offline. It ran every 3 seconds,
+    // refetching nine tables per open tab (~20 requests a minute each), which
+    // used most of the free plan's egress. Hidden tabs do not poll at all; a tab
+    // that becomes visible or regains focus syncs at once.
+    let realtimeDropped = false;
+    let lastSync = Date.now();
+    const syncNow = () => {
+      // Focus and visibilitychange usually fire together; one sync is enough.
+      if (Date.now() - lastSync < MIN_RESYNC_GAP_MS) return;
+      lastSync = Date.now();
+      fetchInitialDataFromSupabase();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') syncNow();
+    };
+
+    // 11. Realtime Subscriptions for PostgreSQL tables
     const channel = supabase
       .channel('public-db-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, (payload: RealtimePostgresChangesPayload<Lead>) => {
@@ -856,18 +903,39 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           };
         });
       })
-      .subscribe();
+      // ADMIN-only under RLS, so other roles receive nothing here. Deletions
+      // (the nightly retention job) are left to the next full sync.
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_logs' }, (payload: RealtimePostgresChangesPayload<ActivityLog>) => {
+        const row = payload.new as ActivityLog;
+        if (!row?.id) return;
+        // Our own entries arrive here too, after logActivity() has already
+        // counted them.
+        if (seenLogIds.current.has(row.id)) return;
+        seenLogIds.current.add(row.id);
+        setLogsTotal((n) => n + 1);
+        setLogs((prev) => [row, ...(Array.isArray(prev) ? prev : [])].slice(0, RECENT_LOG_LIMIT));
+      })
+      .subscribe((status: string) => {
+        // Realtime does not replay what happened while the socket was down, so
+        // a reconnect is followed by a full sync. The first SUBSCRIBED is the
+        // initial connection, already covered by the load above.
+        if (status === 'SUBSCRIBED') {
+          if (realtimeDropped) syncNow();
+          realtimeDropped = false;
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          realtimeDropped = true;
+        }
+      });
 
-    // 10. Window Focus & Background Silent Polling for Instant Multi-Device (Mobile <-> Desktop) Sync
-    const handleFocus = () => {
-      fetchInitialDataFromSupabase();
-    };
-
-    window.addEventListener('focus', handleFocus);
-    const syncInterval = setInterval(fetchInitialDataFromSupabase, 3000);
+    window.addEventListener('focus', syncNow);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const syncInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') syncNow();
+    }, FALLBACK_SYNC_MS);
 
     return () => {
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('focus', syncNow);
+      document.removeEventListener('visibilitychange', handleVisibility);
       clearInterval(syncInterval);
       supabase.removeChannel(channel);
     };
@@ -2089,6 +2157,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         contracts: safeContracts,
         payments: safePayments,
         logs: safeLogs,
+        logsTotal,
         expenses: safeExpenses,
         salesScripts: safeSalesScripts,
         quizQuestions: safeQuizQuestions,

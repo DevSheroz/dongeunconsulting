@@ -26,7 +26,7 @@ Path alias `@/*` → `./src/*` (declared in both `vite.config.ts` and `tsconfig.
 
 Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. Apply `supabase/schema.sql` in the Supabase SQL Editor (it is idempotent — `CREATE TABLE IF NOT EXISTS` plus `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, so schema changes are appended as new `ALTER` statements rather than by editing existing `CREATE TABLE` blocks). It also creates the `documents` and `avatars` storage buckets.
 
-**Three SQL files, applied in order:** `supabase/schema.sql` (tables, realtime, buckets — structure only, no policies), then `supabase/rls_policies.sql` (every access rule), then `supabase/mfa.sql` (backup codes, 2FA audit trail, the admin-2FA switch). All idempotent.
+**Four SQL files, applied in order:** `supabase/schema.sql` (tables, realtime, buckets — structure only, no policies), then `supabase/rls_policies.sql` (every access rule), then `supabase/mfa.sql` (backup codes, 2FA audit trail, the admin-2FA switch), then `supabase/retention.sql` (the pg_cron job pruning old activity logs). All idempotent. Re-running `rls_policies.sql` drops the policy `mfa.sql` creates, so always re-run `mfa.sql` after it.
 
 **Never put a policy in `schema.sql`.** Until 2026-09-28 it created `FOR ALL TO authenticated USING (true)` policies ("authorization is enforced in the UI"), and `rls_policies.sql` had never been applied. Permissive policies OR together, so in production any signed-in STUDENT could read every passport and payment, and delete-then-reinsert their own `public.users` row as ADMIN — which every ADMIN-gated Edge Function then trusted. Section 0 of `rls_policies.sql` drops *every* policy in `public` before recreating them, so a stray permissive one cannot survive a re-run.
 
@@ -35,12 +35,12 @@ Key invariants:
 - Role checks go through `SECURITY DEFINER` helpers — `auth_role()`, `is_staff()`, `is_manager()`, `is_admin()`, `can_see_student(uuid)`. Use these in new policies rather than re-querying `public.users`, or you get infinite policy recursion.
 - A user's role lives in `public.users.role`, keyed by the same UUID as their `auth.users` row. **No profile row means `auth_role()` returns NULL and the user can see nothing** — this is the first thing to check when a logged-in user gets empty screens.
 - `anon` holds exactly one privilege: `INSERT` on `leads`, for the public consultation form on `/login`. It has no `SELECT` anywhere. Don't widen this.
-- `activity_logs` is append-only by design: insert for all authenticated (`user_id` defaults to and must equal `auth.uid()`), select for ADMIN, no update/delete privilege at all.
+- `activity_logs` is append-only by design: insert for all authenticated (`user_id` defaults to and must equal `auth.uid()`), select for ADMIN, no update/delete privilege at all. The only deletion is the nightly `prune-activity-logs` pg_cron job (`retention.sql`), which drops rows older than 6 months. The client syncs just the newest 50 rows plus a count; `/admin/activity` pages the rest server-side.
 - `public.users` has no INSERT/DELETE for `authenticated`, and `role`/`id`/`created_at` are not in its column-level UPDATE grant. Accounts and roles change only through the Edge Functions.
 - A STUDENT may update their own `students` row, but the `students_guard_self_update` trigger rejects any change other than `avatar_url`.
 - Staff (all four roles) read all students; narrowing CONSULTANT to their own students is an open follow-up.
 - Storage buckets are **private**. `uploadDocumentFile()` / `uploadAvatarFile()` return a storage *path*, not a URL; call `getSignedDocumentUrl()` at render time. Never persist a signed URL — it expires. Paths must stay `<student_id>/…` and `<user_id>/…`, because the storage policies parse the first segment.
-- **Files never go into a table row.** Upload to a bucket and store the path. No base64 / `data:` URLs in any column: staff avatars were once saved that way, and one 768 KB photo was re-downloaded by every staff browser on each sync. `users.avatar_url`, `students.avatar_url` and `documents.file_url` carry `CHECK` constraints (`*_not_inline`, end of `schema.sql`) that reject `data:` and `blob:` values; give any new file column the same constraint.
+- **Files never go into a table row.** Upload to a bucket and store the path. No base64 / `data:` URLs in any column: staff avatars were once saved that way, and one 768 KB photo was re-downloaded by every staff browser on each sync. `users.avatar_url`, `students.avatar_url` and `documents.file_url` carry `CHECK` constraints (`*_not_inline`, end of `schema.sql`) that reject `data:` and `blob:` values, and `activity_logs_no_inline_files` does the same for logged before/after records; give any new file column the same constraint.
 - The client must keep `persistSession: true` / `autoRefreshToken: true` in `src/lib/supabase.ts`. With those off the JWT is discarded, `auth.uid()` is NULL server-side, and every query returns zero rows.
 
 ## Architecture
@@ -67,10 +67,13 @@ could not log in from anywhere.
   quiz questions, Kanban columns — lives in its own tables and is read through
   `src/lib/universities.ts`, `tariffs.ts`, `flashcards.ts`, `quizProgress.ts`.
   None of it is bundled.
-- Cross-device sync is `postgres_changes` realtime subscriptions, a
-  `window.focus` handler, and a polling `setInterval` in `CentralDataContext`.
-  The poll is currently 3 seconds and refetches roughly eleven tables; that is
-  aggressive given realtime is already connected, and is worth revisiting.
+- Cross-device sync is `postgres_changes` realtime subscriptions, plus a
+  full re-sync in `CentralDataContext` on window focus, when the tab becomes
+  visible, after realtime reconnects (it does not replay missed events), and
+  every 5 minutes while visible (`FALLBACK_SYNC_MS`). Hidden tabs never poll.
+  It used to poll every 3 seconds, refetching nine tables per open tab, which
+  used most of the free plan's 5 GB monthly egress. Keep new tables on
+  realtime rather than shortening the interval.
 
 ### Provider nesting
 
