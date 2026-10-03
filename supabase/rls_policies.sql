@@ -207,12 +207,12 @@ create policy leads_staff_update on public.leads
 create policy leads_staff_delete on public.leads
   for delete to authenticated using (public.is_staff());
 
--- The public consultation form. Insert only, never select. Pinning status and
--- the owner stops anon planting a lead that claims to be further down the
--- pipeline or assigned to someone.
+-- The public consultation form. Insert only, never select. Pinning status,
+-- the owner and an empty call log stops anon planting a lead that claims to be
+-- further down the pipeline, assigned to someone, or already called.
 create policy leads_anon_insert on public.leads
   for insert to anon
-  with check (status = 'Yangi Murojaat' and responsible_id is null);
+  with check (status = 'Yangi Murojaat' and responsible_id is null and call_attempts = '[]'::jsonb);
 
 -- ---------------------------------------------------------------------
 -- 5. STUDENTS

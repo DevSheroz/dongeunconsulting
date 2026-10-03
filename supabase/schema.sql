@@ -588,3 +588,8 @@ BEGIN
         );
     END IF;
 END $$;
+
+-- Up to five logged call attempts per lead (CallAttempt in src/types). The lead
+-- form recorded them from the start, but there was no column, so addLead and
+-- updateLead dropped them and they vanished on the next sync.
+ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS call_attempts JSONB NOT NULL DEFAULT '[]'::jsonb;

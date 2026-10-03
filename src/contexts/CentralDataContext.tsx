@@ -966,6 +966,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       status: leadData.status || 'Yangi Murojaat',
       responsible_name: leadData.responsible_name || actorName,
       notes: leadData.notes || null,
+      call_attempts: Array.isArray(leadData.call_attempts) ? leadData.call_attempts : [],
     };
 
     let createdRecord: Lead = {
@@ -1076,6 +1077,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             lead_source: updated.lead_source,
             status: updated.status,
             notes: updated.notes || null,
+            call_attempts: Array.isArray(updated.call_attempts) ? updated.call_attempts : [],
             updated_at: new Date().toISOString(),
           })
           .eq('id', leadId);
