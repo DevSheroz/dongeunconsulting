@@ -437,8 +437,16 @@ create policy groups_staff_update on public.groups
 create policy groups_manager_delete on public.groups
   for delete to authenticated using (public.is_manager());
 
-create policy expenses_staff_all on public.expenses
-  for all to authenticated using (public.is_staff()) with check (public.is_staff());
+-- Any staff member may record and correct an expense; only managers
+-- (DIRECTOR, ADMIN) may delete one.
+create policy expenses_staff_select on public.expenses
+  for select to authenticated using (public.is_staff());
+create policy expenses_staff_insert on public.expenses
+  for insert to authenticated with check (public.is_staff());
+create policy expenses_staff_update on public.expenses
+  for update to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy expenses_manager_delete on public.expenses
+  for delete to authenticated using (public.is_manager());
 
 create policy quiz_progress_own_rows on public.quiz_progress
   for all to authenticated

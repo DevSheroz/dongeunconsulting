@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { CheckCircle2, XCircle, Clock, ArrowRight } from 'lucide-react';
-import { Button } from '../common/Button';
+import { ui } from '../layout/admin/adminUi';
 import { formatDate } from '../../utils/formatters';
 
 export const PendingTariffRequestsWidget: React.FC = () => {
@@ -38,63 +38,59 @@ export const PendingTariffRequestsWidget: React.FC = () => {
   if (pendingList.length === 0) return null;
 
   return (
-    <div className="bg-white p-5 rounded-2xl border-2 border-amber-300 shadow-md space-y-3 animate-fade-in">
-      <div className="flex items-center justify-between border-b border-amber-100 pb-2.5">
-        <h3 className="text-xs font-black text-amber-900 uppercase tracking-wider flex items-center gap-2">
-          <Clock className="w-4 h-4 text-amber-600 animate-pulse" />
-          <span>Kutilayotgan Talaba Tarif O‘zgartirish So‘rovlari ({pendingList.length})</span>
-        </h3>
-        <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full border border-amber-300">
-          Xodimlar Tasdiqlashi Kutilmoqda
-        </span>
+    <section className={`${ui.card} font-display overflow-hidden text-[#0F1B3D]`} aria-label="Tarif o‘zgartirish so‘rovlari">
+      <div className="flex items-center gap-3 border-b border-amber-200/70 bg-amber-50 px-5 py-3.5">
+        <Clock className="h-5 w-5 flex-shrink-0 text-amber-600" />
+        <div className="min-w-0">
+          <h3 className="text-[15px] font-bold text-amber-950">
+            Tarif o‘zgartirish so‘rovlari <span className="tabular-nums text-amber-700">{pendingList.length}</span>
+          </h3>
+          <p className="text-[13px] text-amber-800">Talabalar paketini o‘zgartirishni so‘ramoqda. Tasdiqlansa, shartnoma summasi yangilanadi.</p>
+        </div>
       </div>
 
-      <div className="space-y-3">
+      <ul className="divide-y divide-[#EDF1F7]">
         {pendingList.map((req) => (
-          <div key={req.id} className="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-slate-900 text-sm">{req?.student_name || 'Talaba'}</span>
-                <span className="text-[10px] text-slate-400 font-semibold">{formatDate(req?.requested_at)}</span>
-              </div>
-
-              <div className="flex items-center gap-2 mt-1 font-bold text-slate-800">
-                <span className="bg-slate-200 text-slate-700 px-2 py-0.5 rounded">{req?.old_package}</span>
-                <ArrowRight className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
-                <span className="bg-dongeun-royal text-white px-2 py-0.5 rounded">{req?.new_package} ({req?.new_price})</span>
-              </div>
-
-              {req?.reason && (
-                <p className="text-[11px] text-slate-600 italic mt-1.5">"{req.reason}"</p>
-              )}
+          <li key={req.id} className="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-[15px] font-bold">{req?.student_name || 'Talaba'}</span>
+                <span className="text-[12px] text-slate-400">{formatDate(req?.requested_at)}</span>
+              </p>
+              <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[13px]">
+                <span className="rounded-md bg-[#F1F4FA] px-2 py-0.5 text-slate-600 line-through decoration-slate-400">{req?.old_package}</span>
+                <ArrowRight className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" />
+                <span className="rounded-md bg-[#EEF2FC] px-2 py-0.5 font-semibold text-[#1A47B8]">
+                  {req?.new_package}
+                  {req?.new_price ? ` (${req.new_price})` : ''}
+                </span>
+              </p>
+              {req?.reason && <p className="mt-1.5 text-[13px] text-slate-600">“{req.reason}”</p>}
             </div>
 
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <Button
-                variant="outline"
-                size="sm"
+            <div className="flex flex-shrink-0 gap-2">
+              <button
+                type="button"
                 onClick={() => rejectTariffChangeRequest && rejectTariffChangeRequest(req.id, user?.full_name)}
                 disabled={busyId === req.id}
-                icon={<XCircle className="w-3.5 h-3.5 text-red-600" />}
-                className="border-red-200 bg-red-50 text-red-700 font-bold hover:bg-red-100 text-xs"
+                className={`${ui.secondaryButton} h-10 flex-1 hover:border-[#B3263A] hover:text-[#B3263A] disabled:opacity-50 lg:flex-none`}
               >
-                Rad Etish
-              </Button>
-
-              <Button
-                variant="primary"
-                size="sm"
+                <XCircle className="h-4 w-4" />
+                Rad etish
+              </button>
+              <button
+                type="button"
                 onClick={() => handleApprove(req.id)}
                 disabled={busyId === req.id}
-                icon={<CheckCircle2 className="w-4 h-4" />}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
+                className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-[14px] font-bold text-white transition-colors hover:bg-emerald-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/30 disabled:cursor-not-allowed disabled:opacity-60 lg:flex-none"
               >
-                {busyId === req.id ? 'Tasdiqlanmoqda…' : 'Rozilik Berish (Tasdiqlash)'}
-              </Button>
+                <CheckCircle2 className="h-4 w-4" />
+                {busyId === req.id ? 'Tasdiqlanmoqda…' : 'Tasdiqlash'}
+              </button>
             </div>
-          </div>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 };

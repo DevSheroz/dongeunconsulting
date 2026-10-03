@@ -3,46 +3,57 @@ import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Expense, ExpenseCategory, ExpensePeriod } from '../../types';
 import { formatCurrency, formatDate } from '../../utils/formatters';
-import { Plus, Calendar, Filter, Search, Pencil, PieChart, BarChart3, DollarSign, Briefcase, Megaphone, Building2, FileText, Truck, X, ShieldCheck, Users } from 'lucide-react';
+import { Plus, Calendar, Search, Pencil, Trash2, DollarSign, Briefcase, Megaphone, Building2, FileText, Truck, Users } from 'lucide-react';
+import { Modal } from '../common/Modal';
+import { DateTimePicker } from '../common/DateTimePicker';
+import { ui } from '../layout/admin/adminUi';
+import { useFreshIds } from '../../hooks/useFreshIds';
 
-const CATEGORY_COLORS: Record<ExpenseCategory, { bg: string; text: string; border: string; icon: React.ReactNode }> = {
+const CATEGORY_COLORS: Record<ExpenseCategory, { bg: string; text: string; border: string; bar?: string; icon: React.ReactNode }> = {
   'Ofis Ijarasi': {
+    bar: 'bg-amber-500',
     bg: 'bg-amber-50',
     text: 'text-amber-700',
     border: 'border-amber-200',
     icon: <Building2 className="w-4 h-4 text-amber-600" />,
   },
   'Reklama & Marketing': {
+    bar: 'bg-purple-500',
     bg: 'bg-purple-50',
     text: 'text-purple-700',
     border: 'border-purple-200',
     icon: <Megaphone className="w-4 h-4 text-purple-600" />,
   },
   'Oylik Maoshlar': {
+    bar: 'bg-blue-500',
     bg: 'bg-blue-50',
     text: 'text-blue-700',
     border: 'border-blue-200',
     icon: <Users className="w-4 h-4 text-blue-600" />,
   },
   'Kommunal To‘lovlar': {
+    bar: 'bg-sky-500',
     bg: 'bg-sky-50',
     text: 'text-sky-700',
     border: 'border-sky-200',
     icon: <Briefcase className="w-4 h-4 text-sky-600" />,
   },
   'Transport & Viza': {
+    bar: 'bg-emerald-500',
     bg: 'bg-emerald-50',
     text: 'text-emerald-700',
     border: 'border-emerald-200',
     icon: <Truck className="w-4 h-4 text-emerald-600" />,
   },
   'Kantselyariya': {
+    bar: 'bg-slate-400',
     bg: 'bg-slate-50',
     text: 'text-slate-700',
     border: 'border-slate-200',
     icon: <FileText className="w-4 h-4 text-slate-600" />,
   },
   'Boshqalar': {
+    bar: 'bg-rose-500',
     bg: 'bg-rose-50',
     text: 'text-rose-700',
     border: 'border-rose-200',
@@ -59,7 +70,10 @@ const periodForMonth = (month: number): ExpensePeriod =>
 
 export const ExpensesManagerWidget: React.FC = () => {
   const { user } = useAuth();
-  const { expenses = [], addExpense, updateExpense } = useCentralDataContext();
+  const { expenses = [], addExpense, updateExpense, deleteExpense } = useCentralDataContext();
+  // Deleting is for managers only; RLS (expenses_manager_delete) enforces it too.
+  const canDelete = user?.role === 'ADMIN' || user?.role === 'DIRECTOR';
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Open on the period today falls in. A hardcoded Mart–Avgust default hid
   // every expense entered from September to February, so a saved expense
@@ -92,7 +106,13 @@ export const ExpensesManagerWidget: React.FC = () => {
   const [newTitle, setNewTitle] = useState('');
   const [newAmount, setNewAmount] = useState('');
   const [newCategory, setNewCategory] = useState<ExpenseCategory>('Reklama & Marketing');
-  const [newDate, setNewDate] = useState(new Date().toISOString().split('T')[0]);
+  // The local calendar day; toISOString() is UTC, which in Tashkent gave
+  // yesterday's date between midnight and 05:00.
+  const localToday = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const [newDate, setNewDate] = useState(localToday);
   const [newNotes, setNewNotes] = useState('');
   const [formError, setFormError] = useState('');
 
@@ -132,8 +152,6 @@ export const ExpensesManagerWidget: React.FC = () => {
     return { month: mName, amount };
   });
 
-  const maxMonthAmount = Math.max(...monthlyTotals.map((m) => m.amount), 1000);
-
   // Category Aggregates
   const categoryTotals = Object.keys(CATEGORY_COLORS).map((cat) => {
     const amount = periodExpenses.filter((e) => e.category === cat).reduce((sum, e) => sum + e.amount, 0);
@@ -146,7 +164,7 @@ export const ExpensesManagerWidget: React.FC = () => {
     setNewTitle('');
     setNewAmount('');
     setNewCategory('Reklama & Marketing');
-    setNewDate(new Date().toISOString().split('T')[0]);
+    setNewDate(localToday());
     setNewNotes('');
     setFormError('');
     setIsModalOpen(true);
@@ -161,6 +179,23 @@ export const ExpensesManagerWidget: React.FC = () => {
     setNewNotes(exp.notes || '');
     setFormError('');
     setIsModalOpen(true);
+  };
+
+  const handleDeleteExpense = async (exp: Expense) => {
+    if (!canDelete || deletingId) return;
+    if (!confirm(`"${exp.title}" ($${exp.amount.toLocaleString()}) xarajati butunlay o‘chiriladi. Davom etasizmi?`)) return;
+    setDeletingId(exp.id);
+    const actorName = user?.full_name ? `${user.full_name} (${user.role === 'ADMIN' ? 'Admin' : 'Rahbar'})` : 'Rahbar';
+    const result = await deleteExpense(exp.id, actorName);
+    setDeletingId(null);
+    if (!result.success) {
+      alert(`Xarajat o‘chirilmadi:\n\n${result.error || 'Noma’lum xatolik'}`);
+      return;
+    }
+    if (editingExpense?.id === exp.id) {
+      setEditingExpense(null);
+      setIsModalOpen(false);
+    }
   };
 
   const handleAddExpenseSubmit = (e: React.FormEvent) => {
@@ -222,161 +257,282 @@ export const ExpensesManagerWidget: React.FC = () => {
     setIsModalOpen(false);
   };
 
+  const freshExpenses = useFreshIds(expenses.map((e) => e.id));
+  const periodLabel = (p: ExpensePeriod) => (p === 'PERIOD_1_MAR_AUG' ? 'Mart - avgust' : 'Sentabr - fevral');
+  const peakMonth = Math.max(...monthlyTotals.map((m) => m.amount), 0);
+  const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+
   return (
-    <div className="space-y-6">
-      {/* Executive Header banner for Expenses */}
-      <div className="bg-gradient-to-r from-slate-900 via-[#1B2A4A] to-slate-900 text-white p-6 rounded-3xl shadow-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-widest">
-            <ShieldCheck className="w-4 h-4 text-amber-400" />
-            <span>Bosh Rahbar & Rahbar Teng Huquqli Xarajatlar Boshqaruvi</span>
-          </div>
-          <h2 className="text-2xl font-black mt-1 text-white flex items-center gap-3">
-            <span>Xarajatlar va 6 Oylik Moliya Analitikasi</span>
-          </h2>
-          <p className="text-xs text-slate-300 mt-1">
-            2 ta olti oylik davr (Mart-Avgust & Sentabr-Fevral) bo‘yicha barcha harajatlar statistikasi va nazorati
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={handleOpenAddModal}
-            className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-3 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg transition-all border border-amber-300 cursor-pointer"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            <span>Yangi Xarajat Yozish</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2 Ta Olti Oylik Davr Switcher Tabs */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setActivePeriod('PERIOD_1_MAR_AUG')}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
-              activePeriod === 'PERIOD_1_MAR_AUG'
-                ? 'bg-[#1B2A4A] text-white shadow-md'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            <Calendar className="w-4 h-4" />
-            <span>1-OLTI OYLIK: MART – AVGUST</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActivePeriod('PERIOD_2_SEP_FEB')}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
-              activePeriod === 'PERIOD_2_SEP_FEB'
-                ? 'bg-[#1B2A4A] text-white shadow-md'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            <Calendar className="w-4 h-4" />
-            <span>2-OLTI OYLIK: SENTABR – FEVRAL</span>
-          </button>
-        </div>
-
-        <div className="text-right px-3 py-1">
-          <span className="text-[10px] font-extrabold text-slate-400 uppercase block">Ushbu Davr Jami Xarajati</span>
-          <span className="text-lg font-black text-rose-600">{formatCurrency(totalPeriodAmount)}</span>
-        </div>
-      </div>
-
-      {/* 6-Month Monthly Expense Bar Chart */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-blue-600" />
-              <span>
-                {activePeriod === 'PERIOD_1_MAR_AUG'
-                  ? '1-Olti Oylik Xarajatlar Dinamikasi (Mart - Avgust)'
-                  : '2-Olti Oylik Xarajatlar Dinamikasi (Sentabr - Fevral)'}
-              </span>
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">Har bir oy bo‘yicha qilingan umumiy xarajat summasi ($)</p>
-          </div>
-          <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
-            {monthNames[0]} – {monthNames[monthNames.length - 1]}
-          </span>
-        </div>
-
-        {/* Bar Visualizer */}
-        <div className="grid grid-cols-6 gap-3 sm:gap-4 pt-4 pb-2 items-end h-48 border-b border-slate-100">
-          {monthlyTotals.map((m, idx) => {
-            const barHeightPercent = Math.max(Math.round((m.amount / maxMonthAmount) * 100), 8);
+    <div className="font-display space-y-5 text-[#0F1B3D]">
+      {/* Period, total, add */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div role="tablist" aria-label="Olti oylik davr" className="flex gap-1.5">
+          {(['PERIOD_1_MAR_AUG', 'PERIOD_2_SEP_FEB'] as ExpensePeriod[]).map((p) => {
+            const active = activePeriod === p;
             return (
-              <div key={idx} className="flex flex-col items-center gap-2 h-full justify-end group">
-                <span className="text-[11px] font-black text-slate-700 opacity-90 group-hover:opacity-100">
-                  ${m.amount.toLocaleString()}
-                </span>
-                <div className="w-full bg-slate-100 rounded-2xl h-full flex items-end p-1 max-w-[50px]">
-                  <div
-                    style={{ height: `${barHeightPercent}%` }}
-                    className="w-full bg-gradient-to-t from-[#1B2A4A] to-blue-600 rounded-xl transition-all duration-500 group-hover:from-blue-700 group-hover:to-sky-500 shadow-xs"
-                  />
-                </div>
-                <span className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">{m.month}</span>
-              </div>
+              <button
+                key={p}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActivePeriod(p)}
+                className={`inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 sm:flex-none ${
+                  active ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                }`}
+              >
+                <Calendar className="h-4 w-4" />
+                {periodLabel(p)}
+              </button>
             );
           })}
         </div>
+        <button type="button" onClick={handleOpenAddModal} className={ui.primaryButton}>
+          <Plus className="h-4 w-4" />
+          Yangi xarajat
+        </button>
       </div>
 
-      {/* Category Summaries Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {categoryTotals.map((c) => {
-          const style = CATEGORY_COLORS[c.category];
-          return (
-            <div key={c.category} className={`p-4 rounded-2xl border ${style.bg} ${style.border} transition-all`}>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-black uppercase text-slate-600 truncate">{c.category}</span>
-                {style.icon}
-              </div>
-              <div className={`text-base font-black ${style.text}`}>{formatCurrency(c.amount)}</div>
-              <div className="text-[10px] font-bold text-slate-500 mt-1">{c.percentage}% ulush</div>
+      <div key={activePeriod} className="de-swap grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        {/* Months */}
+        <section className={ui.card}>
+          <div className={ui.cardHeader}>
+            <div>
+              <h3 className={ui.cardTitle}>Oylar bo‘yicha xarajat</h3>
+              <p className={ui.cardSubtitle}>{periodLabel(activePeriod)}, har oy qancha sarflangan</p>
             </div>
-          );
-        })}
+            <div className="text-right">
+              <p className="text-[12px] text-slate-500">Davr jami</p>
+              <p className="text-[20px] font-extrabold tabular-nums text-[#B3263A]">{formatCurrency(totalPeriodAmount)}</p>
+            </div>
+          </div>
+          <div className="grid h-56 grid-cols-6 items-end gap-2 px-5 pb-4 pt-6 sm:gap-4">
+            {monthlyTotals.map((m) => {
+              const h = peakMonth > 0 ? Math.max(Math.round((m.amount / peakMonth) * 100), m.amount > 0 ? 6 : 2) : 2;
+              return (
+                <div key={m.month} className="flex h-full flex-col items-center justify-end gap-2">
+                  <span className="text-[11px] font-semibold tabular-nums text-slate-600">
+                    {m.amount > 0 ? `$${m.amount.toLocaleString()}` : ''}
+                  </span>
+                  <div className="flex w-full max-w-[44px] flex-1 items-end rounded-lg bg-[#F1F4FA]">
+                    <div className="w-full rounded-lg bg-[#1A47B8] transition-[height] duration-500 ease-out" style={{ height: `${h}%` }} />
+                  </div>
+                  <span className="text-[12px] font-medium text-slate-500">{m.month}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Categories */}
+        <section className={ui.card}>
+          <div className={ui.cardHeader}>
+            <div>
+              <h3 className={ui.cardTitle}>Toifalar bo‘yicha</h3>
+              <p className={ui.cardSubtitle}>Davr xarajatining ulushi</p>
+            </div>
+          </div>
+          <ul className="space-y-3 px-5 py-4">
+            {categoryTotals
+              .slice()
+              .sort((a, b) => b.amount - a.amount)
+              .map((c) => {
+                const style = CATEGORY_COLORS[c.category];
+                return (
+                  <li key={c.category}>
+                    <div className="flex items-center justify-between gap-3 text-[13px]">
+                      <span className="flex min-w-0 items-center gap-2">
+                        {style.icon}
+                        <span className="truncate font-medium">{c.category}</span>
+                      </span>
+                      <span className="flex-shrink-0 tabular-nums">
+                        <span className="font-semibold">{formatCurrency(c.amount)}</span>
+                        <span className="ml-1.5 text-slate-400">{c.percentage}%</span>
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F1F4FA]">
+                      <div className={`h-full rounded-full transition-[width] duration-500 ease-out ${style.bar || 'bg-slate-400'}`} style={{ width: `${c.percentage}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+          </ul>
+        </section>
       </div>
 
-      {/* Expenses Table & Search / Filter Section */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden space-y-4 p-5">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+      {/* Table */}
+      <section className={ui.card}>
+        <div className={ui.cardHeader}>
           <div>
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <PieChart className="w-4 h-4 text-amber-500" />
-              <span>Qilingan Xarajatlar Ro‘yxati</span>
-            </h3>
-            <p className="text-xs text-slate-400">Jami {filteredExpenses.length} ta yozuv topildi</p>
+            <h3 className={ui.cardTitle}>Xarajatlar ro‘yxati</h3>
+            <p className={ui.cardSubtitle}>{filteredExpenses.length} ta yozuv</p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            {/* Search */}
-            <div className="relative flex-1 sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <label className="relative sm:w-64">
+              <span className="sr-only">Xarajatlarni qidirish</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
-                type="text"
-                placeholder="Qidirish (Nomi, kirituvchi...)"
+                type="search"
+                placeholder="Nomi, izoh yoki kiritgan"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 pl-9 pr-3 py-2.5 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white"
+                className={`${ui.input} pl-9`}
               />
-            </div>
+            </label>
+            <label className="sm:w-52">
+              <span className="sr-only">Toifa bo‘yicha saralash</span>
+              <select value={selectedCategoryFilter} onChange={(e) => setSelectedCategoryFilter(e.target.value)} className={`${ui.input} cursor-pointer`}>
+                <option value="ALL">Barcha toifalar</option>
+                {Object.keys(CATEGORY_COLORS).map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
 
-            {/* Category Filter */}
-            <div className="relative">
+        {filteredExpenses.length === 0 ? (
+          <div className="flex flex-col items-center px-6 py-12 text-center">
+            <p className="text-[14px] text-slate-500">
+              {searchQuery || selectedCategoryFilter !== 'ALL' ? 'Bu qidiruvga mos xarajat yo‘q.' : 'Bu davrda hali xarajat yozilmagan.'}
+            </p>
+            {!searchQuery && selectedCategoryFilter === 'ALL' && (
+              <button type="button" onClick={handleOpenAddModal} className={`${ui.primaryButton} mt-4`}>
+                <Plus className="h-4 w-4" />
+                Yangi xarajat
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="border-b border-[#EDF1F7]">
+                <tr>
+                  <th className={ui.th}>Xarajat</th>
+                  <th className={`${ui.th} hidden md:table-cell`}>Toifa</th>
+                  <th className={`${ui.th} hidden sm:table-cell`}>Sana</th>
+                  <th className={`${ui.th} hidden lg:table-cell`}>Kiritgan</th>
+                  <th className={`${ui.th} text-right`}>Summa</th>
+                  <th className={`${ui.th} ${canDelete ? 'w-24' : 'w-12'}`}><span className="sr-only">Amal</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EDF1F7]">
+                {filteredExpenses.map((exp) => {
+                  const catStyle = CATEGORY_COLORS[exp.category];
+                  return (
+                    <tr key={exp.id} className={`align-top ${freshExpenses.has(exp.id) ? 'de-enter' : ''}`}>
+                      <td className={ui.td}>
+                        <p className="font-semibold">{exp.title}</p>
+                        {exp.notes && <p className="mt-0.5 text-[13px] text-slate-500">{exp.notes}</p>}
+                        <p className="mt-1 text-[12px] text-slate-500 sm:hidden">{formatDate(exp.date)}</p>
+                      </td>
+                      <td className={`${ui.td} hidden md:table-cell`}>
+                        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-[12px] font-semibold ${catStyle.bg} ${catStyle.text}`}>
+                          {catStyle.icon}
+                          {exp.category}
+                        </span>
+                      </td>
+                      <td className={`${ui.td} hidden whitespace-nowrap tabular-nums text-slate-600 sm:table-cell`}>{formatDate(exp.date)}</td>
+                      <td className={`${ui.td} hidden text-[13px] text-slate-600 lg:table-cell`}>{exp.logged_by}</td>
+                      <td className={`${ui.td} whitespace-nowrap text-right font-semibold tabular-nums text-[#B3263A]`}>
+                        ${exp.amount.toLocaleString()}
+                      </td>
+                      <td className={`${ui.td} pl-0`}>
+                        <div className="flex justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(exp)}
+                            className={ui.iconButton}
+                            aria-label={`${exp.title} xarajatini tahrirlash`}
+                            title="Tahrirlash"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteExpense(exp)}
+                              disabled={deletingId === exp.id}
+                              className={`${ui.iconButton} hover:bg-[#FCEEF0] hover:text-[#B3263A] disabled:opacity-40`}
+                              aria-label={`${exp.title} xarajatini o‘chirish`}
+                              title="O‘chirish"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Add / edit */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={
+          <span className="font-display inline-flex items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+              {editingExpense ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            </span>
+            {editingExpense ? 'Xarajatni tahrirlash' : 'Yangi xarajat'}
+          </span>
+        }
+        maxWidth="lg"
+      >
+        <form onSubmit={handleAddExpenseSubmit} className="font-display space-y-4 text-[#0F1B3D]">
+          {formError && (
+            <p role="alert" className="rounded-xl bg-[#FCEEF0] px-3.5 py-2.5 text-[13px] font-semibold text-[#9B1C2E] ring-1 ring-inset ring-[#B3263A]/20">
+              {formError}
+            </p>
+          )}
+
+          <div>
+            <label htmlFor="exp-title" className={label}>Nima uchun</label>
+            <input
+              id="exp-title"
+              type="text"
+              required
+              placeholder="Masalan: Instagram target reklama"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className={ui.input}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="exp-amount" className={label}>Summa (USD)</label>
+              <div className="relative">
+                <DollarSign className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  id="exp-amount"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  required
+                  placeholder="500"
+                  value={newAmount}
+                  onChange={(e) => setNewAmount(e.target.value)}
+                  className={`${ui.input} pl-9 font-semibold tabular-nums`}
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="exp-category" className={label}>Toifa</label>
               <select
-                value={selectedCategoryFilter}
-                onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-                className="text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-semibold focus:outline-none focus:border-blue-600 cursor-pointer"
+                id="exp-category"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value as ExpenseCategory)}
+                className={`${ui.input} cursor-pointer`}
               >
-                <option value="ALL">Barcha Kategoriyalar</option>
                 {Object.keys(CATEGORY_COLORS).map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -385,196 +541,54 @@ export const ExpensesManagerWidget: React.FC = () => {
               </select>
             </div>
           </div>
-        </div>
 
-        {/* Expenses Data Table */}
-        <div className="overflow-x-auto border border-slate-100 rounded-2xl">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500 tracking-wider">
-              <tr>
-                <th className="p-3.5">Xarajat Nomi & Izoh</th>
-                <th className="p-3.5">Kategoriya</th>
-                <th className="p-3.5">Sana</th>
-                <th className="p-3.5">Kiritgan Rahbar</th>
-                <th className="p-3.5 text-right">Summa ($)</th>
-                <th className="p-3.5 text-center">Amal</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
-              {filteredExpenses.length > 0 ? (
-                filteredExpenses.map((exp) => {
-                  const catStyle = CATEGORY_COLORS[exp.category];
-                  return (
-                    <tr key={exp.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-3.5">
-                        <div className="font-extrabold text-slate-900">{exp.title}</div>
-                        {exp.notes && <div className="text-[11px] text-slate-400 mt-0.5">{exp.notes}</div>}
-                      </td>
-                      <td className="p-3.5">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border ${catStyle.bg} ${catStyle.text} ${catStyle.border}`}
-                        >
-                          {catStyle.icon}
-                          <span>{exp.category}</span>
-                        </span>
-                      </td>
-                      <td className="p-3.5 font-mono text-slate-600">{formatDate(exp.date)}</td>
-                      <td className="p-3.5">
-                        <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-[11px]">
-                          {exp.logged_by}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-right font-black text-rose-600 text-sm font-mono">
-                        ${exp.amount.toLocaleString()}
-                      </td>
-                      <td className="p-3.5 text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditModal(exp)}
-                          title="Xarajatni tahrirlash / o‘zgartirish"
-                          className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer border border-slate-200"
-                        >
-                          <Pencil className="w-4 h-4 text-blue-600" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-slate-400 font-bold">
-                    Ushbu bo‘limda xarajatlar topilmadi.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+          <div>
+            <span className={label}>Sana</span>
+            <DateTimePicker dateOnly value={newDate} onChange={setNewDate} label="Xarajat sanasi" />
+            <p className="mt-1.5 text-[12px] text-slate-500">
+              Sanaga qarab xarajat avtomatik ravishda {periodLabel(periodForMonth(Number(newDate.slice(5, 7)) - 1)).toLowerCase()} davriga yoziladi.
+            </p>
+          </div>
 
-      {/* Add / Edit Expense Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-            {/* Modal Header */}
-            <div className="bg-gradient-to-r from-[#1B2A4A] to-slate-900 text-white p-5 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-black uppercase tracking-wider flex items-center gap-2">
-                  <Pencil className="w-5 h-5 text-amber-400" />
-                  <span>{editingExpense ? 'Xarajatni Tahrirlash / O‘zgartirish' : 'Yangi Xarajat Yozish'}</span>
-                </h3>
-                <p className="text-xs text-slate-300 mt-0.5">Kompaniya xarajatlarini boshqarish paneli</p>
-              </div>
+          <div>
+            <label htmlFor="exp-notes" className={label}>
+              Izoh <span className="font-normal text-slate-400">(ixtiyoriy)</span>
+            </label>
+            <textarea
+              id="exp-notes"
+              rows={2}
+              placeholder="Qo‘shimcha ma’lumot"
+              value={newNotes}
+              onChange={(e) => setNewNotes(e.target.value)}
+              className={`${ui.input} h-auto py-2.5`}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF1F7] pt-4">
+            {editingExpense && canDelete ? (
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg cursor-pointer"
+                onClick={() => handleDeleteExpense(editingExpense)}
+                disabled={deletingId === editingExpense.id}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-2 text-[14px] font-semibold text-[#B3263A] hover:bg-[#FCEEF0] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#B3263A]/20 disabled:opacity-50"
               >
-                <X className="w-5 h-5" />
+                <Trash2 className="h-4 w-4" />
+                {deletingId === editingExpense.id ? 'O‘chirilmoqda…' : 'O‘chirish'}
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setIsModalOpen(false)} className={`${ui.secondaryButton} h-10`}>
+                Bekor qilish
+              </button>
+              <button type="submit" className={ui.primaryButton}>
+                {editingExpense ? 'O‘zgarishlarni saqlash' : 'Xarajatni saqlash'}
               </button>
             </div>
-
-            {/* Modal Form */}
-            <form onSubmit={handleAddExpenseSubmit} className="p-6 space-y-4">
-              {formError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold text-center">
-                  {formError}
-                </div>
-              )}
-
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  Xarajat Nomi *
-                </label>
-                <input
-                  type="text"
-                  placeholder="Masalan: Instagram Target Reklama to‘lovi..."
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                    Summa ($ USD) *
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    placeholder="Masalan: 500"
-                    value={newAmount}
-                    onChange={(e) => setNewAmount(e.target.value)}
-                    className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-mono font-bold text-rose-600 focus:outline-none focus:border-blue-600 focus:bg-white"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                    Sana *
-                  </label>
-                  <input
-                    type="date"
-                    value={newDate}
-                    onChange={(e) => setNewDate(e.target.value)}
-                    className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white cursor-pointer"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  Kategoriya *
-                </label>
-                <select
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value as ExpenseCategory)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-semibold focus:outline-none focus:border-blue-600 cursor-pointer"
-                >
-                  {Object.keys(CATEGORY_COLORS).map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  Izoh / Qoshimcha ma’lumot (Ixtiyoriy)
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Xarajat bo‘yicha qo‘shimcha izoh kiriting..."
-                  value={newNotes}
-                  onChange={(e) => setNewNotes(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-medium focus:outline-none focus:border-blue-600 focus:bg-white"
-                />
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-100 cursor-pointer"
-                >
-                  Bekor qilish
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-md border border-amber-400 cursor-pointer"
-                >
-                  Saqlash va Yozish
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </div>
   );
 };

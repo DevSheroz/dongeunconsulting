@@ -1,15 +1,20 @@
 import React, { useState } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
 import { useCentralData } from '../../hooks/useCentralData';
-import { KdbAndVisaDisclaimer } from '../../components/finance/KdbAndVisaDisclaimer';
 import { PendingTariffRequestsWidget } from '../../components/crm/PendingTariffRequestsWidget';
 import { ExpensesManagerWidget } from '../../components/finance/ExpensesManagerWidget';
-import { Activity, Users, DollarSign, Shield, ArrowUpRight, FileText, PieChart, BarChart3, CheckCircle2, Instagram, CreditCard } from 'lucide-react';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { BarChart3, ClipboardList, CreditCard, DollarSign, Globe, Handshake, Instagram, Megaphone, PhoneCall } from 'lucide-react';
+import { formatCurrency } from '../../utils/formatters';
 import { PageHeader } from '../../components/common/PageHeader';
+import { ui } from '../../components/layout/admin/adminUi';
+
+/** Telegram's paper plane; lucide-react has no Telegram icon. */
+const TelegramIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+    <path d="M21.94 4.3 18.9 18.63c-.23 1.01-.83 1.26-1.68.79l-4.63-3.41-2.23 2.15c-.25.25-.46.46-.94.46l.33-4.72 8.6-7.77c.37-.33-.08-.52-.58-.19L7.13 12.6 2.56 11.17c-.99-.31-1.01-.99.21-1.47l17.86-6.88c.83-.31 1.55.19 1.31 1.48Z" />
+  </svg>
+);
 
 export const DirectorDashboard: React.FC = () => {
-  const { user } = useAuth();
   const centralData = useCentralData();
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'EXPENSES'>('OVERVIEW');
 
@@ -17,7 +22,6 @@ export const DirectorDashboard: React.FC = () => {
   const students = centralData?.students || [];
   const contracts = centralData?.contracts || [];
   const payments = centralData?.payments || [];
-  const logs = centralData?.logs || [];
   const expenses = centralData?.expenses || [];
 
   const totalRevenue = (contracts || []).reduce((acc, c) => acc + (c?.paid_amount || 0), 0);
@@ -87,310 +91,293 @@ export const DirectorDashboard: React.FC = () => {
       }));
   })();
 
-  const roleTitle = user?.role === 'BOSH_RAHBAR' ? 'BOSH RAHBAR' : user?.role === 'RAHBAR' ? 'RAHBAR' : 'RAHBAR';
+  // What is still owed: the unpaid part of every contract. This card used to
+  // print a fixed "Qarzdorlik yo‘q" whatever the contracts said.
+  const outstanding = (contracts || []).reduce(
+    (acc, c) => acc + Math.max((c?.contract_amount || 0) - (c?.paid_amount || 0), 0),
+    0
+  );
+  const debtors = (contracts || []).filter((c) => (c?.contract_amount || 0) - (c?.paid_amount || 0) > 0).length;
+  const paidShare = totalContractAmount > 0 ? Math.min(100, Math.round((totalRevenue / totalContractAmount) * 100)) : 0;
+
+  // This month against last, from the payments. Replaces a fixed "+28% O‘sish".
+  const thisMonth = monthlyData[monthlyData.length - 1]?.amount || 0;
+  const lastMonth = monthlyData[monthlyData.length - 2]?.amount || 0;
+  const monthChange = lastMonth > 0 ? Math.round(((thisMonth - lastMonth) / lastMonth) * 100) : null;
+  const peakMonth = Math.max(...monthlyData.map((m) => m.amount), 0);
+
+  const sources = [
+    {
+      name: 'Bepul maslahat so‘rovnomasi',
+      count: leads.filter((l) => (l?.lead_source as any) === 'So\'rovnoma' || (l?.notes && l.notes.includes('So\'rovnoma'))).length,
+      bar: 'bg-amber-500',
+      chip: 'bg-amber-50 text-amber-600',
+      Icon: ClipboardList,
+    },
+    { name: 'Instagram', count: leads.filter((l) => l?.lead_source === 'Instagram').length, bar: 'bg-pink-500', chip: 'bg-pink-50 text-pink-600', Icon: Instagram },
+    { name: 'Telegram', count: leads.filter((l) => l?.lead_source === 'Telegram').length, bar: 'bg-sky-500', chip: 'bg-sky-50 text-sky-600', Icon: TelegramIcon },
+    { name: 'Vebsayt', count: leads.filter((l) => l?.lead_source === 'Website').length, bar: 'bg-blue-600', chip: 'bg-blue-50 text-blue-600', Icon: Globe },
+    { name: 'Call Center', count: leads.filter((l) => l?.lead_source === 'Call Center').length, bar: 'bg-indigo-500', chip: 'bg-indigo-50 text-indigo-600', Icon: PhoneCall },
+    { name: 'Do‘st tavsiyasi', count: leads.filter((l) => l?.lead_source === 'Referral').length, bar: 'bg-emerald-500', chip: 'bg-emerald-50 text-emerald-600', Icon: Handshake },
+    { name: 'Banner / reklama', count: leads.filter((l) => l?.lead_source === 'Banner').length, bar: 'bg-purple-500', chip: 'bg-purple-50 text-purple-600', Icon: Megaphone },
+  ].sort((a, b) => b.count - a.count);
+  const leadTotal = Math.max(leads.length, 1);
+
+  const statusTone = (st?: string) =>
+    st === 'To‘liq to‘langan'
+      ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
+      : st === 'Qisman to‘langan'
+        ? 'bg-amber-50 text-amber-700 ring-amber-600/20'
+        : st === 'Qaytarilgan'
+          ? 'bg-slate-100 text-slate-600 ring-slate-500/20'
+          : 'bg-[#FCEEF0] text-[#9B1C2E] ring-[#B3263A]/20';
+
+  const kpis = [
+    { label: 'Tushgan pul', value: formatCurrency(totalRevenue), hint: 'Kassa va bank', tone: 'text-[#0F1B3D]' },
+    { label: 'Shartnomalar', value: formatCurrency(totalContractAmount), hint: `${contracts.length} ta shartnoma`, tone: 'text-[#0F1B3D]' },
+    {
+      label: 'Qarzdorlik',
+      value: formatCurrency(outstanding),
+      hint: debtors > 0 ? `${debtors} ta shartnoma to‘liq to‘lanmagan` : 'Barcha shartnomalar to‘langan',
+      tone: outstanding > 0 ? 'text-amber-700' : 'text-emerald-700',
+    },
+    { label: 'Xarajatlar', value: formatCurrency(totalExpenses), hint: `Sof: ${formatCurrency(totalRevenue - totalExpenses)}`, tone: 'text-[#B3263A]' },
+    { label: 'Lid konversiyasi', value: `${conversionRate}%`, hint: `${leads.length} lid, ${students.length} talaba`, tone: 'text-[#1A47B8]' },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Executive Header Banner */}
+    <div className={`${ui.page} space-y-6`}>
       <PageHeader
-        tone="amber"
-        className="rounded-3xl"
-        titleClassName="text-2xl"
-        icon={<Shield className="w-4 h-4" />}
-        eyebrow={`Koreya Ta’lim Konsalting - ${roleTitle} Paneli`}
-        title="Moliya, Tushumlar & Xarajatlar Boshqaruvi"
-        description="Barcha shartnomalar, kassa tushumlari, 6 oylik xarajatlar va real-vaqt statistikasi (Teng dostup)"
-        actions={
-          <div className="flex items-center gap-2 bg-amber-400/20 text-amber-300 px-4 py-2 rounded-2xl border border-amber-400/30 font-extrabold text-xs">
-            <span>● Teng Huquqli Boshqaruv Faol</span>
+        shellLook
+        icon={<DollarSign className="h-4 w-4" />}
+        eyebrow="Moliya"
+        title="Moliya va tushumlar"
+        description="Qancha pul tushdi, qancha shartnoma tuzildi, qancha qarz qoldi va qayerga sarflandi."
+        footer={
+          <div role="tablist" aria-label="Bo‘lim" className="flex gap-1.5">
+            {([
+              { id: 'OVERVIEW', label: 'Tushumlar', icon: <BarChart3 className="h-4 w-4" /> },
+              { id: 'EXPENSES', label: 'Xarajatlar', icon: <CreditCard className="h-4 w-4" /> },
+            ] as const).map((t) => {
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(t.id)}
+                  className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-4 text-[14px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40 ${
+                    active ? 'bg-white text-[#1A47B8]' : 'text-white/85 ring-1 ring-inset ring-white/25 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {t.icon}
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
         }
       />
 
-      {/* Main Tab Navigation Buttons */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('OVERVIEW')}
-          className={`flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
-            activeTab === 'OVERVIEW'
-              ? 'bg-[#1B2A4A] text-white shadow-md'
-              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4" />
-          <span>MOLIYA & TUSHUMLAR ANALITIKASI</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('EXPENSES')}
-          className={`flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
-            activeTab === 'EXPENSES'
-              ? 'bg-[#1B2A4A] text-white shadow-md'
-              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <CreditCard className="w-4 h-4 text-amber-400" />
-          <span>XARAJATLAR & 6 OYLIK ANALITIKA</span>
-        </button>
-      </div>
-
+      <div key={activeTab} className="de-swap space-y-6">
       {activeTab === 'EXPENSES' ? (
         <ExpensesManagerWidget />
       ) : (
         <>
-          {/* Pending Student Tariff Requests Widget */}
           <PendingTariffRequestsWidget />
 
-          {/* Financial Overview Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase">Jami Tushum (Tushgan Naqd/Kassa)</span>
-            <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
-              <DollarSign className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="text-2xl font-black text-slate-900 mt-2">{formatCurrency(totalRevenue)}</div>
-          <div className="text-xs text-emerald-600 font-bold flex items-center gap-1 mt-1">
-            <ArrowUpRight className="w-3.5 h-3.5" />
-            <span>Kassa & Bank tushumlari</span>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase">Umumiy Shartnomalar</span>
-            <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
-              <FileText className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="text-2xl font-black text-slate-900 mt-2">{formatCurrency(totalContractAmount)}</div>
-          <div className="text-xs text-blue-600 font-bold mt-1">{contracts.length} ta tuzilgan shartnoma</div>
-        </div>
-
-        {/* Qarzdorlik Block - Display "Qarzdorlik yo'q" */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase">Qarzdorlik Holati</span>
-            <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-            </div>
-          </div>
-          <div className="text-2xl font-black text-emerald-600 mt-2">Qarzdorlik yo‘q</div>
-          <div className="text-xs text-emerald-700 font-semibold mt-1">Barcha to‘lovlar shartnomada shakllantirilgan</div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase">Lid Konversiyasi</span>
-            <div className="p-2 rounded-lg bg-purple-50 text-purple-600">
-              <Users className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="text-2xl font-black text-purple-700 mt-2">{conversionRate}%</div>
-          <div className="text-xs text-slate-500 mt-1">{leads.length} lid → {students.length} talaba</div>
-        </div>
-      </div>
-
-      {/* Financial Analytics & Visual Diagrams Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Monthly Revenue Visual Progress Diagram */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-xs font-extrabold uppercase text-slate-900 tracking-wider flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-dongeun-royal" />
-              <span>Oylik Tushumlar Dinamikasi Diagrammasi</span>
-            </h3>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-              +28% O‘sish
-            </span>
-          </div>
-
-          <div className="space-y-4 pt-1">
-            {monthlyData.map((m, idx) => (
-              <div key={idx} className="space-y-1.5">
-                <div className="flex justify-between text-xs font-bold text-slate-800">
-                  <span>{m.month}</span>
-                  <span className="text-dongeun-royal font-black">{formatCurrency(m.amount)}</span>
-                </div>
-                <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                  <div
-                    className="h-full bg-gradient-to-r from-dongeun-navy to-dongeun-royal rounded-full transition-all duration-500"
-                    style={{ width: `${m.percentage}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Program Category Revenue Breakdown Pie Chart Simulation */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-xs font-extrabold uppercase text-slate-900 tracking-wider flex items-center gap-2">
-              <PieChart className="w-4 h-4 text-dongeun-royal" />
-              <span>Dasturlar Bo‘yicha Tushum Taqsimoti</span>
-            </h3>
-            <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
-              100% Shartnoma Tushumi
-            </span>
-          </div>
-
-          <div className="space-y-3 pt-1">
-            {categoryData.length === 0 && (
-              <p className="text-xs text-slate-400 text-center py-4">
-                Hali to‘lov qilingan shartnoma yo‘q.
+          {/* The money in one line: of all contract value, how much is in. */}
+          <section className={`${ui.card} p-5 sm:p-6`} aria-label="Shartnomalar bo‘yicha to‘lov holati">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h3 className={ui.cardTitle}>Shartnomalar qanchaga to‘langan</h3>
+              <p className="text-[13px] text-slate-500 tabular-nums">
+                Jami {formatCurrency(totalContractAmount)} dan <span className="font-semibold text-[#0F1B3D]">{paidShare}%</span> tushgan
               </p>
-            )}
-            {categoryData.map((cat, idx) => (
-              <div key={idx} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2.5">
-                  <div className={`w-3 h-3 rounded-full ${cat.color}`} />
-                  <span className="font-bold text-slate-800">{cat.category}</span>
-                </div>
-                <div className="text-right">
-                  <span className="font-black text-slate-900">{formatCurrency(cat.amount)}</span>
-                  <span className="text-[10px] text-slate-400 font-bold ml-2">({cat.percent})</span>
-                </div>
+            </div>
+            <div className="mt-4 flex h-4 overflow-hidden rounded-full bg-[#F1F4FA]" role="img" aria-label={`${paidShare}% to‘langan`}>
+              <div className="h-full bg-[#1A47B8] transition-[width] duration-700 ease-out" style={{ width: `${paidShare}%` }} />
+              {outstanding > 0 && <div className="h-full bg-amber-400 transition-[width] duration-700 ease-out" style={{ width: `${100 - paidShare}%` }} />}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
+              <span className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#1A47B8]" />
+                To‘langan <span className="font-semibold tabular-nums">{formatCurrency(totalRevenue)}</span>
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+                Qarz <span className="font-semibold tabular-nums">{formatCurrency(outstanding)}</span>
+              </span>
+            </div>
+          </section>
+
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            {kpis.map((k) => (
+              <div key={k.label} className={`${ui.card} px-5 py-4`}>
+                <dt className="text-[13px] text-slate-500">{k.label}</dt>
+                <dd className={`mt-1 text-[22px] font-extrabold leading-tight tabular-nums ${k.tone}`}>{k.value}</dd>
+                <dd className="mt-1 text-[12px] text-slate-500">{k.hint}</dd>
               </div>
             ))}
-          </div>
-        </div>
-      </div>
+          </dl>
 
-      {/* Marketing Lead Source Analytics for Director - Placed right after Program Revenue Distribution */}
-      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-dongeun-royal" />
-            <h3 className="text-xs sm:text-sm font-extrabold uppercase text-slate-800 tracking-wider">
-              Keltirilgan Manbalar va Reklama Effektivligi (Marketing Analitika)
-            </h3>
-          </div>
-          <span className="text-xs text-slate-500 font-mono font-extrabold bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200/60">
-            Jami Murojaatlar: {leads.length} ta Lid
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pt-1">
-          {[
-            {
-              name: 'Bepul Maslahat So‘rovnomasi',
-              count: leads.filter((l) => (l?.lead_source as any) === 'So\'rovnoma' || (l?.notes && l.notes.includes('So\'rovnoma'))).length,
-              barColor: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600',
-              badge: 'Vebsayt So‘rovnomasi'
-            },
-            {
-              name: 'Instagram',
-              count: leads.filter((l) => l?.lead_source === 'Instagram').length,
-              barColor: 'bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600'
-            },
-            {
-              name: 'Telegram',
-              count: leads.filter((l) => l?.lead_source === 'Telegram').length,
-              barColor: 'bg-gradient-to-r from-sky-400 to-blue-600'
-            },
-            {
-              name: 'Vebsayt',
-              count: leads.filter((l) => l?.lead_source === 'Website').length,
-              barColor: 'bg-blue-600'
-            },
-            {
-              name: 'Call Center Qo‘ng‘iroq',
-              count: leads.filter((l) => l?.lead_source === 'Call Center').length,
-              barColor: 'bg-indigo-600'
-            },
-            {
-              name: 'Do‘st / Referral Tavsiya',
-              count: leads.filter((l) => l?.lead_source === 'Referral').length,
-              barColor: 'bg-emerald-500'
-            },
-            {
-              name: 'Banner / Reklama',
-              count: leads.filter((l) => l?.lead_source === 'Banner').length,
-              barColor: 'bg-purple-600'
-            },
-          ].map((item) => {
-            const total = Math.max(leads.length, 1);
-            const pct = Math.round((item.count / total) * 100);
-            const isSorovnoma = item.name.includes('So‘rovnoma');
-            return (
-              <div
-                key={item.name}
-                className={`p-4 rounded-xl border space-y-2.5 transition-all ${
-                  isSorovnoma
-                    ? 'bg-amber-50/90 border-amber-300 shadow-md ring-2 ring-amber-400/30'
-                    : 'bg-slate-50 border-slate-200/80 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs font-bold text-slate-900">
-                  <span className={isSorovnoma ? 'text-amber-950 font-black' : 'text-slate-900'}>{item.name}</span>
-                  <span className={isSorovnoma ? 'font-black text-amber-700 bg-amber-200/80 px-2 py-0.5 rounded' : 'font-black text-dongeun-royal'}>
-                    {pct}%
-                  </span>
-                </div>
-                <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
-                  <div className={`h-full ${item.barColor} transition-all duration-500`} style={{ width: `${Math.max(pct, 5)}%` }} />
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-600 font-mono">
-                  <span>Topshirganlar:</span>
-                  <span className={`font-extrabold ${isSorovnoma ? 'text-amber-950 text-xs font-black' : 'text-slate-900'}`}>
-                    {item.count} ta murojaat
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Executive Tables Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Active Contracts & Payments */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <h3 className="text-xs font-extrabold uppercase text-slate-800 tracking-wider">
-            Shartnomalar va Kassa To‘lovlari Holati
-          </h3>
-          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
-            {contracts.map((c) => (
-              <div key={c.id} className="py-2.5 flex items-center justify-between text-xs">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {/* Months */}
+            <section className={ui.card}>
+              <div className={ui.cardHeader}>
                 <div>
-                  <div className="font-bold text-slate-900">{c.student_name}</div>
-                  <div className="text-[11px] text-slate-500">{c.program}</div>
+                  <h3 className={ui.cardTitle}>Oylik tushum</h3>
+                  <p className={ui.cardSubtitle}>So‘nggi 6 oyda tushgan to‘lovlar</p>
                 </div>
-                <div className="text-right">
-                  <div className="font-extrabold text-slate-900">${c.paid_amount} / ${c.contract_amount}</div>
-                  <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                    {c.payment_status}
+                {monthChange !== null && (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ring-inset tabular-nums ${
+                      monthChange >= 0 ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-[#FCEEF0] text-[#9B1C2E] ring-[#B3263A]/20'
+                    }`}
+                    title="Joriy oy o‘tgan oyga nisbatan"
+                  >
+                    {monthChange >= 0 ? '+' : ''}
+                    {monthChange}% o‘tgan oyga nisbatan
                   </span>
-                </div>
+                )}
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="grid h-56 grid-cols-6 items-end gap-2 px-5 pb-4 pt-6 sm:gap-4">
+                {monthlyData.map((m, i) => {
+                  const h = peakMonth > 0 ? Math.max(Math.round((m.amount / peakMonth) * 100), m.amount > 0 ? 6 : 2) : 2;
+                  const current = i === monthlyData.length - 1;
+                  return (
+                    <div key={m.month} className="flex h-full flex-col items-center justify-end gap-2" title={`${m.month}: ${formatCurrency(m.amount)}`}>
+                      <span className="text-[11px] font-semibold tabular-nums text-slate-600">
+                        {m.amount > 0 ? `$${Math.round(m.amount).toLocaleString()}` : ''}
+                      </span>
+                      <div className="flex w-full max-w-[44px] flex-1 items-end rounded-lg bg-[#F1F4FA]">
+                        <div className={`w-full rounded-lg transition-[height] duration-500 ease-out ${current ? 'bg-[#1A47B8]' : 'bg-[#1A47B8]/45'}`} style={{ height: `${h}%` }} />
+                      </div>
+                      <span className={`text-[12px] ${current ? 'font-semibold text-[#0F1B3D]' : 'text-slate-500'}`}>
+                        {m.month.split(' ')[0].slice(0, 3)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
 
-        {/* System Activity Log */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <h3 className="text-xs font-extrabold uppercase text-slate-800 tracking-wider">
-            Real-Time Xodimlar Faoliyat Loglari
-          </h3>
-          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
-            {logs.map((log) => (
-              <div key={log.id} className="py-2 flex items-center justify-between text-xs">
+            {/* Programmes */}
+            <section className={ui.card}>
+              <div className={ui.cardHeader}>
                 <div>
-                  <span className="font-bold text-dongeun-royal">{log.user_name}</span>
-                  <span className="text-slate-600 ml-2">{log.action}</span>
+                  <h3 className={ui.cardTitle}>Dasturlar bo‘yicha tushum</h3>
+                  <p className={ui.cardSubtitle}>Shartnomalarga to‘langan pul</p>
                 </div>
-                <span className="text-[10px] text-slate-400">{formatDate(log.created_at)}</span>
               </div>
-            ))}
+              {categoryData.length === 0 ? (
+                <p className="px-5 py-10 text-center text-[14px] text-slate-500">Hali to‘lov qilingan shartnoma yo‘q.</p>
+              ) : (
+                <ul className="space-y-3 px-5 py-4">
+                  {categoryData.map((cat) => (
+                    <li key={cat.category}>
+                      <div className="flex items-center justify-between gap-3 text-[13px]">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${cat.color}`} />
+                          <span className="truncate font-medium">{cat.category}</span>
+                        </span>
+                        <span className="flex-shrink-0 tabular-nums">
+                          <span className="font-semibold">{formatCurrency(cat.amount)}</span>
+                          <span className="ml-1.5 text-slate-400">{cat.percent}</span>
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F1F4FA]">
+                        <div className={`h-full rounded-full transition-[width] duration-500 ease-out ${cat.color}`} style={{ width: cat.percent }} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </div>
-        </div>
-      </div>
+
+          {/* Lead sources */}
+          <section className={ui.card}>
+            <div className={ui.cardHeader}>
+              <div>
+                <h3 className={ui.cardTitle}>Lidlar qayerdan keladi</h3>
+                <p className={ui.cardSubtitle}>Reklama va manbalar samaradorligi</p>
+              </div>
+              <span className="text-[13px] text-slate-500 tabular-nums">{leads.length} ta lid</span>
+            </div>
+            <ul className="grid grid-cols-1 gap-x-8 gap-y-3 px-5 py-4 md:grid-cols-2">
+              {sources.map((src) => {
+                const pct = Math.round((src.count / leadTotal) * 100);
+                return (
+                  <li key={src.name} className="group">
+                    <div className="flex items-center gap-3">
+                      <span className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${src.chip}`}>
+                        <src.Icon className="h-[18px] w-[18px]" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-3 text-[13px]">
+                          <span className="truncate font-medium">{src.name}</span>
+                          <span className="flex-shrink-0 tabular-nums">
+                            <span className="font-semibold">{src.count}</span>
+                            <span className="ml-1.5 text-slate-400">{pct}%</span>
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F1F4FA]">
+                          <div className={`h-full rounded-full transition-[width] duration-500 ease-out ${src.bar}`} style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <div>
+            {/* Contracts */}
+            <section className={ui.card}>
+              <div className={ui.cardHeader}>
+                <div>
+                  <h3 className={ui.cardTitle}>Shartnomalar va to‘lovlar</h3>
+                  <p className={ui.cardSubtitle}>{contracts.length} ta shartnoma</p>
+                </div>
+              </div>
+              {contracts.length === 0 ? (
+                <p className="px-5 py-10 text-center text-[14px] text-slate-500">Hali shartnoma yo‘q.</p>
+              ) : (
+                <ul className="max-h-80 divide-y divide-[#EDF1F7] overflow-y-auto">
+                  {contracts.map((c) => {
+                    const share = c.contract_amount > 0 ? Math.min(100, Math.round(((c.paid_amount || 0) / c.contract_amount) * 100)) : 0;
+                    return (
+                      <li key={c.id} className="px-5 py-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-[14px] font-semibold">{c.student_name}</p>
+                            <p className="truncate text-[12px] text-slate-500">{c.program}</p>
+                          </div>
+                          <div className="flex-shrink-0 text-right">
+                            <p className="text-[13px] font-semibold tabular-nums">
+                              {formatCurrency(c.paid_amount || 0)} <span className="font-normal text-slate-400">/ {formatCurrency(c.contract_amount || 0)}</span>
+                            </p>
+                            <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${statusTone(c.payment_status)}`}>
+                              {c.payment_status}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#F1F4FA]">
+                          <div className="h-full bg-[#1A47B8] transition-[width] duration-500 ease-out" style={{ width: `${share}%` }} />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+          </div>
         </>
       )}
+      </div>
     </div>
   );
 };

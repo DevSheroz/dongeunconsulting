@@ -12,18 +12,23 @@ const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
 interface DateTimePickerProps {
-  /** "YYYY-MM-DDTHH:mm", the same wall-clock format as a datetime-local input. */
+  /**
+   * "YYYY-MM-DDTHH:mm", the same wall-clock format as a datetime-local input;
+   * with `dateOnly`, a bare "YYYY-MM-DD" as from a date input.
+   */
   value: string;
   onChange: (value: string) => void;
   /** Labels the calendar for screen readers. */
   label?: string;
+  /** Pick a day only, with no time column. */
+  dateOnly?: boolean;
 }
 
 /**
  * Date and time chosen on an inline calendar plus quick time slots. Inline, not
  * a popover: inside a Modal a popover is clipped by the dialog's overflow.
  */
-export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label = 'Sana' }) => {
+export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label = 'Sana', dateOnly = false }) => {
   const [datePart, timePart = '10:00'] = (value || '').split('T');
   const selected = datePart ? new Date(`${datePart}T00:00`) : null;
   const today = new Date();
@@ -35,7 +40,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
   });
 
   const setDate = (d: Date) => {
-    onChange(`${ymd(d)}T${timePart.slice(0, 5)}`);
+    onChange(dateOnly ? ymd(d) : `${ymd(d)}T${timePart.slice(0, 5)}`);
     setView(new Date(d.getFullYear(), d.getMonth(), 1));
   };
   const setTime = (t: string) => onChange(`${datePart || todayStr}T${t}`);
@@ -48,15 +53,23 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
     ...Array.from({ length: daysInMonth }, (_, i) => new Date(view.getFullYear(), view.getMonth(), i + 1)),
   ];
 
-  const quickDays = [
-    { label: 'Bugun', date: today },
-    { label: 'Ertaga', date: addDays(today, 1) },
-    { label: '1 haftadan keyin', date: addDays(today, 7) },
-  ];
+  // Forward-looking picks for scheduling; an expense is usually today or recent.
+  const quickDays = dateOnly
+    ? [
+        { label: 'Bugun', date: today },
+        { label: 'Kecha', date: addDays(today, -1) },
+      ]
+    : [
+        { label: 'Bugun', date: today },
+        { label: 'Ertaga', date: addDays(today, 1) },
+        { label: '1 haftadan keyin', date: addDays(today, 7) },
+      ];
 
   const summary =
     selected && !Number.isNaN(selected.getTime())
-      ? `${selected.getDate()}-${MONTHS[selected.getMonth()]}, ${WEEKDAYS[selected.getDay()]}, soat ${timePart.slice(0, 5)}`
+      ? `${selected.getDate()}-${MONTHS[selected.getMonth()]} ${selected.getFullYear()}, ${WEEKDAYS[selected.getDay()]}${
+          dateOnly ? '' : `, soat ${timePart.slice(0, 5)}`
+        }`
       : 'Sana tanlanmagan';
 
   const chip = (active: boolean) =>
@@ -70,7 +83,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
         {summary}
       </p>
 
-      <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
+      <div className={`grid gap-4 p-4 ${dateOnly ? '' : 'sm:grid-cols-[minmax(0,1fr)_11rem]'}`}>
         <div>
           <div className="mb-2 flex items-center justify-between">
             <button
@@ -94,7 +107,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
             </button>
           </div>
 
-          <div role="group" aria-label={label} className="grid grid-cols-7 gap-1 text-center">
+          <div key={`${view.getFullYear()}-${view.getMonth()}`} role="group" aria-label={label} className="de-swap grid grid-cols-7 gap-1 text-center">
             {WEEK_HEADER.map((w) => (
               <span key={w} aria-hidden="true" className="pb-1 text-[11px] font-semibold text-slate-400">
                 {w}
@@ -138,6 +151,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
           </div>
         </div>
 
+        {!dateOnly && (
         <div className="border-t border-[#EDF1F7] pt-4 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
           <p className="mb-2 text-[13px] font-semibold text-[#0F1B3D]">Vaqt</p>
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-2">
@@ -158,6 +172,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
             />
           </label>
         </div>
+        )}
       </div>
     </div>
   );

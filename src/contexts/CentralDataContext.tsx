@@ -128,7 +128,7 @@ interface CentralDataContextType {
   deleteFollowUp: (id: string) => Promise<void>;
   addExpense: (expenseData: Omit<Expense, 'id' | 'created_at'>) => void;
   updateExpense: (id: string, updatedData: Partial<Expense>, actorName?: string) => void;
-  deleteExpense: (id: string) => void;
+  deleteExpense: (id: string, actorName?: string) => Promise<{ success: boolean; error?: string }>;
   addSalesScript: (scriptData: Omit<SalesScript, 'id'>, actorName?: string) => void;
   addQuizQuestion: (questionData: Omit<QuizQuestion, 'id'>, actorName?: string) => void;
   submitTariffChangeRequest: (studentId: string, studentName: string, oldPackage: string, newPackage: string, newPriceDisplay: string, numericPrice: number, reason?: string) => void;
@@ -2111,10 +2111,28 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, []);
 
-  const deleteExpense = useCallback((id: string) => {
-    setExpenses((prev) => prev.filter((exp) => exp.id !== id));
-    deleteRow('expenses', id);
-  }, []);
+  /**
+   * Deletes on the server first. RLS lets only DIRECTOR and ADMIN delete, and a
+   * refused delete is not an error - it just removes nothing - so the row count
+   * is checked before the expense leaves the screen. It used to vanish locally
+   * either way and come back on the next sync.
+   */
+  const deleteExpense = useCallback(
+    async (id: string, actorName?: string): Promise<{ success: boolean; error?: string }> => {
+      const target = expenses.find((exp) => exp.id === id);
+      if (isSupabaseConfigured() && supabase) {
+        const { data, error } = await supabase.from('expenses').delete().eq('id', id).select('id');
+        if (error) return { success: false, error: error.message };
+        if (!data || data.length === 0) {
+          return { success: false, error: 'Xarajatni faqat Admin yoki Rahbar o‘chira oladi.' };
+        }
+      }
+      setExpenses((prev) => prev.filter((exp) => exp.id !== id));
+      logActivity(actorName || 'Xodim', `Xarajat O‘chirildi: ${target?.title || id}`, 'Expenses', id, target || null, null);
+      return { success: true };
+    },
+    [expenses]
+  );
 
   const addSalesScript = useCallback((scriptData: Omit<SalesScript, 'id'>, actorName?: string) => {
     const newScript: SalesScript = {
