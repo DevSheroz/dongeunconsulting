@@ -420,8 +420,8 @@ export const GroupsPage: React.FC = () => {
       />
 
       {!actualShowArchived && activeGroups.length > 0 && (
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <label className="relative lg:w-80">
+        <div className="space-y-3">
+          <label className="relative block sm:max-w-md">
             <span className="sr-only">Guruhlarni qidirish</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -442,7 +442,7 @@ export const GroupsPage: React.FC = () => {
                   type="button"
                   onClick={() => setCategoryFilter(cat)}
                   aria-pressed={active}
-                  className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 ${
+                  className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 active:scale-[0.97] ${
                     active
                       ? 'bg-[#0F1B3D] text-white'
                       : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
