@@ -7,6 +7,7 @@ import { useAvatarUrl } from '../../../hooks/useAvatarUrl';
 import { getNavLinks } from '../navLinks';
 import { AdminShellContext, initials } from './adminUi';
 import { AdminSidebar } from './AdminSidebar';
+import logoEmblem from '../../../assets/logo-emblem.png';
 
 /**
  * The ADMIN-only frame: sidebar, top bar, mobile drawer. It carries exactly the
@@ -67,7 +68,10 @@ const Notifications: React.FC = () => {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#E3E8F2] bg-white shadow-[0_12px_40px_rgba(15,27,61,0.16)]">
+        // On phones the bell is not at the screen edge (profile and logout sit to
+        // its right), so a panel anchored to it ran off the left side. There it
+        // spans the screen below the top bar instead.
+        <div className="fixed inset-x-4 top-[4.5rem] z-50 overflow-hidden rounded-2xl border border-[#E3E8F2] bg-white shadow-[0_12px_40px_rgba(15,27,61,0.16)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[22rem]">
           <div className="flex items-center justify-between border-b border-[#EDF1F7] px-4 py-3">
             <h4 className="text-[14px] font-bold text-[#0F1B3D]">Bildirishnomalar</h4>
             {unreadCount > 0 ? (
@@ -205,6 +209,10 @@ export const AdminShell: React.FC = () => {
             >
               <Menu className="h-5 w-5" />
             </button>
+
+            {/* Below lg the sidebar (and its white shield) is hidden; the light
+                bar carries the full-colour emblem instead. */}
+            <img src={logoEmblem} alt="DONG-EUN" width={242} height={317} className="h-9 w-auto flex-shrink-0 lg:hidden" />
 
             <div className="min-w-0 flex-1">
               <p className="hidden text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1A47B8] sm:block">DONG-EUN CRM</p>

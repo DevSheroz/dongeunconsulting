@@ -74,7 +74,9 @@ export const MainLayout: React.FC = () => {
               </button>
 
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-72 rounded-xl bg-white p-3 shadow-2xl border border-slate-200 z-50 text-slate-900 animate-scale-up">
+                // Spans the screen on phones: anchored to the bell it ran off the
+                // left edge, with the avatar, logout and menu buttons to its right.
+                <div className="fixed inset-x-3 top-14 rounded-xl bg-white p-3 shadow-2xl border border-slate-200 z-50 text-slate-900 animate-scale-up sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-72">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Bildirishnomalar</h4>
                     {unreadCount > 0 ? (
