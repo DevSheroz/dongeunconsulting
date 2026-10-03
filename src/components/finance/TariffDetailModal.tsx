@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { LOGIN_URL } from '../../lib/site';
-import { Button } from '../common/Button';
-import { AlertTriangle, Check, Copy, CreditCard, Dot, Pencil, Send, ShieldCheck, Trophy } from 'lucide-react';
+import { AlertTriangle, Check, Copy, CreditCard, Pencil, Send, ShieldCheck, Trophy } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { ui } from '../layout/admin/adminUi';
 
 export interface TariffItemDetail {
   categoryIndex: number;
@@ -31,10 +31,36 @@ interface TariffDetailModalProps {
  * being shown as an emoji.
  */
 const LINE_KINDS = [
-  { marker: '⚠️', Icon: AlertTriangle, className: 'bg-amber-50 border-amber-300 text-amber-950 font-bold' },
-  { marker: '🔒', Icon: ShieldCheck, className: 'bg-emerald-50 border-emerald-300 text-emerald-950 font-extrabold' },
-  { marker: '💳', Icon: CreditCard, className: 'bg-blue-50 border-blue-300 text-blue-950 font-black' },
+  { marker: '⚠️', Icon: AlertTriangle, tone: 'bg-amber-50 text-amber-900 ring-amber-600/20', icon: 'text-amber-600' },
+  { marker: '🔒', Icon: ShieldCheck, tone: 'bg-emerald-50 text-emerald-900 ring-emerald-600/20', icon: 'text-emerald-600' },
+  { marker: '💳', Icon: CreditCard, tone: 'bg-[#EEF2FC] text-[#0F1B3D] ring-[#1A47B8]/20', icon: 'text-[#1A47B8]' },
 ] as const;
+
+/** Splits a stored line into its kind (if marked) and the text to show. */
+export const parseTariffLine = (line: string) => {
+  const kind = LINE_KINDS.find((k) => line.startsWith(k.marker));
+  return { kind, text: kind ? line.slice(kind.marker.length).trim() : line };
+};
+
+/** One service line: a marked line as a tinted callout, anything else as a check-marked row. */
+export const TariffLine: React.FC<{ line: string; compact?: boolean }> = ({ line, compact }) => {
+  const { kind, text } = parseTariffLine(line);
+  if (kind) {
+    const Icon = kind.Icon;
+    return (
+      <li className={`flex items-start gap-2 rounded-lg ring-1 ring-inset ${kind.tone} ${compact ? 'px-2.5 py-1.5 text-[12px]' : 'px-3.5 py-2.5 text-[14px]'} leading-snug`}>
+        <Icon className={`mt-0.5 h-4 w-4 flex-shrink-0 ${kind.icon}`} />
+        <span>{text}</span>
+      </li>
+    );
+  }
+  return (
+    <li className={`flex items-start gap-2 leading-snug text-slate-700 ${compact ? 'text-[13px]' : 'text-[14px]'}`}>
+      <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#1A47B8]" />
+      <span>{text}</span>
+    </li>
+  );
+};
 
 export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
   isOpen,
@@ -71,113 +97,77 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={<><Trophy className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TARIF PAKETI BATAFSIL MA’LUMOTLARI</>}
-      maxWidth="lg"
+      title={
+        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+            <Trophy className="h-4 w-4" />
+          </span>
+          <span className="truncate">{tariff.name}</span>
+        </span>
+      }
+      maxWidth="2xl"
     >
-      <div className="space-y-5 text-xs text-slate-800">
-        {/* Package Header Banner */}
-        <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-5 rounded-2xl shadow-xl border border-slate-800 flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-extrabold uppercase bg-sky-400/20 text-sky-300 px-2 py-0.5 rounded border border-sky-400/30">
-                {tariff.categoryTitle}
-              </span>
+      <div className="font-display space-y-5 text-[#0F1B3D]">
+        {/* Package and price */}
+        <div className="flex flex-col gap-4 rounded-2xl bg-[#F5F7FB] p-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-[#1A47B8]">{tariff.categoryTitle}</p>
+            {tariff.categorySubtitle && <p className="mt-0.5 text-[13px] text-slate-500">{tariff.categorySubtitle}</p>}
+            <p className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="text-[18px] font-bold">{tariff.name}</span>
               {tariff.badge && (
-                <span className="text-[9px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded border border-emerald-500/30">
-                  {tariff.badge}
-                </span>
+                <span className="rounded-full bg-[#1A47B8] px-2.5 py-0.5 text-[12px] font-semibold text-white">{tariff.badge}</span>
               )}
-            </div>
-            <h3 className="text-lg font-black text-white mt-1.5">{tariff.name}</h3>
-            <p className="text-xs text-slate-300 mt-0.5">{tariff.categorySubtitle}</p>
+            </p>
           </div>
-
-          <div className="text-right">
-            <div className="text-[10px] font-bold text-slate-400 uppercase">Paket Narxi:</div>
-            <div className="text-2xl font-black text-white drop-shadow-md">{tariff.price}</div>
-          </div>
+          <p className="text-[2rem] font-extrabold leading-none tracking-[-0.02em] text-[#1A47B8] tabular-nums">{tariff.price}</p>
         </div>
 
-        {/* Included Services List */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-              <span>Paketga Kiritilgan Barcha Xizmat va Imkoniyatlar:</span>
-            </h4>
-
-            {/* Edit Button for Employees ONLY */}
+        {/* Services */}
+        <section>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 className="text-[15px] font-bold">Paketga nimalar kiradi</h3>
             {isEmployee && onOpenEditModal && (
-              <Button
-                variant="outline"
-                size="sm"
+              <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onOpenEditModal(tariff);
                 }}
-                className="text-xs border-dongeun-royal/30 text-dongeun-royal hover:bg-blue-50 font-bold"
+                className={ui.secondaryButton}
               >
-                <Pencil className="w-3.5 h-3.5" /> Paketni Tahrirlash
-              </Button>
+                <Pencil className="h-4 w-4" />
+                Tahrirlash
+              </button>
             )}
           </div>
+          {safeIncludes.length === 0 ? (
+            <p className="text-[14px] text-slate-500">Xizmatlar ro‘yxati kiritilmagan.</p>
+          ) : (
+            <ul className="space-y-2">
+              {safeIncludes.map((inc, idx) => (
+                <TariffLine key={idx} line={inc} />
+              ))}
+            </ul>
+          )}
+        </section>
 
-          <ul className="space-y-2 text-xs">
-            {safeIncludes.map((inc, idx) => {
-              const kind = LINE_KINDS.find((k) => inc.startsWith(k.marker));
-              if (kind) {
-                const Icon = kind.Icon;
-                return (
-                  <li key={idx} className={`p-3.5 rounded-xl border leading-relaxed shadow-xs flex items-start gap-2 ${kind.className}`}>
-                    <Icon className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                    <span>{inc.slice(kind.marker.length).trim()}</span>
-                  </li>
-                );
-              }
-              return (
-                <li key={idx} className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex items-start gap-2">
-                  <Dot className="w-4 h-4 flex-shrink-0 mt-0.5 text-slate-400" />
-                  <span className="font-semibold text-slate-800 leading-snug">{inc}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        {/* Sales tip */}
+        <p className="rounded-xl bg-[#EEF2FC] px-4 py-3 text-[14px] leading-relaxed text-[#0F1B3D]">
+          <span className="font-semibold">Mijozga tushuntiring:</span> {tariff.name} ({tariff.price}) paketi shartnoma asosida bajariladi.
+          Hujjatlar topshirig‘i va viza ko‘magi uchun DONG-EUN CONSULTING to‘liq javobgar.
+        </p>
 
-        {/* Consultant Sales Guide */}
-        <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-200 space-y-2 text-blue-900">
-          <div className="font-extrabold text-xs text-blue-950 uppercase tracking-wider">
-            <span>Konsultant va Sotuvchi Uchun Maslahat:</span>
-          </div>
-          <p className="text-xs font-normal leading-relaxed text-blue-900">
-            Talabaga ushbu <strong>{tariff.name} ({tariff.price})</strong> paketining kafolatli shartnoma asosida bajarilishini, barcha hujjatlar topshirig‘i va viza ko‘magi DONG-EUN CONSULTING kompaniyasi tomonidan 100% mas’uliyat bilan amalga oshirilishini tushuntiring.
-          </p>
-        </div>
-
-        {/* Quick Action Share Buttons */}
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button
-            variant="outline"
-            size="sm"
-            type="button"
-            onClick={handleCopyText}
-            icon={copied
-              ? <Check className="w-3.5 h-3.5 text-emerald-600" />
-              : <Copy className="w-3.5 h-3.5 text-slate-600" />}
-            className="flex-1 text-xs justify-center"
-          >
-            {copied ? 'Nusxalandi!' : 'Tarif Ma’lumotlarini Nusxalash'}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            type="button"
-            onClick={handleSendTelegram}
-            icon={<Send className="w-3.5 h-3.5 text-blue-500" />}
-            className="flex-1 text-xs justify-center border-blue-200 bg-blue-50/50 text-blue-800 font-bold"
-          >
-            Telegram Orqali Talabaga Yuborish
-          </Button>
+        {/* Share */}
+        <div className="flex flex-col gap-2 border-t border-[#EDF1F7] pt-4 sm:flex-row">
+          <button type="button" onClick={handleCopyText} className={`${ui.secondaryButton} h-10 flex-1`}>
+            {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+            {copied ? 'Nusxalandi' : 'Ma’lumotni nusxalash'}
+          </button>
+          <button type="button" onClick={handleSendTelegram} className={`${ui.secondaryButton} h-10 flex-1`}>
+            <Send className="h-4 w-4 text-[#1A47B8]" />
+            Telegram orqali yuborish
+          </button>
         </div>
       </div>
     </Modal>

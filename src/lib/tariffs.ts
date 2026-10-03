@@ -82,17 +82,20 @@ export const saveTariffPackage = async (
     if (changes.includes !== undefined) payload.includes = changes.includes;
     if (changes.name !== undefined) payload.name = changes.name;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('tariff_packages')
       .update(payload)
       .eq('category_title', categoryTitle)
-      .eq('name', packageName);
+      .eq('name', packageName)
+      .select('id');
 
     if (error) {
       console.error('[Tariffs] Saqlashda xatolik:', error.message);
       return false;
     }
-    return true;
+    // No error and no row means nothing matched (renamed elsewhere) or RLS
+    // refused; either way the change did not land.
+    return Array.isArray(data) && data.length > 0;
   } catch (err) {
     console.error('[Tariffs] Saqlash istisnosi:', err);
     return false;

@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
-import { Input } from '../common/Input';
-import { Button } from '../common/Button';
-import { Check, CheckCircle2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ui } from '../layout/admin/adminUi';
 
 export interface EditableTariff {
   categoryIndex: number;
@@ -20,6 +19,8 @@ interface EditTariffModalProps {
   tariff?: EditableTariff | null;
   onSave: (categoryIndex: number, itemIndex: number, updated: { name: string; price: string; badge?: string; includes: string[] }) => void;
 }
+
+const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
 
 export const EditTariffModal: React.FC<EditTariffModalProps> = ({
   isOpen,
@@ -39,6 +40,7 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
       setPrice(tariff.price || '');
       setBadge(tariff.badge || '');
       setIncludes(Array.isArray(tariff.includes) ? [...tariff.includes] : []);
+      setNewIncludeText('');
     }
   }, [tariff]);
 
@@ -55,6 +57,20 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
     setIncludes((prev) => prev.filter((_, i) => i !== idx));
   };
 
+  const handleEditInclude = (idx: number, text: string) => {
+    setIncludes((prev) => prev.map((inc, i) => (i === idx ? text : inc)));
+  };
+
+  const handleMoveInclude = (idx: number, dir: -1 | 1) => {
+    setIncludes((prev) => {
+      const target = idx + dir;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next;
+    });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !price.trim()) {
@@ -65,8 +81,10 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
     onSave(tariff.categoryIndex, tariff.itemIndex, {
       name: name.trim(),
       price: price.trim(),
-      badge: badge.trim() || undefined,
-      includes,
+      // An empty string, not undefined: saveTariffPackage skips undefined, so
+      // clearing a badge used to leave the old one in the database.
+      badge: badge.trim(),
+      includes: includes.map((inc) => inc.trim()).filter(Boolean),
     });
     onClose();
   };
@@ -75,74 +93,102 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={<><Pencil className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TARIF PAKETINI TAHRIRLASH - {tariff.categoryTitle}</>}
-      maxWidth="lg"
+      title={
+        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+            <Pencil className="h-4 w-4" />
+          </span>
+          <span className="truncate">Paketni tahrirlash</span>
+        </span>
+      }
+      maxWidth="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
-        <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 text-blue-950 font-bold leading-relaxed text-xs shadow-xs">
-          <Pencil className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" /><strong>MUSTAQIL TARIF TAHRIRI:</strong> Ushbu <u>"{name}"</u> tarifi bo‘yicha o‘zgarishlar faqat mana shu <strong>{tariff.categoryTitle}</strong> bo‘limida saqlanadi va boshqa bo‘limlarga umuman ta'sir qilmaydi!
-        </div>
+      <form onSubmit={handleSubmit} className="font-display space-y-5 text-[#0F1B3D]">
+        <p className="text-[14px] text-slate-600">
+          <span className="font-semibold text-[#1A47B8]">{tariff.categoryTitle}</span>. O‘zgarish faqat shu bo‘limdagi paketga
+          ta’sir qiladi va barcha xodimlarda darhol ko‘rinadi.
+        </p>
 
-        {/* Form Inputs Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <Input
-            label="Paket Nomi"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Masalan: Premium Paket, Standard Paket..."
-            required
-            className="bg-white font-bold text-slate-900"
-          />
-
-          <Input
-            label="Paket Narxi"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            placeholder="Masalan: $1,800 yoki $3,500"
-            required
-            className="bg-white font-extrabold text-dongeun-royal"
-          />
-
-          <div className="col-span-1 sm:col-span-2">
-            <Input
-              label="Badge Nishoni (Ixtiyoriy)"
-              value={badge}
-              onChange={(e) => setBadge(e.target.value)}
-              placeholder="Masalan: Top Paket, VIP, Aksiya..."
-              className="bg-white font-medium text-slate-900"
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="tar-name" className={label}>Paket nomi</label>
+            <input id="tar-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Premium paket" className={ui.input} />
+          </div>
+          <div>
+            <label htmlFor="tar-price" className={label}>Narxi</label>
+            <input
+              id="tar-price"
+              required
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="$1,800 yoki Kelishiladi"
+              className={`${ui.input} font-semibold tabular-nums`}
             />
           </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="tar-badge" className={label}>
+              Belgi <span className="font-normal text-slate-400">(ixtiyoriy, masalan: Top paket, VIP, Aksiya)</span>
+            </label>
+            <input id="tar-badge" value={badge} onChange={(e) => setBadge(e.target.value)} placeholder="Bo‘sh qoldirsangiz, belgi olib tashlanadi" className={ui.input} />
+          </div>
         </div>
 
-        {/* Included Services List Editor */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
-          <div className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-            Paketga Kiritilgan Xizmatlar Ro‘yxati:
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-[15px] font-bold">Paketga nimalar kiradi</h3>
+            <p className="text-[12px] text-slate-500">⚠️ ogohlantirish, 🔒 kafolat, 💳 to‘lov shartlari belgisi bilan boshlansa, alohida ajratib ko‘rsatiladi</p>
           </div>
 
-          <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-            {includes.map((inc, idx) => (
-              <div key={idx} className="flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200">
-                <span className="font-semibold text-slate-800 text-xs truncate flex items-center gap-1.5"><Check className="w-3.5 h-3.5 flex-shrink-0" />{inc}</span>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveInclude(idx)}
-                  className="text-red-500 hover:text-red-700 p-1"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
+          {includes.length === 0 ? (
+            <p className="rounded-xl bg-[#F5F7FB] px-4 py-3 text-[14px] text-slate-500">Hali xizmat qo‘shilmagan.</p>
+          ) : (
+            <ul className="space-y-2">
+              {includes.map((inc, idx) => (
+                <li key={idx} className="flex items-center gap-1.5">
+                  <input
+                    aria-label={`${idx + 1}-xizmat`}
+                    value={inc}
+                    onChange={(e) => handleEditInclude(idx, e.target.value)}
+                    className={`${ui.input} h-9 min-w-0 flex-1 text-[13px]`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleMoveInclude(idx, -1)}
+                    disabled={idx === 0}
+                    className={`${ui.iconButton} h-9 w-9 disabled:opacity-30`}
+                    aria-label="Yuqoriga"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMoveInclude(idx, 1)}
+                    disabled={idx === includes.length - 1}
+                    className={`${ui.iconButton} h-9 w-9 disabled:opacity-30`}
+                    aria-label="Pastga"
+                  >
+                    <ArrowDown className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveInclude(idx)}
+                    className={`${ui.iconButton} h-9 w-9 hover:bg-[#FCEEF0] hover:text-[#B3263A]`}
+                    aria-label="Xizmatni o‘chirish"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
-          {/* Add New Feature Line */}
-          <div className="flex gap-2 pt-1">
+          <div className="flex gap-2">
             <input
               type="text"
-              placeholder="Yangi xizmat yoki imkoniyat kiritish..."
+              placeholder="Yangi xizmat qo‘shish"
               value={newIncludeText}
               onChange={(e) => setNewIncludeText(e.target.value)}
-              className="flex-1 text-xs rounded-lg border border-slate-300 px-3 py-1.5 focus:outline-none focus:border-dongeun-royal"
+              className={`${ui.input} min-w-0 flex-1`}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -150,25 +196,20 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
                 }
               }}
             />
-            <Button type="button" variant="outline" size="sm" onClick={handleAddInclude} icon={<Plus className="w-3.5 h-3.5" />}>
+            <button type="button" onClick={handleAddInclude} className={`${ui.secondaryButton} h-10`}>
+              <Plus className="h-4 w-4" />
               Qo‘shish
-            </Button>
+            </button>
           </div>
-        </div>
+        </section>
 
-        {/* Submit Actions */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-          <span className="text-[10px] text-slate-400 font-semibold italic">
-            O‘zgarishlar barcha xodimlarda real-vaqt rejimida saqlanadi.
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" type="button" onClick={onClose}>
-              Bekor qilish
-            </Button>
-            <Button variant="primary" type="submit" icon={<CheckCircle2 className="w-4 h-4" />}>
-              Saqlash & Yangilash
-            </Button>
-          </div>
+        <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+          <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
+            Bekor qilish
+          </button>
+          <button type="submit" className={ui.primaryButton}>
+            O‘zgarishlarni saqlash
+          </button>
         </div>
       </form>
     </Modal>
