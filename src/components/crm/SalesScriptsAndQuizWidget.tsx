@@ -4,9 +4,54 @@ import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { UniversityFlashcard } from '../../types';
 import { fetchFlashcards } from '../../lib/flashcards';
 import { PageHeader } from '../common/PageHeader';
+import { Modal } from '../common/Modal';
 import { fetchPassedQuizIds, recordPassedQuizzes } from '../../lib/quizProgress';
-import { SalesScriptCategory, SalesScript, QuizQuestion } from '../../types';
-import { AlertCircle, Award, BrainCircuit, Building2, Check, CheckCircle2, FileCheck, Lightbulb, MessageSquare, PartyPopper, PenLine, Plus, PlusCircle, Rocket, RotateCcw, Search, Target, TrendingUp, X, XCircle } from 'lucide-react';
+import { SalesScriptCategory } from '../../types';
+import { ui } from '../layout/admin/adminUi';
+import { useFreshIds } from '../../hooks/useFreshIds';
+import {
+  Award,
+  BrainCircuit,
+  Building2,
+  Check,
+  CheckCircle2,
+  FileCheck,
+  Lightbulb,
+  MessageSquare,
+  Plus,
+  RotateCcw,
+  Search,
+  XCircle,
+} from 'lucide-react';
+
+/** Display names for the stored category codes. */
+const CATEGORY_LABELS: Record<SalesScriptCategory, string> = {
+  NARX_VA_DISCOUNT: 'Narx va chegirmalar',
+  TILLAR_VA_VIZA: 'Til va viza',
+  'E’TIROZLAR_BILAN_ISH': 'Ota-ona va xavfsizlik',
+  UNIVERSITETLAR: 'Ishlash va daromad',
+  'BOG‘LANISH_SSENARIYSI': 'Bog‘lanish ssenariysi',
+};
+const categoryLabel = (c: string) => CATEGORY_LABELS[c as SalesScriptCategory] || c.replace(/_/g, ' ');
+
+/** Mastery ranks, lowest first; `at` is the percentage that unlocks each. */
+const RANKS = [
+  { at: 0, title: 'Yangi operator' },
+  { at: 25, title: 'Boshlang‘ich daraja' },
+  { at: 50, title: 'O‘rta daraja' },
+  { at: 75, title: 'Tajribali sotuvchi' },
+  { at: 90, title: 'Ekspert mutaxassis' },
+];
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+
+const ModalTitle: React.FC<{ icon: React.ReactNode; children: React.ReactNode }> = ({ icon, children }) => (
+  <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+    <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">{icon}</span>
+    <span className="truncate">{children}</span>
+  </span>
+);
 
 export const SalesScriptsAndQuizWidget: React.FC = () => {
   const { user } = useAuth();
@@ -40,10 +85,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
   // New Quiz Question Form State
   const [quizQuestionText, setQuizQuestionText] = useState('');
   const [quizModuleType, setQuizModuleType] = useState<'SCRIPT' | 'UNIVERSITY'>('SCRIPT');
-  const [quizOpt0, setQuizOpt0] = useState('');
-  const [quizOpt1, setQuizOpt1] = useState('');
-  const [quizOpt2, setQuizOpt2] = useState('');
-  const [quizOpt3, setQuizOpt3] = useState('');
+  const [quizOptions, setQuizOptions] = useState<string[]>(['', '', '', '']);
   const [quizCorrectIndex, setQuizCorrectIndex] = useState(0);
   const [quizExplanation, setQuizExplanation] = useState('');
 
@@ -66,36 +108,35 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
   // Quiz active state
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [lastResult, setLastResult] = useState<{ correct: number; answered: number } | null>(null);
 
-
-  // Dachchik (Progress Percentage) Calculation
+  // Progress: share of all questions this person has ever passed.
   const totalQuestionsCount = quizQuestions.length;
-  const passedQuestionsCount = passedQuizIds.length;
+  const passedQuestionsCount = passedQuizIds.filter((id) => quizQuestions.some((q) => q.id === id)).length;
   const progressPercentage =
     totalQuestionsCount > 0 ? Math.min(100, Math.round((passedQuestionsCount / totalQuestionsCount) * 100)) : 0;
 
-  // Calculate Rank Title based on percentage
-  const getRankBadge = (pct: number) => {
-    if (pct >= 90) return { title: 'Ekspert Mutaxassis', color: 'bg-emerald-500 text-white border-emerald-400' };
-    if (pct >= 75) return { title: 'Tajribali Sotuvchi', color: 'bg-blue-600 text-white border-blue-400' };
-    if (pct >= 50) return { title: 'O‘rta Daraja (50% O‘zlashtirildi)', color: 'bg-amber-500 text-slate-950 border-amber-300' };
-    if (pct >= 25) return { title: 'Boshlang‘ich Daraja', color: 'bg-sky-500 text-white border-sky-300' };
-    return { title: 'Yangi Operator', color: 'bg-slate-700 text-white border-slate-600' };
-  };
+  const rankIndex = RANKS.reduce((acc, r, i) => (progressPercentage >= r.at ? i : acc), 0);
+  const rank = RANKS[rankIndex];
+  const nextRank = RANKS[rankIndex + 1];
 
-  const rankInfo = getRankBadge(progressPercentage);
+  const freshScripts = useFreshIds(salesScripts.map((s) => s.id));
+  const freshQuestions = useFreshIds(quizQuestions.map((q) => q.id));
 
-  // Filter scripts
+  // Categories in use, so every stored script can be filtered to.
+  const scriptCategories = Array.from(new Set(salesScripts.map((s) => s.category)));
+
+  const query = searchQuery.trim().toLowerCase();
   const filteredScripts = salesScripts.filter((s) => {
     const matchesCategory = selectedScriptCategory === 'ALL' || s.category === selectedScriptCategory;
     const matchesSearch =
-      s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.customer_objection.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.recommended_answer.toLowerCase().includes(searchQuery.toLowerCase());
+      s.title.toLowerCase().includes(query) ||
+      s.customer_objection.toLowerCase().includes(query) ||
+      s.recommended_answer.toLowerCase().includes(query) ||
+      (s.tips || '').toLowerCase().includes(query);
     return matchesCategory && matchesSearch;
   });
 
-  // Add Sales Script Submit
   const handleCreateScript = (e: React.FormEvent) => {
     e.preventDefault();
     if (!scriptTitle.trim() || !scriptObjection.trim() || !scriptAnswer.trim()) {
@@ -117,7 +158,6 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
       user?.full_name
     );
 
-    // Reset Form
     setScriptTitle('');
     setScriptObjection('');
     setScriptAnswer('');
@@ -128,48 +168,61 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
     setIsAddScriptModalOpen(false);
   };
 
-  // Add Quiz Question Submit
+  const filledOptions = quizOptions.map((o) => o.trim());
+
   const handleCreateQuiz = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quizQuestionText.trim() || !quizOpt0.trim() || !quizOpt1.trim()) {
+    const filled = filledOptions.filter(Boolean);
+    if (!quizQuestionText.trim() || filled.length < 2) {
       alert('Iltimos, savol matni va kamida 2 ta variantni kiriting!');
       return;
     }
+    if (!filledOptions[quizCorrectIndex]) {
+      alert('To‘g‘ri javob sifatida to‘ldirilgan variantni belgilang.');
+      return;
+    }
+
+    // Only the options actually written are saved. Empty slots used to be
+    // filled with "Boshqa variant", which could even be marked correct.
+    const options: string[] = [];
+    let correct = 0;
+    filledOptions.forEach((o, i) => {
+      if (!o) return;
+      if (i === quizCorrectIndex) correct = options.length;
+      options.push(o);
+    });
 
     addQuizQuestion(
       {
         module_type: quizModuleType,
         related_id: `custom_${Date.now()}`,
         question: quizQuestionText.trim(),
-        options: [quizOpt0.trim(), quizOpt1.trim(), quizOpt2.trim() || 'Boshqa variant', quizOpt3.trim() || 'Boshqa variant'],
-        correct_index: quizCorrectIndex,
+        options,
+        correct_index: correct,
         explanation: quizExplanation.trim() || 'To‘g‘ri javob muvaffaqiyatli tanlandi.',
       },
       user?.full_name
     );
 
-    // Reset Form
     setQuizQuestionText('');
-    setQuizOpt0('');
-    setQuizOpt1('');
-    setQuizOpt2('');
-    setQuizOpt3('');
+    setQuizOptions(['', '', '', '']);
+    setQuizCorrectIndex(0);
     setQuizExplanation('');
     setIsAddQuizModalOpen(false);
   };
 
-  // Handle quiz option selection
   const handleOptionSelect = (questionId: string, optionIndex: number) => {
     if (quizSubmitted) return;
     setSelectedAnswers((prev) => ({ ...prev, [questionId]: optionIndex }));
   };
 
-  // Submit quiz form & update Dachchik
+  const answeredCount = quizQuestions.filter((q) => selectedAnswers[q.id] !== undefined).length;
+
   const handleQuizSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (answeredCount === 0) return;
     setQuizSubmitted(true);
 
-    // Identify newly passed questions
     const newlyPassed: string[] = [];
     quizQuestions.forEach((q) => {
       if (selectedAnswers[q.id] === q.correct_index) {
@@ -177,667 +230,624 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
       }
     });
 
+    setLastResult({ correct: newlyPassed.length, answered: answeredCount });
     setPassedQuizIds((prev) => Array.from(new Set([...prev, ...newlyPassed])));
     recordPassedQuizzes(newlyPassed);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Reset quiz test
   const handleResetQuiz = () => {
     setSelectedAnswers({});
     setQuizSubmitted(false);
+    setLastResult(null);
   };
 
+  const tabs = [
+    { id: 'SCRIPTS' as const, label: 'Skriptlar', count: salesScripts.length, icon: <MessageSquare className="h-4 w-4" /> },
+    { id: 'UNIVERSITIES' as const, label: 'Universitetlar', count: flashcards.length, icon: <Building2 className="h-4 w-4" /> },
+    { id: 'QUIZ' as const, label: 'Bilim testi', count: quizQuestions.length, icon: <FileCheck className="h-4 w-4" /> },
+  ];
+
+  const goToQuiz = (
+    <button type="button" onClick={() => setActiveTab('QUIZ')} className={`${ui.secondaryButton} h-10`}>
+      <FileCheck className="h-4 w-4" />
+      Bilimni tekshirish
+    </button>
+  );
+
   return (
-    <div className="space-y-6">
-      {/* ════════════════ O'ZLASHTIRISH KO'RSATKICHI (PROGRESS GAUGE BANNER) ════════════════ */}
+    <div className={`${ui.page} space-y-6`}>
       <PageHeader
-        tone="amber"
-        className="from-[#1B2A4A] to-dongeun-navy rounded-3xl"
-        titleClassName="text-2xl flex items-center gap-3"
-        icon={<BrainCircuit className="w-4 h-4" />}
-        eyebrow="Call Center Malaka Oshirish Akademiya Ko‘rsatkichi"
-        title={<span>Sotuv Skriptlari va Bilim Testi Ko‘rsatkichi</span>}
-        description="Skript va universitetlarni o‘rganib test topshiring - Ko‘rsatkich foizingiz (0% → 50% → 100%) test natijasiga qarab o‘sadi!"
+        shellLook
+        icon={<BrainCircuit className="h-4 w-4" />}
+        eyebrow="Malaka oshirish"
+        title="Sotuv skriptlari va test"
+        description="Mijoz e’tirozlariga javoblarni va universitetlarni o‘rganing, keyin testda bilimingizni tekshiring."
         actions={
-          /* Current Rank Badge */
-          <div className="flex items-center gap-3 bg-slate-950/80 p-3 rounded-2xl border border-slate-700/80">
-            <Award className="w-8 h-8 text-amber-400 flex-shrink-0" />
+          <div className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-inset ring-white/20">
+            <Award className="h-7 w-7 flex-shrink-0 text-amber-300" />
             <div>
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase block">Joriy Malaka Unvoni</span>
-              <span className={`inline-block text-xs font-black px-2.5 py-0.5 rounded-lg border mt-0.5 ${rankInfo.color}`}>
-                {rankInfo.title}
-              </span>
+              <p className="text-[12px] font-medium text-white/70">Darajangiz</p>
+              <p className="text-[15px] font-bold text-white">{rank.title}</p>
             </div>
           </div>
         }
         footer={
-          /* Live Gauged Progress Meter Bar */
-          <div className="bg-slate-950/90 p-4 rounded-2xl border border-slate-800 space-y-2">
-            <div className="flex items-center justify-between text-xs font-black uppercase">
-              <span className="text-slate-300 flex items-center gap-1.5">
-                <TrendingUp className="w-4 h-4 text-emerald-400" />
-                <span>O‘zlashtirish Ko‘rsatkichi:</span>
-              </span>
-              <span className="text-amber-400 text-sm font-mono tracking-wider">{progressPercentage}% O‘ZLASHTIRILDI</span>
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-inset ring-white/15">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-[14px] font-semibold text-white">
+                  <span className="text-[20px] font-extrabold tabular-nums">{progressPercentage}%</span> o‘zlashtirildi
+                </p>
+                <p className="text-[13px] text-white/75 tabular-nums">
+                  {passedQuestionsCount} / {totalQuestionsCount} savol
+                  {nextRank ? `, keyingi daraja ${nextRank.at}% da` : ''}
+                </p>
+              </div>
+              <div className="relative mt-3 h-2.5 rounded-full bg-white/15">
+                <div
+                  className="h-full rounded-full bg-white transition-[width] duration-700 ease-out"
+                  style={{ width: `${Math.max(progressPercentage, 2)}%` }}
+                />
+                {RANKS.slice(1).map((r) => (
+                  <span
+                    key={r.at}
+                    className={`absolute top-1/2 h-3.5 w-0.5 -translate-y-1/2 rounded-full ${progressPercentage >= r.at ? 'bg-[#1A47B8]/60' : 'bg-white/40'}`}
+                    style={{ left: `${r.at}%` }}
+                    aria-hidden="true"
+                  />
+                ))}
+              </div>
+              <div className="mt-2 hidden justify-between text-[11px] font-medium sm:flex">
+                {RANKS.map((r, i) => (
+                  <span key={r.at} className={i === rankIndex ? 'text-white' : 'text-white/55'}>
+                    {r.title}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            {/* Progress Bar Container */}
-            <div className="w-full bg-slate-800 h-4 rounded-full overflow-hidden p-0.5 border border-slate-700">
-              <div
-                style={{ width: `${Math.max(progressPercentage, 4)}%` }}
-                className="h-full bg-gradient-to-r from-amber-500 via-sky-400 to-emerald-400 rounded-full transition-all duration-700 shadow-md shadow-emerald-500/30"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-[10px] font-extrabold text-slate-400 pt-1">
-              <span>0% (Boshlang‘ich)</span>
-              <span>25%</span>
-              <span className="text-amber-400 font-black">50% (O‘rta)</span>
-              <span>75%</span>
-              <span className="text-emerald-400 font-black">100% (Ekspert)</span>
+            <div role="tablist" aria-label="Bo‘lim" className="flex flex-wrap gap-1.5">
+              {tabs.map((t) => {
+                const active = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveTab(t.id)}
+                    className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-4 text-[14px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40 ${
+                      active ? 'bg-white text-[#1A47B8]' : 'text-white/85 ring-1 ring-inset ring-white/25 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    {t.icon}
+                    {t.label}
+                    <span className={`tabular-nums ${active ? 'text-[#1A47B8]/60' : 'text-white/55'}`}>{t.count}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         }
       />
 
-      {/* ════════════════ MAIN TABS & EXECUTIVE ACTION BUTTONS ════════════════ */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab('SCRIPTS')}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
-              activeTab === 'SCRIPTS'
-                ? 'bg-[#1B2A4A] text-white shadow-md'
-                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <MessageSquare className="w-4 h-4 text-amber-400" />
-            <span>SOTUV SKRIPTLARI ({salesScripts.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('UNIVERSITIES')}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
-              activeTab === 'UNIVERSITIES'
-                ? 'bg-[#1B2A4A] text-white shadow-md'
-                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Building2 className="w-4 h-4 text-sky-400" />
-            <span>UNIVERSITETLAR KANSOB</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('QUIZ')}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-extrabold text-xs tracking-wider transition-all cursor-pointer ${
-              activeTab === 'QUIZ'
-                ? 'bg-[#1B2A4A] text-white shadow-md'
-                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <FileCheck className="w-4 h-4 text-emerald-400" />
-            <span className="inline-flex items-center gap-1.5"><PenLine className="w-3.5 h-3.5" /> BILIM TESTI ({quizQuestions.length})</span>
-          </button>
-        </div>
-
-        {/* Executive Action Controls for Rahbar and Admin */}
-        {isExecutive && (
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-            <button
-              type="button"
-              onClick={() => setIsAddScriptModalOpen(true)}
-              className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-sm transition-all border border-amber-400 cursor-pointer"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              <span>Skript Qo‘shish</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsAddQuizModalOpen(true)}
-              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-sm transition-all border border-emerald-400 cursor-pointer"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Test Qo‘shish</span>
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* ════════════════ TAB 1: SOTUV SKRIPTLARI ════════════════ */}
-      {activeTab === 'SCRIPTS' && (
-        <div className="space-y-4">
-          {/* Search & Filter */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative flex-1 w-full">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="E’tirozlar yoki kalit so‘zlardan qidirish..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 pl-9 pr-3 py-2.5 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <select
-                value={selectedScriptCategory}
-                onChange={(e) => setSelectedScriptCategory(e.target.value)}
-                className="text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-semibold focus:outline-none focus:border-blue-600 cursor-pointer"
-              >
-                <option value="ALL">Barcha Kategoriyalar</option>
-                <option value="NARX_VA_DISCOUNT">Narx va Chegirmalar</option>
-                <option value="TILLAR_VA_VIZA">Tillar va Viza</option>
-                <option value="E’TIROZLAR_BILAN_ISH">Ota-ona va Xavfsizlik</option>
-                <option value="UNIVERSITETLAR">Ishlash va Oylik Daromad</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Script Cards List */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredScripts.map((script) => (
-              <div key={script.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[10px] font-black uppercase text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
-                      {script.category.replace(/_/g, ' ')}
-                    </span>
-                  </div>
-
-                  <h3 className="text-sm font-black text-slate-900">{script.title}</h3>
-
-                  {/* Customer Objection Box */}
-                  <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-1">
-                    <span className="text-[10px] font-extrabold uppercase text-rose-700 flex items-center gap-1.5">
-                      <AlertCircle className="w-3 h-3" /> Mijoz E’tirozi / Savoli:
-                    </span>
-                    <p className="text-xs font-bold text-rose-950 italic">"{script.customer_objection}"</p>
-                  </div>
-
-                  {/* Recommended Answer Box */}
-                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
-                    <span className="text-[10px] font-extrabold uppercase text-emerald-700 flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3 h-3" /> Tavsiya Etilgan Professional Javob:
-                    </span>
-                    <p className="text-xs font-semibold text-emerald-950 leading-relaxed">
-                      {script.recommended_answer}
-                    </p>
-                  </div>
-
-                  {/* Selling Points */}
-                  <div className="space-y-1 pt-1">
-                    <span className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-1.5">
-                      <Lightbulb className="w-3 h-3" /> Kalit Argumentlar:
-                    </span>
-                    <ul className="space-y-1">
-                      {script.key_selling_points.map((pt, i) => (
-                        <li key={i} className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-                          <Check className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-                          <span>{pt}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                {/* Trigger Quiz Action */}
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-slate-400">
-                    O‘rganib bo‘ldingizmi?
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('QUIZ')}
-                    className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl font-extrabold text-xs shadow-xs transition-all cursor-pointer"
-                  >
-                    <FileCheck className="w-3.5 h-3.5" />
-                    <span className="inline-flex items-center gap-1.5"><PenLine className="w-3.5 h-3.5" /> Test Topshirish</span>
+      <div key={activeTab} className="de-swap space-y-5">
+        {/* ═══ Scripts ═══ */}
+        {activeTab === 'SCRIPTS' && (
+          <>
+            {/* Search and the add button share a row; the categories get their own,
+                so a wrapping chip row never knocks the other controls out of line. */}
+            <div className="space-y-3">
+              <div className="flex gap-2">
+                <label className="relative min-w-0 flex-1 sm:max-w-md">
+                  <span className="sr-only">Skriptlarni qidirish</span>
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="search"
+                    placeholder="E’tiroz yoki kalit so‘z"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className={`${ui.input} pl-9`}
+                  />
+                </label>
+                {isExecutive && (
+                  <button type="button" onClick={() => setIsAddScriptModalOpen(true)} className={`${ui.primaryButton} ml-auto flex-shrink-0`}>
+                    <Plus className="h-4 w-4" />
+                    <span className="hidden sm:inline">Skript qo‘shish</span>
+                    <span className="sm:hidden">Qo‘shish</span>
                   </button>
-                </div>
+                )}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════ TAB 2: UNIVERSITETLAR BILIM BAZASI ════════════════ */}
-      {activeTab === 'UNIVERSITIES' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {flashcards.map((univ) => (
-            <div key={univ.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4 flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <div>
-                    <h3 className="text-base font-black text-slate-900">{univ.name}</h3>
-                    <span className="text-xs font-bold text-slate-500">{univ.city}</span>
-                  </div>
-                  <span className="text-[10px] font-extrabold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200">
-                    {univ.visa_type}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <span className="text-[10px] font-black text-slate-400 uppercase block">Kontrakt Narxi</span>
-                    <span className="font-extrabold text-slate-900">{univ.tuition_per_year}</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-                    <span className="text-[10px] font-black text-amber-700 uppercase block">Grant Imkoniyati</span>
-                    <span className="font-extrabold text-amber-900">{univ.grants_info}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-1.5 mb-1">
-                    <Target className="w-3 h-3" /> TOP Yo‘nalishlar:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {univ.top_majors.map((m, i) => (
-                      <span key={i} className="text-[10px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                        {m}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <p className="text-xs text-slate-600 italic bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                  "{univ.key_highlights}"
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-[10px] font-bold text-slate-400">
-                  Universitetni yodladingizmi?
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('QUIZ')}
-                  className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl font-extrabold text-xs shadow-xs transition-all cursor-pointer"
-                >
-                  <FileCheck className="w-3.5 h-3.5" />
-                  <span className="inline-flex items-center gap-1.5"><PenLine className="w-3.5 h-3.5" /> Test Topshirish</span>
-                </button>
+              <div role="group" aria-label="Toifa" className="flex flex-wrap gap-1.5">
+                {['ALL', ...scriptCategories].map((cat) => {
+                  const active = selectedScriptCategory === cat;
+                  const count = cat === 'ALL' ? salesScripts.length : salesScripts.filter((s) => s.category === cat).length;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedScriptCategory(cat)}
+                      className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 active:scale-[0.97] ${
+                        active ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                      }`}
+                    >
+                      {cat === 'ALL' ? 'Barchasi' : categoryLabel(cat)}
+                      <span className={`tabular-nums ${active ? 'text-white/60' : 'text-slate-400'}`}>{count}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          ))}
-        </div>
-      )}
 
-      {/* ════════════════ TAB 3: BILIM TESTI (QUIZ) ════════════════ */}
-      {activeTab === 'QUIZ' && (
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <div>
-              <h3 className="text-base font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <FileCheck className="w-5 h-5 text-emerald-500" />
-                <span>Call Center Xodimlari Bilim Testi</span>
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Har bir to‘g‘ri javob berilgan test uchun Ko‘rsatkich foizingiz (0% → 50% → 100%) test natijasiga qarab o‘sadi!
-              </p>
-            </div>
+            {filteredScripts.length === 0 ? (
+              <div className={`${ui.card} px-6 py-12 text-center text-[14px] text-slate-500`}>
+                {salesScripts.length === 0 ? 'Hali skript qo‘shilmagan.' : 'Bu qidiruvga mos skript yo‘q.'}
+              </div>
+            ) : (
+              <div key={selectedScriptCategory} className="de-swap grid grid-cols-1 gap-4 xl:grid-cols-2">
+                {filteredScripts.map((script) => (
+                  <article key={script.id} className={`${ui.card} flex flex-col p-5 ${freshScripts.has(script.id) ? 'de-enter' : ''}`}>
+                    <p className="text-[12px] font-semibold text-[#1A47B8]">{categoryLabel(script.category)}</p>
+                    <h3 className="mt-1 text-[16px] font-bold leading-snug">{script.title}</h3>
 
-            {quizSubmitted && (
-              <button
-                type="button"
-                onClick={handleResetQuiz}
-                className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>Qayta Test Topshirish</span>
-              </button>
+                    {/* The exchange, as it happens on the phone */}
+                    <div className="mt-4 space-y-3">
+                      <div className="flex justify-start">
+                        <div className="max-w-[88%]">
+                          <p className="mb-1 pl-1 text-[12px] font-semibold text-slate-500">Mijoz</p>
+                          <p className="rounded-2xl rounded-tl-md bg-[#F1F4FA] px-4 py-3 text-[14px] leading-relaxed text-[#0F1B3D]">
+                            “{script.customer_objection}”
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex justify-end">
+                        <div className="max-w-[88%]">
+                          <p className="mb-1 pr-1 text-right text-[12px] font-semibold text-[#1A47B8]">Siz</p>
+                          <p className="rounded-2xl rounded-tr-md bg-[#1A47B8] px-4 py-3 text-[14px] leading-relaxed text-white">
+                            {script.recommended_answer}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {script.key_selling_points?.length > 0 && (
+                      <div className="mt-4">
+                        <p className="mb-1.5 text-[13px] font-semibold">Asosiy dalillar</p>
+                        <ul className="space-y-1.5">
+                          {script.key_selling_points.map((pt, i) => (
+                            <li key={i} className="flex items-start gap-2 text-[13px] text-slate-700">
+                              <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#1A47B8]" />
+                              <span>{pt}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {script.tips && (
+                      <p className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 px-3.5 py-2.5 text-[13px] leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-600/15">
+                        <Lightbulb className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600" />
+                        <span>{script.tips}</span>
+                      </p>
+                    )}
+
+                    <div className="mt-auto pt-5">
+                      <div className="flex justify-end border-t border-[#EDF1F7] pt-4">{goToQuiz}</div>
+                    </div>
+                  </article>
+                ))}
+              </div>
             )}
-          </div>
+          </>
+        )}
 
-          <form onSubmit={handleQuizSubmit} className="space-y-6">
-            {quizQuestions.map((q, qIdx) => {
-              const isPassed = passedQuizIds.includes(q.id);
-              const userSelected = selectedAnswers[q.id];
-
-              return (
-                <div key={q.id} className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+        {/* ═══ Universities ═══ */}
+        {activeTab === 'UNIVERSITIES' &&
+          (flashcards.length === 0 ? (
+            <div className={`${ui.card} px-6 py-12 text-center text-[14px] text-slate-500`}>Universitet kartochkalari hali kiritilmagan.</div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {flashcards.map((univ) => (
+                <article key={univ.id} className={`${ui.card} flex flex-col p-5`}>
                   <div className="flex items-start justify-between gap-3">
-                    <h4 className="text-xs font-black text-slate-900 leading-snug">
-                      {qIdx + 1}. {q.question}
-                    </h4>
-                    {isPassed && (
-                      <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1 flex-shrink-0">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        <span>Topshirilgan</span>
+                    <div className="min-w-0">
+                      <h3 className="text-[16px] font-bold leading-snug">{univ.name}</h3>
+                      {univ.city && <p className="text-[13px] text-slate-500">{univ.city}</p>}
+                    </div>
+                    {univ.visa_type && (
+                      <span className="flex-shrink-0 rounded-full bg-[#EEF2FC] px-2.5 py-0.5 text-[12px] font-semibold text-[#1A47B8]">
+                        {univ.visa_type}
                       </span>
                     )}
                   </div>
 
-                  {/* Options list */}
-                  <div className="space-y-2">
-                    {q.options.map((opt, optIdx) => {
-                      const isSelected = userSelected === optIdx;
-                      const isCorrect = q.correct_index === optIdx;
+                  <dl className="mt-4 grid grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-[#F5F7FB] px-3.5 py-3">
+                      <dt className="text-[12px] text-slate-500">Kontrakt (yiliga)</dt>
+                      <dd className="mt-0.5 text-[15px] font-bold tabular-nums">{univ.tuition_per_year || '-'}</dd>
+                    </div>
+                    <div className="rounded-xl bg-amber-50 px-3.5 py-3">
+                      <dt className="text-[12px] text-amber-700">Grant</dt>
+                      <dd className="mt-0.5 text-[15px] font-bold text-amber-900">{univ.grants_info || '-'}</dd>
+                    </div>
+                  </dl>
 
-                      let btnStyle = 'bg-white border-slate-200 text-slate-800 hover:bg-slate-100';
-
-                      if (quizSubmitted) {
-                        if (isCorrect) {
-                          btnStyle = 'bg-emerald-100 border-emerald-400 text-emerald-950 font-bold';
-                        } else if (isSelected && !isCorrect) {
-                          btnStyle = 'bg-rose-100 border-rose-400 text-rose-950 font-bold';
-                        }
-                      } else if (isSelected) {
-                        btnStyle = 'bg-blue-600 border-blue-600 text-white font-bold shadow-md';
-                      }
-
-                      return (
-                        <button
-                          key={optIdx}
-                          type="button"
-                          onClick={() => handleOptionSelect(q.id, optIdx)}
-                          className={`w-full text-left p-3 rounded-xl border text-xs transition-all flex items-center justify-between cursor-pointer ${btnStyle}`}
-                        >
-                          <span>{opt}</span>
-                          {quizSubmitted && isCorrect && <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />}
-                          {quizSubmitted && isSelected && !isCorrect && <XCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Explanation after submission */}
-                  {quizSubmitted && (
-                    <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-950 font-medium">
-                      <Lightbulb className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" /><strong>Izoh:</strong> {q.explanation}
+                  {univ.top_majors.length > 0 && (
+                    <div className="mt-4">
+                      <p className="mb-1.5 text-[13px] font-semibold">Mashhur yo‘nalishlar</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {univ.top_majors.map((m, i) => (
+                          <span key={i} className="rounded-lg bg-[#F1F4FA] px-2 py-1 text-[12px] font-medium text-slate-700">
+                            {m}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
-                </div>
-              );
-            })}
 
-            {!quizSubmitted ? (
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="submit"
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg border border-emerald-400 transition-all cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-2">Test Natijasini Saqlash va Ko‘rsatkichni Yangilash <Rocket className="w-4 h-4" /></span>
+                  {univ.key_highlights && <p className="mt-4 text-[14px] leading-relaxed text-slate-600">{univ.key_highlights}</p>}
+
+                  <div className="mt-auto pt-5">
+                      <div className="flex justify-end border-t border-[#EDF1F7] pt-4">{goToQuiz}</div>
+                    </div>
+                </article>
+              ))}
+            </div>
+          ))}
+
+        {/* ═══ Quiz ═══ */}
+        {activeTab === 'QUIZ' && (
+          <>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[14px] text-slate-600">
+                Har bir to‘g‘ri javob darajangizni oshiradi. Topshirilgan savollar belgilanadi.
+              </p>
+              {isExecutive && (
+                <button type="button" onClick={() => setIsAddQuizModalOpen(true)} className={ui.primaryButton}>
+                  <Plus className="h-4 w-4" />
+                  Savol qo‘shish
                 </button>
-              </div>
-            ) : (
-              <div className="p-4 rounded-2xl bg-emerald-500 text-white text-center space-y-1 shadow-lg">
-                <h4 className="text-base font-black uppercase flex items-center justify-center gap-2"><PartyPopper className="w-5 h-5" /> Test Yakunlandi!</h4>
-                <p className="text-xs font-bold">
-                  Ko‘rsatkich foizingiz real-vaqtda yangilandi: <span className="font-black text-amber-300 font-mono text-sm">{progressPercentage}%</span> O‘zlashtirildi!
-                </p>
-              </div>
+              )}
+            </div>
+
+            {lastResult && (
+              <section className={`${ui.card} de-enter flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between`} aria-live="polite">
+                <div className="flex items-center gap-4">
+                  <span
+                    className={`grid h-14 w-14 flex-shrink-0 place-items-center rounded-2xl text-[18px] font-extrabold tabular-nums ${
+                      lastResult.correct === lastResult.answered ? 'bg-emerald-50 text-emerald-700' : 'bg-[#EEF2FC] text-[#1A47B8]'
+                    }`}
+                  >
+                    {lastResult.correct}/{lastResult.answered}
+                  </span>
+                  <div>
+                    <p className="text-[16px] font-bold">
+                      {lastResult.correct === lastResult.answered
+                        ? 'Barchasi to‘g‘ri!'
+                        : `${lastResult.correct} ta to‘g‘ri, ${lastResult.answered - lastResult.correct} ta xato`}
+                    </p>
+                    <p className="text-[14px] text-slate-500">
+                      Darajangiz endi {progressPercentage}%: {rank.title}. Pastda har bir savol izohi bilan.
+                    </p>
+                  </div>
+                </div>
+                <button type="button" onClick={handleResetQuiz} className={`${ui.secondaryButton} h-10`}>
+                  <RotateCcw className="h-4 w-4" />
+                  Qayta topshirish
+                </button>
+              </section>
             )}
-          </form>
-        </div>
-      )}
 
-      {/* ════════════════ MODAL 1: ADD NEW SALES SCRIPT (RAHBAR / ADMIN) ════════════════ */}
-      {isAddScriptModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-[#1B2A4A] to-slate-900 text-white p-5 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-black uppercase tracking-wider flex items-center gap-2">
-                  <Plus className="w-5 h-5 text-amber-400" />
-                  <span>Yangi Sotuv Skripti Qo‘shish</span>
-                </h3>
-                <p className="text-xs text-slate-300 mt-0.5">Xodimlarga mijoz e’tirozi bilan ishlash ssenariysi</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddScriptModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+            {quizQuestions.length === 0 ? (
+              <div className={`${ui.card} px-6 py-12 text-center text-[14px] text-slate-500`}>Hali test savollari yo‘q.</div>
+            ) : (
+              <form onSubmit={handleQuizSubmit} className="space-y-4">
+                {quizQuestions.map((q, qIdx) => {
+                  const isPassed = passedQuizIds.includes(q.id);
+                  const userSelected = selectedAnswers[q.id];
+                  return (
+                    <fieldset key={q.id} className={`${ui.card} p-5 ${freshQuestions.has(q.id) ? 'de-enter' : ''}`}>
+                      <legend className="sr-only">{qIdx + 1}-savol</legend>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg bg-[#F1F4FA] text-[13px] font-bold tabular-nums text-slate-600">
+                            {qIdx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[12px] font-semibold text-slate-500">
+                              {q.module_type === 'UNIVERSITY' ? 'Universitetlar' : 'Sotuv skriptlari'}
+                            </p>
+                            <h4 className="text-[15px] font-semibold leading-snug">{q.question}</h4>
+                          </div>
+                        </div>
+                        {isPassed && (
+                          <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Topshirilgan
+                          </span>
+                        )}
+                      </div>
+
+                      <div role="radiogroup" aria-label={q.question} className="mt-4 grid gap-2 sm:grid-cols-2">
+                        {q.options.map((opt, optIdx) => {
+                          const isSelected = userSelected === optIdx;
+                          const isCorrect = q.correct_index === optIdx;
+                          let tone = 'bg-white ring-[#D8E0EF] hover:ring-[#1A47B8] text-[#0F1B3D]';
+                          let letterTone = 'bg-[#F1F4FA] text-slate-600';
+                          if (quizSubmitted) {
+                            if (isCorrect) {
+                              tone = 'bg-emerald-50 ring-emerald-500 text-emerald-950';
+                              letterTone = 'bg-emerald-600 text-white';
+                            } else if (isSelected) {
+                              tone = 'bg-[#FCEEF0] ring-[#B3263A] text-[#7A1626]';
+                              letterTone = 'bg-[#B3263A] text-white';
+                            } else {
+                              tone = 'bg-white ring-[#E3E8F2] text-slate-400';
+                            }
+                          } else if (isSelected) {
+                            tone = 'bg-[#EEF2FC] ring-[#1A47B8] ring-2 text-[#0F1B3D]';
+                            letterTone = 'bg-[#1A47B8] text-white';
+                          }
+                          return (
+                            <button
+                              key={optIdx}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              disabled={quizSubmitted}
+                              onClick={() => handleOptionSelect(q.id, optIdx)}
+                              className={`flex min-h-[3rem] w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] ring-1 ring-inset transition-[background-color,box-shadow,color] duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/25 active:scale-[0.99] disabled:cursor-default ${quizSubmitted ? '' : 'cursor-pointer'} ${tone}`}
+                            >
+                              <span className={`grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg text-[12px] font-bold transition-colors duration-200 ${letterTone}`}>
+                                {LETTERS[optIdx] || optIdx + 1}
+                              </span>
+                              <span className="min-w-0 flex-1">{opt}</span>
+                              {quizSubmitted && isCorrect && <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-emerald-600" />}
+                              {quizSubmitted && isSelected && !isCorrect && <XCircle className="h-5 w-5 flex-shrink-0 text-[#B3263A]" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {quizSubmitted && q.explanation && (
+                        <p className="de-swap mt-3 flex items-start gap-2 rounded-xl bg-[#F5F7FB] px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-700">
+                          <Lightbulb className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#1A47B8]" />
+                          <span>{q.explanation}</span>
+                        </p>
+                      )}
+                    </fieldset>
+                  );
+                })}
+
+                {!quizSubmitted && (
+                  <div className={`${ui.card} sticky bottom-4 flex flex-col gap-3 p-4 shadow-[0_8px_24px_rgba(15,27,61,0.12)] sm:flex-row sm:items-center sm:justify-between`}>
+                    <p className="text-[14px] text-slate-600 tabular-nums">
+                      <span className="font-semibold text-[#0F1B3D]">{answeredCount}</span> / {quizQuestions.length} savolga javob berildi
+                    </p>
+                    <button type="submit" disabled={answeredCount === 0} className={ui.primaryButton}>
+                      <FileCheck className="h-4 w-4" />
+                      Natijani tekshirish
+                    </button>
+                  </div>
+                )}
+              </form>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* New script */}
+      <Modal
+        isOpen={isAddScriptModalOpen}
+        onClose={() => setIsAddScriptModalOpen(false)}
+        title={<ModalTitle icon={<MessageSquare className="h-4 w-4" />}>Yangi skript</ModalTitle>}
+        maxWidth="2xl"
+      >
+        <form onSubmit={handleCreateScript} className="font-display space-y-4 text-[#0F1B3D]">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
+            <div>
+              <label htmlFor="sc-title" className={label}>Mavzu</label>
+              <input
+                id="sc-title"
+                required
+                placeholder="Masalan: Shartnoma tuzishga ikkilanmoqda"
+                value={scriptTitle}
+                onChange={(e) => setScriptTitle(e.target.value)}
+                className={ui.input}
+              />
             </div>
-
-            <form onSubmit={handleCreateScript} className="p-6 space-y-3.5">
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  Skript Sarlavhasi / Mavzusi *
-                </label>
-                <input
-                  type="text"
-                  placeholder="Masalan: E’tiroz: 'Shartnoma tuzishga ikkilanmoqdaman'..."
-                  value={scriptTitle}
-                  onChange={(e) => setScriptTitle(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  Kategoriya *
-                </label>
-                <select
-                  value={scriptCategory}
-                  onChange={(e) => setScriptCategory(e.target.value as SalesScriptCategory)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-semibold focus:outline-none focus:border-blue-600 cursor-pointer"
-                >
-                  <option value="NARX_VA_DISCOUNT">Narx va Chegirmalar</option>
-                  <option value="TILLAR_VA_VIZA">Tillar va Viza</option>
-                  <option value="E’TIROZLAR_BILAN_ISH">Ota-ona va Xavfsizlik</option>
-                  <option value="UNIVERSITETLAR">Ishlash va Oylik Daromad</option>
-                  <option value="BOG‘LANISH_SSENARIYSI">Bog‘lanish Ssenariysi</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  <AlertCircle className="w-3 h-3 inline-block mr-1 -mt-0.5" />Mijoz E’tirozi / Savoli *
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Mijoz nima deydi? (Masalan: 'Narxi qimmat ekan, nega arzonroq emas?')..."
-                  value={scriptObjection}
-                  onChange={(e) => setScriptObjection(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-medium focus:outline-none focus:border-blue-600 focus:bg-white"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  <CheckCircle2 className="w-3 h-3 inline-block mr-1 -mt-0.5" />Tavsiya Etilgan Professional Javob *
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Sotuvchi mijozga qanday javob berishi kerak?..."
-                  value={scriptAnswer}
-                  onChange={(e) => setScriptAnswer(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-medium focus:outline-none focus:border-blue-600 focus:bg-white"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 pt-1">
-                <input
-                  type="text"
-                  placeholder="Kalit argument 1"
-                  value={scriptPoint1}
-                  onChange={(e) => setScriptPoint1(e.target.value)}
-                  className="text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
-                />
-                <input
-                  type="text"
-                  placeholder="Kalit argument 2"
-                  value={scriptPoint2}
-                  onChange={(e) => setScriptPoint2(e.target.value)}
-                  className="text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
-                />
-                <input
-                  type="text"
-                  placeholder="Kalit argument 3"
-                  value={scriptPoint3}
-                  onChange={(e) => setScriptPoint3(e.target.value)}
-                  className="text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsAddScriptModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-100 cursor-pointer"
-                >
-                  Bekor qilish
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-md border border-amber-400 cursor-pointer"
-                >
-                  Skriptni Saqlash
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════ MODAL 2: ADD NEW QUIZ QUESTION (RAHBAR / ADMIN) ════════════════ */}
-      {isAddQuizModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-[#1B2A4A] to-slate-900 text-white p-5 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-black uppercase tracking-wider flex items-center gap-2">
-                  <PlusCircle className="w-5 h-5 text-emerald-400" />
-                  <span>Yangi Test Savoli Qo‘shish</span>
-                </h3>
-                <p className="text-xs text-slate-300 mt-0.5">Xodimlar bilimini sinash uchun yangi savol va javoblar</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddQuizModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg cursor-pointer"
+            <div>
+              <label htmlFor="sc-cat" className={label}>Toifa</label>
+              <select
+                id="sc-cat"
+                value={scriptCategory}
+                onChange={(e) => setScriptCategory(e.target.value as SalesScriptCategory)}
+                className={`${ui.input} cursor-pointer`}
               >
-                <X className="w-5 h-5" />
-              </button>
+                {(Object.keys(CATEGORY_LABELS) as SalesScriptCategory[]).map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_LABELS[c]}
+                  </option>
+                ))}
+              </select>
             </div>
-
-            <form onSubmit={handleCreateQuiz} className="p-6 space-y-3.5">
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  Savol Matni *
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Masalan: Mijoz 'Ota-onam ruxsat bermayapti' desa, nima qilish kerak?..."
-                  value={quizQuestionText}
-                  onChange={(e) => setQuizQuestionText(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                    Modul Turi
-                  </label>
-                  <select
-                    value={quizModuleType}
-                    onChange={(e) => setQuizModuleType(e.target.value as 'SCRIPT' | 'UNIVERSITY')}
-                    className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-semibold focus:outline-none focus:border-blue-600 cursor-pointer"
-                  >
-                    <option value="SCRIPT">Sotuv Skripti Testi</option>
-                    <option value="UNIVERSITY">Universitet Bilim Testi</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                    To‘g‘ri Javob Qaysi *
-                  </label>
-                  <select
-                    value={quizCorrectIndex}
-                    onChange={(e) => setQuizCorrectIndex(parseInt(e.target.value, 10))}
-                    className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-extrabold text-emerald-700 focus:outline-none focus:border-blue-600 cursor-pointer"
-                  >
-                    <option value={0}>Variant 1</option>
-                    <option value={1}>Variant 2</option>
-                    <option value={2}>Variant 3</option>
-                    <option value={3}>Variant 4</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider">
-                  Variantlar (Variant 1 - 4) *
-                </label>
-                <input
-                  type="text"
-                  placeholder="Variant 1"
-                  value={quizOpt0}
-                  onChange={(e) => setQuizOpt0(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Variant 2"
-                  value={quizOpt1}
-                  onChange={(e) => setQuizOpt1(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Variant 3"
-                  value={quizOpt2}
-                  onChange={(e) => setQuizOpt2(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
-                />
-                <input
-                  type="text"
-                  placeholder="Variant 4"
-                  value={quizOpt3}
-                  onChange={(e) => setQuizOpt3(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
-                  To‘g‘ri Javob Tushuntirishi (Izoh)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Nega aynan shu javob to‘g‘ri ekanligi..."
-                  value={quizExplanation}
-                  onChange={(e) => setQuizExplanation(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-medium"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsAddQuizModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-100 cursor-pointer"
-                >
-                  Bekor qilish
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wider shadow-md border border-emerald-400 cursor-pointer"
-                >
-                  Test Savolini Saqlash
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
+
+          <div>
+            <label htmlFor="sc-obj" className={label}>Mijoz nima deydi</label>
+            <textarea
+              id="sc-obj"
+              rows={2}
+              required
+              placeholder="Masalan: Narxi qimmat ekan, nega arzonroq emas?"
+              value={scriptObjection}
+              onChange={(e) => setScriptObjection(e.target.value)}
+              className={`${ui.input} h-auto py-2.5`}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="sc-ans" className={label}>Siz nima deysiz</label>
+            <textarea
+              id="sc-ans"
+              rows={3}
+              required
+              placeholder="Xodim mijozga qanday javob berishi kerak"
+              value={scriptAnswer}
+              onChange={(e) => setScriptAnswer(e.target.value)}
+              className={`${ui.input} h-auto py-2.5`}
+            />
+          </div>
+
+          <div>
+            <span className={label}>
+              Asosiy dalillar <span className="font-normal text-slate-400">(ixtiyoriy, 3 tagacha)</span>
+            </span>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {[
+                [scriptPoint1, setScriptPoint1],
+                [scriptPoint2, setScriptPoint2],
+                [scriptPoint3, setScriptPoint3],
+              ].map(([value, set], i) => (
+                <input
+                  key={i}
+                  aria-label={`${i + 1}-dalil`}
+                  placeholder={`${i + 1}-dalil`}
+                  value={value as string}
+                  onChange={(e) => (set as (v: string) => void)(e.target.value)}
+                  className={ui.input}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="sc-tip" className={label}>
+              Maslahat <span className="font-normal text-slate-400">(ixtiyoriy)</span>
+            </label>
+            <input
+              id="sc-tip"
+              placeholder="Masalan: ovozingizni tinch va ishonchli tuting"
+              value={scriptTips}
+              onChange={(e) => setScriptTips(e.target.value)}
+              className={ui.input}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+            <button type="button" onClick={() => setIsAddScriptModalOpen(false)} className={`${ui.secondaryButton} h-10`}>
+              Bekor qilish
+            </button>
+            <button type="submit" className={ui.primaryButton}>
+              Skriptni saqlash
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* New quiz question */}
+      <Modal
+        isOpen={isAddQuizModalOpen}
+        onClose={() => setIsAddQuizModalOpen(false)}
+        title={<ModalTitle icon={<FileCheck className="h-4 w-4" />}>Yangi test savoli</ModalTitle>}
+        maxWidth="2xl"
+      >
+        <form onSubmit={handleCreateQuiz} className="font-display space-y-4 text-[#0F1B3D]">
+          <div>
+            <label htmlFor="qz-text" className={label}>Savol</label>
+            <textarea
+              id="qz-text"
+              rows={2}
+              required
+              placeholder="Masalan: Mijoz 'Ota-onam ruxsat bermayapti' desa, nima qilish kerak?"
+              value={quizQuestionText}
+              onChange={(e) => setQuizQuestionText(e.target.value)}
+              className={`${ui.input} h-auto py-2.5`}
+            />
+          </div>
+
+          <div>
+            <span className={label}>Mavzu</span>
+            <div role="radiogroup" aria-label="Mavzu" className="flex gap-1.5">
+              {([
+                ['SCRIPT', 'Sotuv skriptlari'],
+                ['UNIVERSITY', 'Universitetlar'],
+              ] as const).map(([v, text]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={quizModuleType === v}
+                  onClick={() => setQuizModuleType(v)}
+                  className={`inline-flex h-9 cursor-pointer items-center rounded-xl px-3 text-[13px] font-semibold transition-colors ${
+                    quizModuleType === v ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:ring-[#1A47B8]'
+                  }`}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <span className={label}>
+              Variantlar <span className="font-normal text-slate-400">(kamida 2 ta; to‘g‘ri javobni chapdagi doirachadan belgilang)</span>
+            </span>
+            <div className="space-y-2">
+              {quizOptions.map((opt, i) => {
+                const isCorrect = quizCorrectIndex === i;
+                return (
+                  <div key={i} className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={isCorrect}
+                      aria-label={`${LETTERS[i]} variant to‘g‘ri javob`}
+                      onClick={() => setQuizCorrectIndex(i)}
+                      className={`grid h-10 w-10 flex-shrink-0 cursor-pointer place-items-center rounded-xl text-[13px] font-bold transition-colors duration-200 ${
+                        isCorrect ? 'bg-emerald-600 text-white' : 'bg-[#F1F4FA] text-slate-500 hover:bg-emerald-50 hover:text-emerald-700'
+                      }`}
+                    >
+                      {isCorrect ? <Check className="h-4 w-4" /> : LETTERS[i]}
+                    </button>
+                    <input
+                      aria-label={`${LETTERS[i]} variant`}
+                      placeholder={`${LETTERS[i]} variant${i < 2 ? '' : ' (ixtiyoriy)'}`}
+                      value={opt}
+                      onChange={(e) => setQuizOptions((prev) => prev.map((o, j) => (j === i ? e.target.value : o)))}
+                      className={`${ui.input} ${isCorrect ? 'border-emerald-500' : ''}`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="qz-exp" className={label}>
+              Izoh <span className="font-normal text-slate-400">(nega aynan shu javob to‘g‘ri)</span>
+            </label>
+            <input
+              id="qz-exp"
+              placeholder="Javobdan keyin xodimga ko‘rsatiladi"
+              value={quizExplanation}
+              onChange={(e) => setQuizExplanation(e.target.value)}
+              className={ui.input}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+            <button type="button" onClick={() => setIsAddQuizModalOpen(false)} className={`${ui.secondaryButton} h-10`}>
+              Bekor qilish
+            </button>
+            <button type="submit" className={ui.primaryButton}>
+              Savolni saqlash
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };
