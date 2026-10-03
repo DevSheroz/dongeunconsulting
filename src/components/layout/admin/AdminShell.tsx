@@ -71,7 +71,7 @@ const Notifications: React.FC = () => {
         // On phones the bell is not at the screen edge (profile and logout sit to
         // its right), so a panel anchored to it ran off the left side. There it
         // spans the screen below the top bar instead.
-        <div className="fixed inset-x-4 top-[4.5rem] z-50 overflow-hidden rounded-2xl border border-[#E3E8F2] bg-white shadow-[0_12px_40px_rgba(15,27,61,0.16)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[22rem]">
+        <div className="de-drop fixed inset-x-4 top-[4.5rem] z-50 overflow-hidden rounded-2xl border border-[#E3E8F2] bg-white shadow-[0_12px_40px_rgba(15,27,61,0.16)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[22rem]">
           <div className="flex items-center justify-between border-b border-[#EDF1F7] px-4 py-3">
             <h4 className="text-[14px] font-bold text-[#0F1B3D]">Bildirishnomalar</h4>
             {unreadCount > 0 ? (

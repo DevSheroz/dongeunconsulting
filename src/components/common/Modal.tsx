@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -32,7 +32,33 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  // Stays mounted for the length of the exit animation after isOpen turns
+  // false, so closing fades out instead of vanishing. Callers that unmount the
+  // Modal themselves still close instantly; only the entrance plays for them.
+  const [mounted, setMounted] = useState(isOpen);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (isOpen) {
+      setMounted(true);
+      setLeaving(false);
+      return;
+    }
+    if (!mounted) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      setMounted(false);
+      return;
+    }
+    setLeaving(true);
+    const t = window.setTimeout(() => {
+      setMounted(false);
+      setLeaving(false);
+    }, 160);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  if (!mounted && !isOpen) return null;
 
   const maxWidthClasses = {
     sm: 'max-w-sm',
@@ -46,16 +72,16 @@ export const Modal: React.FC<ModalProps> = ({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[99999] overflow-y-auto">
+    <div className={`fixed inset-0 z-[99999] overflow-y-auto ${leaving ? 'pointer-events-none' : ''}`}>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity animate-fade-in z-[99998]"
+        className={`fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[99998] ${leaving ? 'de-fade-out' : 'animate-fade-in'}`}
         onClick={onClose}
       />
 
       <div className="flex min-h-full items-center justify-center p-3 sm:p-6 py-6 z-[99999] relative">
         <div
-          className={`relative w-full ${maxWidthClasses[maxWidth]} transform rounded-3xl bg-white text-left shadow-2xl transition-all border border-slate-200/80 overflow-hidden animate-scale-up z-[99999] my-auto`}
+          className={`relative w-full ${maxWidthClasses[maxWidth]} transform rounded-3xl bg-white text-left shadow-2xl transition-all border border-slate-200/80 overflow-hidden ${leaving ? 'de-pop-out' : 'animate-scale-up'} z-[99999] my-auto`}
         >
           {/* Header (Only rendered if title is provided) */}
           {title ? (
@@ -66,7 +92,8 @@ export const Modal: React.FC<ModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl p-2 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 transition-all"
+                aria-label="Yopish"
+                className="rounded-xl p-2 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 transition-colors active:scale-95"
               >
                 <X className="w-5 h-5" />
               </button>

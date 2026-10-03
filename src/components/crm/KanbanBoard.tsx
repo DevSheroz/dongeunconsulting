@@ -20,6 +20,7 @@ import { DynamicColumnModal } from './DynamicColumnModal';
 import { ConvertLeadModal } from './ConvertLeadModal';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { initials, ui } from '../layout/admin/adminUi';
+import { useFreshIds } from '../../hooks/useFreshIds';
 
 interface KanbanBoardProps {
   leads?: Lead[];
@@ -318,6 +319,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
    * which shoved the whole page sideways and left a blank strip on the right.
    */
   const boardRef = useRef<HTMLDivElement>(null);
+  const freshLeads = useFreshIds(safeLeads.map((l) => l?.id).filter(Boolean) as string[]);
+
   const scrollToColumn = (index: number) => {
     const board = boardRef.current;
     const col = document.getElementById(`kanban-col-${index}`);
@@ -350,7 +353,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
           <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]" aria-hidden="true">
             {pipeline.map((p) =>
               p.count > 0 ? (
-                <span key={p.col} className={stageDot(p.col)} style={{ width: `${(p.count / pipelineTotal) * 100}%` }} />
+                <span key={p.col} className={`${stageDot(p.col)} transition-[width] duration-500 ease-out`} style={{ width: `${(p.count / pipelineTotal) * 100}%` }} />
               ) : null
             )}
           </div>
@@ -462,7 +465,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       <MoreHorizontal className="h-4 w-4" />
                     </button>
                     {menuFor === columnStatus && (
-                      <div className="absolute right-0 top-9 z-20 w-56 rounded-xl border border-[#E3E8F2] bg-white p-1.5 shadow-[0_12px_32px_rgba(15,27,61,0.14)]">
+                      <div className="de-drop absolute right-0 top-9 z-20 w-56 rounded-xl border border-[#E3E8F2] bg-white p-1.5 shadow-[0_12px_32px_rgba(15,27,61,0.14)]">
                         <button
                           type="button"
                           className={menuItem}
@@ -542,7 +545,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       return (
                         <article
                           key={lead.id}
-                          className={`rounded-xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,27,61,0.06)] ring-1 ring-inset ${
+                          className={`rounded-xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,27,61,0.06)] ring-1 ring-inset ${freshLeads.has(lead.id) ? 'de-enter' : ''} ${
                             contractReady ? 'ring-emerald-500/50' : 'ring-[#E3E8F2]'
                           }`}
                         >

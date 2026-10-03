@@ -7,6 +7,7 @@ import { Modal } from '../../components/common/Modal';
 import { PageHeader } from '../../components/common/PageHeader';
 import { DateTimePicker, MONTHS, WEEKDAYS } from '../../components/common/DateTimePicker';
 import { initials, ui } from '../../components/layout/admin/adminUi';
+import { useFreshIds } from '../../hooks/useFreshIds';
 
 type Tab = 'all' | 'today' | 'upcoming' | 'completed';
 
@@ -193,6 +194,7 @@ export const RemindersPage: React.FC = () => {
   });
 
   // Day sections. Open calls from before today share one "overdue" section.
+  const fresh = useFreshIds(safeFollowUps.map((f) => f.id));
   const sections: { key: string; title: string; overdue: boolean; items: FollowUp[] }[] = [];
   for (const f of sorted) {
     const { day } = splitDate(f.follow_up_date);
@@ -305,7 +307,7 @@ export const RemindersPage: React.FC = () => {
       </div>
 
       {sections.length === 0 ? (
-        <div className={`${ui.card} flex flex-col items-center px-6 py-14 text-center`}>
+        <div key={`empty-${activeTab}`} className={`${ui.card} de-swap flex flex-col items-center px-6 py-14 text-center`}>
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
             <Bell className="h-6 w-6" />
           </span>
@@ -320,7 +322,7 @@ export const RemindersPage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="space-y-6">
+        <div key={activeTab} className="de-swap space-y-6">
           {sections.map((section) => (
             <section key={section.key} aria-label={section.title}>
               <h3
@@ -339,7 +341,7 @@ export const RemindersPage: React.FC = () => {
                   const client = clientById.get(item.lead_id || item.student_id || '');
 
                   return (
-                    <li key={item.id} className="flex gap-4 px-4 py-4 sm:px-5">
+                    <li key={item.id} className={`flex gap-4 px-4 py-4 sm:px-5 ${fresh.has(item.id) ? 'de-enter' : ''}`}>
                       <div className="w-14 flex-shrink-0 pt-0.5 sm:w-16">
                         <p
                           className={`text-[20px] font-extrabold leading-none tracking-[-0.02em] tabular-nums ${
@@ -361,7 +363,7 @@ export const RemindersPage: React.FC = () => {
 
                       <div className="min-w-0 flex-1">
                         <p
-                          className={`break-words text-[15px] font-semibold leading-snug ${
+                          className={`break-words text-[15px] font-semibold leading-snug transition-colors duration-200 ${
                             item.completed ? 'text-slate-400 line-through decoration-slate-300' : 'text-[#0F1B3D]'
                           }`}
                         >

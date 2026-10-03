@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { migrateLocalStores, fetchCollection, upsertRow, deleteRow } from '../../lib/cloudSync';
 import { formatCurrency } from '../../utils/formatters';
 import { initials, ui } from '../../components/layout/admin/adminUi';
+import { useFreshIds } from '../../hooks/useFreshIds';
 
 export interface StudentGroup {
   id: string;
@@ -60,7 +61,7 @@ const SeatRow: React.FC<{ taken: number; capacity: number; muted?: boolean }> = 
           {Array.from({ length: Math.max(capacity, taken) }, (_, i) => (
             <span
               key={i}
-              className={`h-2.5 w-2.5 rounded-[3px] ${
+              className={`h-2.5 w-2.5 rounded-[3px] transition-colors duration-300 ${
                 i >= capacity ? 'bg-[#B3263A]' : i < taken ? fill : 'bg-[#E3E8F2]'
               }`}
             />
@@ -290,6 +291,8 @@ export const GroupsPage: React.FC = () => {
     return matchesCat && matchesSearch;
   });
 
+  const freshGroups = useFreshIds(groups.map((g) => g.id));
+
   const memberRow = (s: any, groupId: string, removable: boolean, compact: boolean) => {
     const info = memberDetails(s.id);
 
@@ -455,7 +458,7 @@ export const GroupsPage: React.FC = () => {
       )}
 
       {filteredGroups.length === 0 ? (
-        <div className={`${ui.card} flex flex-col items-center px-6 py-14 text-center`}>
+        <div key={`empty-${actualShowArchived}`} className={`${ui.card} de-swap flex flex-col items-center px-6 py-14 text-center`}>
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
             {actualShowArchived ? <Archive className="h-6 w-6" /> : <Users className="h-6 w-6" />}
           </span>
@@ -481,14 +484,14 @@ export const GroupsPage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div key={`${actualShowArchived}-${categoryFilter}`} className="de-swap grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {filteredGroups.map((group) => {
             const members = students.filter((s: any) => group.student_ids.includes(s.id));
             const isArchived = group.status === 'Arxivlangan';
             const capacity = group.max_capacity || 15;
 
             return (
-              <article key={group.id} className={`${ui.card} flex flex-col ${isArchived ? 'bg-[#FAFBFD]' : ''}`}>
+              <article key={group.id} className={`${ui.card} flex flex-col ${isArchived ? 'bg-[#FAFBFD]' : ''} ${freshGroups.has(group.id) ? 'de-enter' : ''}`}>
                 <div className="flex items-start justify-between gap-3 px-5 pt-5">
                   <div className="min-w-0">
                     <p className="text-[12px] font-semibold text-[#1A47B8]">{group.category}</p>
