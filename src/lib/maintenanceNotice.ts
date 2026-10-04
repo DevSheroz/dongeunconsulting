@@ -34,10 +34,10 @@ export interface NoticeView {
   visible: boolean;
   /** "7-oktabr" */
   dueLabel: string;
-  /** Days left, rounded up (3, 2, 1), or 0 once the deadline has passed. */
+  /** Days to the upcoming deadline, rounded up (3, 2, 1). */
   daysLeft: number;
-  /** The deadline (the 7th, 24:00 Tashkent) as epoch milliseconds. */
-  deadline: number;
+  /** "Oktabr" when that month's deadline passed unpaid, else null. */
+  missedMonth: string | null;
 }
 
 interface Month { year: number; month: number }
@@ -54,29 +54,10 @@ const shiftMonth = ({ year, month }: Month, delta: number): Month => {
 
 const periodKey = ({ year, month }: Month) => `${year}-${String(month + 1).padStart(2, '0')}`;
 
-export const noticeView = (state: NoticeState | null, now: Date): NoticeView => {
-  const today = tashkentToday(now);
-  // The latest month whose banner has started: this one from the 5th, else the last.
-  const due = today.day >= START_DAY ? today : shiftMonth(today, -1);
-  // 'YYYY-MM' compares correctly as a string.
-  const paidUp = !!state?.paidPeriod && state.paidPeriod >= periodKey(due);
-  const visible = !!state && (state.forceShow || !paidUp);
-  // Unpaid: count down to that month's deadline (overdue once past). Forced on
-  // while paid up: count down to the next one.
-  const target = paidUp ? shiftMonth(due, 1) : due;
-  const deadline = Date.UTC(target.year, target.month, DUE_DAY + 1) - TASHKENT_OFFSET_MS;
-  const msLeft = deadline - now.getTime();
-  return {
-    visible,
-    dueLabel: `${DUE_DAY}-${MONTHS[target.month]}`,
-    daysLeft: msLeft > 0 ? Math.ceil(msLeft / 86400000) : 0,
-    deadline,
-  };
-};
 /**
  * The next 7th, 24:00 Tashkent at or after `nowMs` - this month's until it
- * passes, then next month's. The bottom bar counts down to this, so the timer
- * rolls over to the next month at the deadline instead of counting overdue.
+ * passes, then next month's. Both bars always name and count down to this
+ * one, so at the deadline they roll over to next month together.
  */
 export const upcomingDeadline = (nowMs: number) => {
   const today = tashkentToday(new Date(nowMs));
@@ -84,6 +65,26 @@ export const upcomingDeadline = (nowMs: number) => {
   return {
     deadline: Date.UTC(target.year, target.month, DUE_DAY + 1) - TASHKENT_OFFSET_MS,
     label: `${DUE_DAY}-${MONTHS[target.month]}`,
+  };
+};
+
+export const noticeView = (state: NoticeState | null, now: Date): NoticeView => {
+  const today = tashkentToday(now);
+  // The latest month whose banner has started: this one from the 5th, else the last.
+  const due = today.day >= START_DAY ? today : shiftMonth(today, -1);
+  // 'YYYY-MM' compares correctly as a string.
+  const paidUp = !!state?.paidPeriod && state.paidPeriod >= periodKey(due);
+  const { deadline, label } = upcomingDeadline(now.getTime());
+  // Missed: the due month is unpaid and its 7th has passed. With no payment
+  // ever recorded (paidPeriod null) there is nothing to call missed.
+  const pastDue = due !== today || today.day > DUE_DAY;
+  const missed = !!state?.paidPeriod && !paidUp && pastDue;
+  const name = MONTHS[due.month];
+  return {
+    visible: !!state && (state.forceShow || !paidUp),
+    dueLabel: label,
+    daysLeft: Math.ceil((deadline - now.getTime()) / 86400000),
+    missedMonth: missed ? name[0].toUpperCase() + name.slice(1) : null,
   };
 };
 

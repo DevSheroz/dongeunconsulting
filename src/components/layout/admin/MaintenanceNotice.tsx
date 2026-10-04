@@ -54,31 +54,31 @@ export const useMaintenanceNotice = () => {
   return { ...view, isOwner: !!state?.isOwner, canToggle: !!state?.canToggle, busy, toggle };
 };
 
-export const MaintenanceBanner: React.FC<{ dueLabel: string; daysLeft: number }> = ({ dueLabel, daysLeft }) => {
-  const overdue = daysLeft === 0;
-  const left = overdue ? 'Muddat o‘tdi' : daysLeft === 1 ? 'Bugun oxirgi kun' : `${daysLeft} kun qoldi`;
-
-  return (
-    <div role="alert" className="animate-fade-in border-b border-danger/20 bg-danger-tint text-danger">
-      <div className="mx-auto flex max-w-[1400px] items-start gap-3 px-4 py-2.5 sm:items-center sm:px-6 lg:px-8">
-        <AlertTriangle className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 sm:mt-0" />
+export const MaintenanceBanner: React.FC<{ dueLabel: string; daysLeft: number; missedMonth: string | null }> = ({
+  dueLabel,
+  daysLeft,
+  missedMonth,
+}) => (
+  <div role="alert" className="animate-fade-in border-b border-danger/20 bg-danger-tint text-danger">
+    <div className="mx-auto flex max-w-[1400px] items-start gap-3 px-4 py-2.5 sm:items-center sm:px-6 lg:px-8">
+      <AlertTriangle className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 sm:mt-0" />
+      {missedMonth ? (
         <p className="min-w-0 flex-1 text-[13px] leading-snug">
-          <span className="font-bold">
-            {overdue
-              ? `Texnik xizmat to‘lovi muddati o‘tdi (${dueLabel}, 24:00).`
-              : `Texnik xizmat to‘lovini ${dueLabel}, soat 24:00 gacha amalga oshiring.`}
-          </span>{' '}
-          {overdue
-            ? 'To‘lov amalga oshirilmaguncha sayt istalgan vaqtda to‘xtatilishi mumkin.'
-            : 'To‘lov o‘z vaqtida amalga oshirilmasa, sayt vaqtincha to‘xtatiladi.'}
+          <span className="font-bold">{missedMonth} oyi uchun texnik xizmat to‘lovi amalga oshirilmadi.</span>{' '}
+          Sayt istalgan vaqtda to‘xtatilishi mumkin. Keyingi muddat: {dueLabel}, 24:00.
         </p>
-        <span className="de-pop flex-shrink-0 whitespace-nowrap rounded-full bg-danger px-2.5 py-1 text-[11px] font-bold text-white">
-          {left}
-        </span>
-      </div>
+      ) : (
+        <p className="min-w-0 flex-1 text-[13px] leading-snug">
+          <span className="font-bold">Texnik xizmat to‘lovini {dueLabel}, soat 24:00 gacha amalga oshiring.</span>{' '}
+          To‘lov o‘z vaqtida amalga oshirilmasa, sayt vaqtincha to‘xtatiladi.
+        </p>
+      )}
+      <span className="de-pop flex-shrink-0 whitespace-nowrap rounded-full bg-danger px-2.5 py-1 text-[11px] font-bold text-white">
+        {missedMonth ? 'To‘lov kechikdi' : daysLeft <= 1 ? 'Bugun oxirgi kun' : `${daysLeft} kun qoldi`}
+      </span>
     </div>
-  );
-};
+  </div>
+);
 
 /** Days, hours, minutes, seconds of a non-negative span. */
 const splitSpan = (ms: number) => {
@@ -95,7 +95,7 @@ const splitSpan = (ms: number) => {
  * Live timer to the next 7th, 24:00, ticking each second. When the deadline
  * passes it rolls straight over to the next month's 7th.
  */
-const Countdown: React.FC = () => {
+const Countdown: React.FC<{ next: boolean }> = ({ next }) => {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -105,7 +105,9 @@ const Countdown: React.FC = () => {
   const { deadline, label } = upcomingDeadline(now);
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <span className="text-[12px] font-semibold text-danger">Muddat: {label}, 24:00</span>
+      <span className="text-[12px] font-semibold text-danger">
+        {next ? 'Keyingi muddat' : 'Muddat'}: {label}, 24:00
+      </span>
       <div className="flex items-center gap-2">
         <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-danger">Qoldi</span>
         <div className="flex items-center gap-1">
@@ -135,13 +137,8 @@ const Countdown: React.FC = () => {
  * the last rows. It has no close button: it goes away only when the
  * developer marks the month paid.
  */
-export const MaintenanceStrip: React.FC<{ deadline: number }> = ({ deadline }) => {
-  // `deadline` is the unpaid month's; once it has passed the wording turns
-  // overdue while the timer moves on to the next month. Re-rendered each
-  // minute by the hook's clock; the seconds tick inside Countdown only.
-  const overdue = deadline <= Date.now();
-  const Icon = overdue ? ShieldAlert : Clock;
-
+export const MaintenanceStrip: React.FC<{ missedMonth: string | null }> = ({ missedMonth }) => {
+  const Icon = missedMonth ? ShieldAlert : Clock;
   return (
     <div className="sticky bottom-4 z-20 mx-4 mb-4 sm:mx-6 lg:mx-8">
       <div
@@ -152,16 +149,19 @@ export const MaintenanceStrip: React.FC<{ deadline: number }> = ({ deadline }) =
           <span className="absolute inset-0 animate-ping rounded-xl bg-danger/20 motion-reduce:animate-none" />
           <Icon className="relative h-5 w-5" />
         </span>
-        <p className="min-w-0 flex-1 basis-56 text-[13px] leading-snug text-slate-500">
-          <span className="font-extrabold text-ink">
-            {overdue ? 'Texnik xizmat to‘lovi muddati o‘tdi.' : 'Texnik xizmat to‘lovi muddati yaqinlashmoqda.'}
-          </span>{' '}
-          {overdue
-            ? 'To‘lov amalga oshirilmaguncha sayt istalgan vaqtda to‘xtatilishi mumkin.'
-            : 'To‘lov o‘z vaqtida amalga oshirilmasa, sayt vaqtincha to‘xtatiladi va tizimdan foydalanib bo‘lmaydi.'}
-        </p>
+        {missedMonth ? (
+          <p className="min-w-0 flex-1 basis-56 text-[13px] leading-snug text-slate-500">
+            <span className="font-extrabold text-ink">{missedMonth} oyi uchun texnik xizmat to‘lovi amalga oshirilmadi.</span>{' '}
+            Sayt istalgan vaqtda to‘xtatilishi mumkin.
+          </p>
+        ) : (
+          <p className="min-w-0 flex-1 basis-56 text-[13px] leading-snug text-slate-500">
+            <span className="font-extrabold text-ink">Texnik xizmat to‘lovi muddati yaqinlashmoqda.</span>{' '}
+            To‘lov o‘z vaqtida amalga oshirilmasa, sayt vaqtincha to‘xtatiladi va tizimdan foydalanib bo‘lmaydi.
+          </p>
+        )}
         <div className="flex-shrink-0">
-          <Countdown />
+          <Countdown next={!!missedMonth} />
         </div>
       </div>
     </div>

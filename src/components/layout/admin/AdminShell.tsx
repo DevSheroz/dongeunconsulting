@@ -242,7 +242,7 @@ export const AdminShell: React.FC = () => {
       <div className={`flex min-h-[100dvh] min-w-0 flex-col ${SLIDE} transition-[padding-left] ${collapsed ? 'lg:pl-20' : 'lg:pl-72'}`}>
         {/* Top bar (desktop and mobile) */}
         <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md">
-          {showNotice && <MaintenanceBanner dueLabel={notice.dueLabel} daysLeft={notice.daysLeft} />}
+          {showNotice && <MaintenanceBanner dueLabel={notice.dueLabel} daysLeft={notice.daysLeft} missedMonth={notice.missedMonth} />}
           <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
@@ -304,7 +304,7 @@ export const AdminShell: React.FC = () => {
           </AdminShellContext.Provider>
         </main>
 
-        {showNotice && <MaintenanceStrip deadline={notice.deadline} />}
+        {showNotice && <MaintenanceStrip missedMonth={notice.missedMonth} />}
       </div>
 
     </div>
