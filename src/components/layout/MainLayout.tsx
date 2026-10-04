@@ -10,6 +10,7 @@ import { ProfileAvatarModal } from '../profile/ProfileAvatarModal';
 import { Menu, X, LogOut, Bell, Check } from 'lucide-react';
 import { Button } from '../common/Button';
 import { AdminShell } from './admin/AdminShell';
+import { cleanNotificationTitle } from '../../utils/notifications';
 
 export const MainLayout: React.FC = () => {
   const { role, logout, user } = useAuth();
@@ -25,10 +26,10 @@ export const MainLayout: React.FC = () => {
 
   const navLinks = getNavLinks(role);
 
-  // ADMIN, CONSULTANT and CALL_CENTER use the redesigned frame (login-page style); the
-  // other roles keep this one until they move over. Placed after every hook
+  // Every staff role uses the redesigned frame (login-page style); STUDENT
+  // keeps this one until it moves over. Placed after every hook
   // above so the hook order is the same for all roles.
-  if (role === 'ADMIN' || role === 'CONSULTANT' || role === 'CALL_CENTER') return <AdminShell />;
+  if (role && role !== 'STUDENT') return <AdminShell />;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
@@ -106,7 +107,7 @@ export const MainLayout: React.FC = () => {
                           }`}
                         >
                           <div className="flex items-center justify-between mb-1 font-bold">
-                            <span>{n.title}</span>
+                            <span>{cleanNotificationTitle(n.title)}</span>
                             {!n.read && <Check className="w-3 h-3 text-dongeun-royal" />}
                           </div>
                           <p className="text-[10px] text-slate-500">{n.message}</p>

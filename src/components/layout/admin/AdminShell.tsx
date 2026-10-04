@@ -1,22 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Check, ChevronLeft, LogOut, Menu, X } from 'lucide-react';
+import { Bell, ChevronLeft, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotifications } from '../../../contexts/NotificationContext';
 import { useAvatarUrl } from '../../../hooks/useAvatarUrl';
 import { getNavLinks } from '../navLinks';
+import { cleanNotificationTitle, notificationLook, timeAgo } from '../../../utils/notifications';
 import { AdminShellContext, initials } from './adminUi';
 import { AdminSidebar } from './AdminSidebar';
 import logoEmblem from '../../../assets/logo-emblem.png';
 
 /**
- * The redesigned frame, used by ADMIN, CONSULTANT and CALL_CENTER (see MainLayout): sidebar,
+ * The redesigned frame, used by every staff role (see MainLayout): sidebar,
  * top bar, mobile drawer. It carries exactly the
  * controls MainLayout/Sidebar/Header do - the same menu (getNavLinks), the same
  * notifications and logout - restyled after the login page. One difference:
  * the avatar here and in the sidebar open /profile rather than the photo
  * upload dialog, so the photo has a single home.
- * The other roles still get MainLayout's original frame.
+ * STUDENT still gets MainLayout's original frame.
  */
 
 /** `path` is the avatars-bucket path from the profile row. */
@@ -92,30 +93,38 @@ const Notifications: React.FC = () => {
             {list.length === 0 ? (
               <p className="py-8 text-center text-[13px] text-slate-400">Bildirishnomalar yo‘q</p>
             ) : (
-              list.map((n) => (
-                <button
-                  type="button"
-                  key={n.id}
-                  onClick={() => markAsRead(n.id)}
-                  className={`flex w-full gap-3 border-b border-[#F1F4FA] px-4 py-3 text-left transition-colors last:border-0 hover:bg-[#F5F7FB] cursor-pointer ${
-                    n.read ? '' : 'bg-[#F3F6FD]'
-                  }`}
-                >
-                  <span
-                    className={`mt-1.5 h-2 w-2 flex-shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-[#1A47B8]'}`}
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className={`truncate text-[13px] ${n.read ? 'font-medium text-slate-600' : 'font-bold text-[#0F1B3D]'}`}>
-                        {n.title}
-                      </span>
-                      {!n.read && <Check className="h-3.5 w-3.5 flex-shrink-0 text-[#1A47B8]" />}
+              list.map((n) => {
+                const { Icon, tone } = notificationLook(n);
+                return (
+                  <button
+                    type="button"
+                    key={n.id}
+                    onClick={() => markAsRead(n.id)}
+                    title={n.read ? undefined : 'O‘qilgan deb belgilash'}
+                    className={`flex w-full gap-3 border-b border-[#F1F4FA] px-4 py-3 text-left transition-colors duration-200 last:border-0 hover:bg-[#F5F7FB] cursor-pointer ${
+                      n.read ? '' : 'bg-[#F3F6FD]'
+                    }`}
+                  >
+                    {/* The tile carries the subject; the dot on it, whether it is unread */}
+                    <span className={`relative grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl transition-opacity duration-200 ${tone} ${n.read ? 'opacity-70' : ''}`}>
+                      <Icon className="h-[18px] w-[18px]" />
+                      {!n.read && (
+                        <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#1A47B8] ring-2 ring-white" aria-hidden="true" />
+                      )}
                     </span>
-                    <span className="mt-0.5 block text-[12px] leading-relaxed text-slate-500">{n.message}</span>
-                  </span>
-                </button>
-              ))
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className={`truncate text-[13px] ${n.read ? 'font-medium text-slate-600' : 'font-bold text-[#0F1B3D]'}`}>
+                          {cleanNotificationTitle(n.title)}
+                        </span>
+                        <span className="flex-shrink-0 text-[11px] tabular-nums text-slate-400">{timeAgo(n.created_at)}</span>
+                      </span>
+                      <span className="mt-0.5 block text-[12px] leading-relaxed text-slate-500">{n.message}</span>
+                      {!n.read && <span className="sr-only">O‘qilmagan</span>}
+                    </span>
+                  </button>
+                );
+              })
             )}
           </div>
         </div>
@@ -138,7 +147,13 @@ export const AdminShell: React.FC = () => {
   const current = links.find((l) => l.to === location.pathname);
   const pageTitle =
     current?.label ||
-    (role === 'CONSULTANT' ? 'Konsultant paneli' : role === 'CALL_CENTER' ? 'Call center paneli' : 'Admin paneli');
+    (role === 'CONSULTANT'
+      ? 'Konsultant paneli'
+      : role === 'CALL_CENTER'
+        ? 'Call center paneli'
+        : role === 'ADMIN'
+          ? 'Admin paneli'
+          : 'Rahbar paneli');
 
   // A route change from inside the drawer should close it; so should Escape.
   useEffect(() => setDrawerOpen(false), [location.pathname]);

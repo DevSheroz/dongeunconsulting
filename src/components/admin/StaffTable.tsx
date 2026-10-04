@@ -19,11 +19,13 @@ const ROLE_FILTERS: { value: string; label: string }[] = [
 
 interface StaffTableProps {
   employees: EmployeeRecord[];
-  onEdit: (emp: EmployeeRecord) => void;
-  onDelete: (id: string) => void;
+  /** Leave both out for a read-only list (DIRECTOR: the server refuses them every change). */
+  onEdit?: (emp: EmployeeRecord) => void;
+  onDelete?: (id: string) => void;
 }
 
 export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDelete }) => {
+  const canManage = Boolean(onEdit && onDelete);
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('ALL');
 
@@ -81,7 +83,9 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
           </p>
           <p className="mt-1 text-[13px] text-slate-500">
             {employees.length === 0
-              ? 'Birinchi hisobni “Yangi Xodim Qo‘shish” orqali qo‘shing.'
+              ? canManage
+                ? 'Birinchi hisobni “Yangi Xodim Qo‘shish” orqali qo‘shing.'
+                : 'Hisoblarni admin yaratadi.'
               : 'Qidiruv so‘zini yoki rol filtrini o‘zgartiring.'}
           </p>
         </div>
@@ -95,7 +99,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
                   <th className={ui.th}>Login</th>
                   <th className={ui.th}>Tizim roli</th>
                   <th className={ui.th}>Telefon</th>
-                  <th className={`${ui.th} text-right`}>Amallar</th>
+                  {canManage && <th className={`${ui.th} text-right`}>Amallar</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F4FA]">
@@ -119,23 +123,25 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
                       <span className={roleBadgeClass(u.role)}>{u.role}</span>
                     </td>
                     <td className={`${ui.td} tabular-nums text-slate-600`}>{u.phone || '-'}</td>
-                    <td className={`${ui.td} text-right`}>
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button type="button" onClick={() => onEdit(u)} className={ui.secondaryButton}>
-                          <Pencil className="h-3.5 w-3.5" />
-                          Tahrirlash
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(u.id)}
-                          className={`${ui.iconButton} hover:!bg-[#FCEEF0] hover:!text-[#B3263A]`}
-                          title="Xodimni o‘chirish"
-                          aria-label={`${u.full_name} - o‘chirish`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
+                    {canManage && (
+                      <td className={`${ui.td} text-right`}>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button type="button" onClick={() => onEdit?.(u)} className={ui.secondaryButton}>
+                            <Pencil className="h-3.5 w-3.5" />
+                            Tahrirlash
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDelete?.(u.id)}
+                            className={`${ui.iconButton} hover:!bg-[#FCEEF0] hover:!text-[#B3263A]`}
+                            title="Xodimni o‘chirish"
+                            aria-label={`${u.full_name} - o‘chirish`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -158,21 +164,23 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
                   </div>
                   <span className={`${roleBadgeClass(u.role)} flex-shrink-0`}>{u.role}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => onEdit(u)} className={`${ui.secondaryButton} h-10 flex-1`}>
-                    <Pencil className="h-4 w-4" />
-                    Tahrirlash
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(u.id)}
-                    className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl border border-[#D8E0EF] text-slate-500 transition-colors hover:border-[#B3263A] hover:bg-[#FCEEF0] hover:text-[#B3263A] cursor-pointer"
-                    title="Xodimni o‘chirish"
-                    aria-label={`${u.full_name} - o‘chirish`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
+                {canManage && (
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => onEdit?.(u)} className={`${ui.secondaryButton} h-10 flex-1`}>
+                      <Pencil className="h-4 w-4" />
+                      Tahrirlash
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete?.(u.id)}
+                      className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl border border-[#D8E0EF] text-slate-500 transition-colors hover:border-[#B3263A] hover:bg-[#FCEEF0] hover:text-[#B3263A] cursor-pointer"
+                      title="Xodimni o‘chirish"
+                      aria-label={`${u.full_name} - o‘chirish`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

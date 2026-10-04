@@ -60,18 +60,19 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
       case 'BOSH_RAHBAR':
       case 'RAHBAR':
         return [
-          { to: '/director', label: 'Rahbar Paneli', icon: LayoutDashboard },
-          { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
-          { to: '/sales-scripts', label: 'Sotuv Skriptlari & Test', icon: BrainCircuit },
-          { to: '/director/employees', label: 'Xodimlar Boshqaruvi', icon: Users },
-          { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
-          { to: '/director/reminders', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
-          { to: '/director/reports', label: 'Moliya & Jamlovchi Tushum', icon: DollarSign },
-          { to: '/call-center/crm', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
-          { to: '/consultant/students', label: 'Barcha Talabalar', icon: Users },
-          { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/director/tariffs', label: 'Tariflar Jadvali', icon: Award },
-          { to: '/director/universities', label: 'Universitetlar Katalogi', icon: Building2 },
+          // /director/reports renders the same finance page as /director, so
+          // the menu carries only the one entry.
+          { to: '/director', label: 'Moliya va tushumlar', icon: DollarSign },
+          { to: '/profile', label: 'Mening profilim', icon: UserIcon },
+          { to: '/sales-scripts', label: 'Sotuv skriptlari va test', icon: BrainCircuit },
+          { to: '/director/employees', label: 'Xodimlar', icon: Users },
+          { to: '/groups', label: 'Guruhlar', icon: UserCheck },
+          { to: '/director/reminders', label: 'Eslatmalar', icon: Bell },
+          { to: '/call-center/crm', label: 'Lidlar', icon: Kanban },
+          { to: '/consultant/students', label: 'Talabalar', icon: GraduationCap },
+          { to: '/kdb-bank', label: 'KDB bank depoziti', icon: Landmark },
+          { to: '/director/tariffs', label: 'Tariflar', icon: Award },
+          { to: '/director/universities', label: 'Universitetlar', icon: Building2 },
         ];
       case 'ADMIN':
         return [

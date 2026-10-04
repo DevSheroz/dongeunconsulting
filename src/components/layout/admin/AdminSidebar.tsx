@@ -27,6 +27,12 @@ const SECTIONS: Record<string, Section[]> = {
     { title: 'Sotuv', paths: ['/consultant/leads', '/consultant/reminders', '/consultant/tariffs', '/sales-scripts'] },
     { title: 'Ma’lumotlar', paths: ['/consultant/universities', '/kdb-bank'] },
   ],
+  DIRECTOR: [
+    { title: 'Asosiy', paths: ['/director', '/profile'] },
+    { title: 'Boshqaruv', paths: ['/director/employees', '/consultant/students', '/groups', '/director/reminders'] },
+    { title: 'Sotuv', paths: ['/call-center/crm', '/director/tariffs', '/sales-scripts'] },
+    { title: 'Ma’lumotlar', paths: ['/director/universities', '/kdb-bank'] },
+  ],
   CALL_CENTER: [
     { title: 'Asosiy', paths: ['/call-center', '/call-center/followups', '/profile'] },
     { title: 'Talabalar', paths: ['/call-center/students', '/groups'] },
@@ -35,7 +41,17 @@ const SECTIONS: Record<string, Section[]> = {
   ],
 };
 
-const ROLE_BADGE: Record<string, string> = { ADMIN: 'Admin', CONSULTANT: 'Konsultant', CALL_CENTER: 'Call center' };
+SECTIONS.BOSH_RAHBAR = SECTIONS.DIRECTOR;
+SECTIONS.RAHBAR = SECTIONS.DIRECTOR;
+
+const ROLE_BADGE: Record<string, string> = {
+  ADMIN: 'Admin',
+  CONSULTANT: 'Konsultant',
+  CALL_CENTER: 'Call center',
+  DIRECTOR: 'Rahbar',
+  BOSH_RAHBAR: 'Bosh rahbar',
+  RAHBAR: 'Rahbar',
+};
 
 const groupLinks = (links: NavItem[], role: string) => {
   const used = new Set<string>();

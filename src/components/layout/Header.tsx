@@ -6,6 +6,7 @@ import { LogOut, Bell, Shield, Check, Camera } from 'lucide-react';
 import { Button } from '../common/Button';
 import { ProfileAvatarModal } from '../profile/ProfileAvatarModal';
 import { useAvatarUrl } from '../../hooks/useAvatarUrl';
+import { cleanNotificationTitle } from '../../utils/notifications';
 
 export const Header: React.FC = () => {
   const navigate = useNavigate();
@@ -72,7 +73,7 @@ export const Header: React.FC = () => {
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="font-bold">{n.title}</span>
+                        <span className="font-bold">{cleanNotificationTitle(n.title)}</span>
                         {!n.read && <Check className="w-3 h-3 text-dongeun-royal" />}
                       </div>
                       <p className="text-[11px] text-slate-500 leading-relaxed">{n.message}</p>
