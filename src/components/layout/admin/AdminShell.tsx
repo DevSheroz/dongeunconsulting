@@ -10,7 +10,7 @@ import { AdminSidebar } from './AdminSidebar';
 import logoEmblem from '../../../assets/logo-emblem.png';
 
 /**
- * The redesigned frame, used by ADMIN and CONSULTANT (see MainLayout): sidebar,
+ * The redesigned frame, used by ADMIN, CONSULTANT and CALL_CENTER (see MainLayout): sidebar,
  * top bar, mobile drawer. It carries exactly the
  * controls MainLayout/Sidebar/Header do - the same menu (getNavLinks), the same
  * notifications and logout - restyled after the login page. One difference:
@@ -136,7 +136,9 @@ export const AdminShell: React.FC = () => {
   const fullName = user?.full_name || 'Foydalanuvchi';
   const links = getNavLinks(role);
   const current = links.find((l) => l.to === location.pathname);
-  const pageTitle = current?.label || (role === 'CONSULTANT' ? 'Konsultant paneli' : 'Admin paneli');
+  const pageTitle =
+    current?.label ||
+    (role === 'CONSULTANT' ? 'Konsultant paneli' : role === 'CALL_CENTER' ? 'Call center paneli' : 'Admin paneli');
 
   // A route change from inside the drawer should close it; so should Escape.
   useEffect(() => setDrawerOpen(false), [location.pathname]);

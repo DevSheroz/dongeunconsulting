@@ -162,15 +162,20 @@ export const ConsultantDashboard: React.FC = () => {
   ];
 
   const firstName = (user?.full_name || 'Konsultant').split(' ')[0];
+  // The same workspace serves call center, director and admin at their own
+  // paths; only a consultant has students of their own.
+  const isConsultant = role === 'CONSULTANT';
+  const listTitle = isConsultant ? 'Talabalarim' : 'Talabalar';
+  const roleLabel: Record<string, string> = { CONSULTANT: 'Konsultant', CALL_CENTER: 'Call center', DIRECTOR: 'Rahbar', ADMIN: 'Admin' };
 
   return (
     <div className={`${ui.page} space-y-6`}>
       <PageHeader
         shellLook
         icon={<UserCheck className="h-4 w-4" />}
-        eyebrow="Konsultant"
+        eyebrow={roleLabel[role || ''] || 'Talabalar'}
         title={`Salom, ${firstName}`}
-        description="Talabalaringizning yo‘l xaritasi, hujjatlari va to‘lovlari bir joyda."
+        description={`${isConsultant ? 'Talabalaringizning' : 'Talabalarning'} yo‘l xaritasi, hujjatlari va to‘lovlari bir joyda.`}
         footer={
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {stats.map((st) => (
@@ -187,10 +192,10 @@ export const ConsultantDashboard: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
         {/* Students */}
-        <section className={`${ui.card} flex flex-col overflow-hidden lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)]`} aria-label="Talabalarim">
+        <section className={`${ui.card} flex flex-col overflow-hidden lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)]`} aria-label={listTitle}>
           <div className="space-y-3 border-b border-[#EDF1F7] p-4">
             <div className="flex items-baseline justify-between">
-              <h3 className={ui.cardTitle}>Talabalarim</h3>
+              <h3 className={ui.cardTitle}>{listTitle}</h3>
               <span className="text-[13px] text-slate-500 tabular-nums">{filteredStudents.length} ta</span>
             </div>
             <label className="relative block">

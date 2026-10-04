@@ -27,9 +27,15 @@ const SECTIONS: Record<string, Section[]> = {
     { title: 'Sotuv', paths: ['/consultant/leads', '/consultant/reminders', '/consultant/tariffs', '/sales-scripts'] },
     { title: 'Ma’lumotlar', paths: ['/consultant/universities', '/kdb-bank'] },
   ],
+  CALL_CENTER: [
+    { title: 'Asosiy', paths: ['/call-center', '/call-center/followups', '/profile'] },
+    { title: 'Talabalar', paths: ['/call-center/students', '/groups'] },
+    { title: 'Sotuv', paths: ['/call-center/tariffs', '/sales-scripts'] },
+    { title: 'Ma’lumotlar', paths: ['/call-center/universities', '/kdb-bank'] },
+  ],
 };
 
-const ROLE_BADGE: Record<string, string> = { ADMIN: 'Admin', CONSULTANT: 'Konsultant' };
+const ROLE_BADGE: Record<string, string> = { ADMIN: 'Admin', CONSULTANT: 'Konsultant', CALL_CENTER: 'Call center' };
 
 const groupLinks = (links: NavItem[], role: string) => {
   const used = new Set<string>();

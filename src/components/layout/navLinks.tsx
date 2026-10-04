@@ -44,16 +44,17 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
         ];
       case 'CALL_CENTER':
         return [
-          { to: '/call-center', label: 'Call Center Paneli', icon: LayoutDashboard },
-          { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
-          { to: '/sales-scripts', label: 'Sotuv Skriptlari & Test', icon: BrainCircuit },
-          { to: '/call-center/crm', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
-          { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
+          // /call-center/crm renders the same board as /call-center, so the
+          // menu carries only the one entry.
+          { to: '/call-center', label: 'Lidlar', icon: Kanban },
+          { to: '/profile', label: 'Mening profilim', icon: UserIcon },
+          { to: '/sales-scripts', label: 'Sotuv skriptlari va test', icon: BrainCircuit },
+          { to: '/groups', label: 'Guruhlar', icon: UserCheck },
           { to: '/call-center/students', label: 'Talabalar', icon: GraduationCap },
-          { to: '/call-center/followups', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
-          { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/call-center/tariffs', label: 'Tariflar Jadvali', icon: Award },
-          { to: '/call-center/universities', label: 'Universitetlar Katalogi', icon: Building2 },
+          { to: '/call-center/followups', label: 'Eslatmalar', icon: Bell },
+          { to: '/kdb-bank', label: 'KDB bank depoziti', icon: Landmark },
+          { to: '/call-center/tariffs', label: 'Tariflar', icon: Award },
+          { to: '/call-center/universities', label: 'Universitetlar', icon: Building2 },
         ];
       case 'DIRECTOR':
       case 'BOSH_RAHBAR':
