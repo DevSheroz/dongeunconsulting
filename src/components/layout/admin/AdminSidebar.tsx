@@ -33,6 +33,11 @@ const SECTIONS: Record<string, Section[]> = {
     { title: 'Sotuv', paths: ['/call-center/crm', '/director/tariffs', '/sales-scripts'] },
     { title: 'Ma’lumotlar', paths: ['/director/universities', '/kdb-bank'] },
   ],
+  STUDENT: [
+    { title: 'Asosiy', paths: ['/student', '/profile'] },
+    { title: 'Mening yo‘lim', paths: ['/student/progress', '/student/documents', '/student/payments'] },
+    { title: 'Ma’lumotlar', paths: ['/student/universities', '/student/kdb-bank'] },
+  ],
   CALL_CENTER: [
     { title: 'Asosiy', paths: ['/call-center', '/call-center/followups', '/profile'] },
     { title: 'Talabalar', paths: ['/call-center/students', '/groups'] },
@@ -51,6 +56,7 @@ const ROLE_BADGE: Record<string, string> = {
   DIRECTOR: 'Rahbar',
   BOSH_RAHBAR: 'Bosh rahbar',
   RAHBAR: 'Rahbar',
+  STUDENT: 'Talaba',
 };
 
 const groupLinks = (links: NavItem[], role: string) => {

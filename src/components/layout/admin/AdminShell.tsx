@@ -11,13 +11,9 @@ import { AdminSidebar } from './AdminSidebar';
 import logoEmblem from '../../../assets/logo-emblem.png';
 
 /**
- * The redesigned frame, used by every staff role (see MainLayout): sidebar,
- * top bar, mobile drawer. It carries exactly the
- * controls MainLayout/Sidebar/Header do - the same menu (getNavLinks), the same
- * notifications and logout - restyled after the login page. One difference:
- * the avatar here and in the sidebar open /profile rather than the photo
- * upload dialog, so the photo has a single home.
- * STUDENT still gets MainLayout's original frame.
+ * The signed-in frame for every role (mounted through MainLayout): sidebar,
+ * top bar, mobile drawer, styled after the login page. The menu comes from
+ * getNavLinks(role); the avatar here and in the sidebar open /profile.
  */
 
 /** `path` is the avatars-bucket path from the profile row. */
@@ -133,6 +129,14 @@ const Notifications: React.FC = () => {
   );
 };
 
+/** Top-bar title on pages that are not in the menu. */
+const FALLBACK_TITLE: Record<string, string> = {
+  ADMIN: 'Admin paneli',
+  CONSULTANT: 'Konsultant paneli',
+  CALL_CENTER: 'Call center paneli',
+  STUDENT: 'Talaba kabineti',
+};
+
 /** One curve for the sidebar width and the content offset, so they move as one. */
 const SLIDE = 'duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none';
 
@@ -145,15 +149,7 @@ export const AdminShell: React.FC = () => {
   const fullName = user?.full_name || 'Foydalanuvchi';
   const links = getNavLinks(role);
   const current = links.find((l) => l.to === location.pathname);
-  const pageTitle =
-    current?.label ||
-    (role === 'CONSULTANT'
-      ? 'Konsultant paneli'
-      : role === 'CALL_CENTER'
-        ? 'Call center paneli'
-        : role === 'ADMIN'
-          ? 'Admin paneli'
-          : 'Rahbar paneli');
+  const pageTitle = current?.label || FALLBACK_TITLE[role || ''] || 'Rahbar paneli';
 
   // A route change from inside the drawer should close it; so should Escape.
   useEffect(() => setDrawerOpen(false), [location.pathname]);

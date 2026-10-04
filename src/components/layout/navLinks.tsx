@@ -23,12 +23,12 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
       case 'STUDENT':
         return [
           { to: '/student', label: 'Bosh sahifa', icon: LayoutDashboard },
-          { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
-          { to: '/student/progress', label: 'Konsultatsiya Jarayoni', icon: BookOpen },
+          { to: '/profile', label: 'Mening profilim', icon: UserIcon },
+          { to: '/student/progress', label: 'Yo‘l xaritasi', icon: BookOpen },
           { to: '/student/documents', label: 'Hujjatlarim', icon: FileText },
-          { to: '/student/payments', label: 'To‘lovlar & Shartnoma', icon: CreditCard },
-          { to: '/student/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/student/universities', label: 'Universitetlar Katalogi', icon: Building2 },
+          { to: '/student/payments', label: 'To‘lovlar va shartnoma', icon: CreditCard },
+          { to: '/student/kdb-bank', label: 'KDB bank depoziti', icon: Landmark },
+          { to: '/student/universities', label: 'Universitetlar', icon: Building2 },
         ];
       case 'CONSULTANT':
         return [

@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
-import { Button } from '../common/Button';
+import { ui } from '../layout/admin/adminUi';
 import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { fetchTariffs, TariffCategory } from '../../lib/tariffs';
-import { AlertCircle, CheckCircle2, RefreshCw, Send } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, RefreshCw, Send } from 'lucide-react';
 
 /**
  * TARIFF CHANGE REQUEST
@@ -110,95 +110,97 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
     }, 2000);
   };
 
+  const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={<><RefreshCw className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> TARIF PAKETINI O‘ZGARTIRISH SO‘ROVI</>}
+      title={
+        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+            <RefreshCw className="h-4 w-4" />
+          </span>
+          <span className="truncate">Tarifni o‘zgartirish</span>
+        </span>
+      }
       maxWidth="md"
     >
       {submitted ? (
-        <div className="py-8 text-center space-y-3">
-          <div className="mx-auto w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
-          <h3 className="text-base font-black text-slate-900">So‘rovingiz Muvaffaqiyatli Yuborildi!</h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Barcha xodimlar va konsultantlarga xabar yuborildi. Ular ko‘rib chiqib tasdiqlagach, shartnoma balansingiz avtomatik yangilanadi.
+        <div className="de-swap font-display space-y-3 py-8 text-center text-[#0F1B3D]">
+          <span className="de-pop mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <CheckCircle2 className="h-7 w-7" />
+          </span>
+          <h3 className="text-[17px] font-extrabold">So‘rov yuborildi</h3>
+          <p className="mx-auto max-w-sm text-[13px] text-slate-500">
+            Xodimlar ko‘rib chiqib tasdiqlagach, shartnoma summangiz avtomatik yangilanadi.
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-            <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase">Hozirgi Tarifingiz:</span>
-              <div className="font-extrabold text-dongeun-royal text-sm mt-0.5">{currentPackage}</div>
-            </div>
-
-            <div className="border-t border-slate-200 pt-3">
-              <label className="block text-[11px] font-extrabold text-slate-900 uppercase mb-1.5">
-                O‘tmoqchi Bo‘lgan Yangi Paketni Tanlang:
-              </label>
-
-              {loading ? (
-                <div className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-slate-400 font-bold">
-                  Paketlar yuklanmoqda…
-                </div>
-              ) : options.length === 0 ? (
-                <div className="w-full rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-amber-800 font-bold">
-                  Tarif paketlari topilmadi. Konsultantingizga murojaat qiling.
-                </div>
-              ) : (
-                <select
-                  value={selectedKey}
-                  onChange={(e) => setSelectedKey(e.target.value)}
-                  className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2.5 font-bold text-slate-900 focus:outline-none focus:border-dongeun-royal"
-                >
-                  {categories.map((cat, catIdx) => (
-                    <optgroup key={catIdx} label={cat.title} className="font-bold text-slate-900 bg-slate-100">
-                      {cat.items.map((item, itemIdx) => (
-                        <option
-                          key={itemIdx}
-                          value={`${catIdx}:${itemIdx}`}
-                          className="font-medium bg-white text-slate-800"
-                        >
-                          {item.name} - {item.price}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                Izoh / Sababi (Ixtiyoriy):
-              </label>
-              <textarea
-                rows={2}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Masalan: Viza ko‘magi bilan birga Premium paketga o‘tmoqchiman..."
-                className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-900 focus:outline-none focus:border-dongeun-royal"
-              />
-            </div>
+        <form onSubmit={handleSubmit} className="font-display space-y-5 text-[#0F1B3D]">
+          <div className="rounded-2xl bg-[#F5F7FB] px-4 py-3.5">
+            <p className="text-[13px] text-slate-500">Hozirgi tarifingiz</p>
+            <p className="mt-0.5 text-[15px] font-bold">{currentPackage || '-'}</p>
           </div>
 
-          <div className="bg-amber-50 p-3 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-            <span>
-              So‘rov yuborilgach, xodimlar va konsultantlar ko‘rib chiqib tasdiqlaydi. Tasdiqlangandan so‘ng shartnoma summasi avtomatik o‘zgaradi.
-            </span>
+          <div>
+            <label htmlFor="tariff-new" className={label}>Yangi paket</label>
+            {loading ? (
+              <div className={`${ui.input} flex items-center gap-2 text-slate-400`}>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Paketlar yuklanmoqda…
+              </div>
+            ) : options.length === 0 ? (
+              <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[13px] font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20">
+                Tarif paketlari topilmadi. Konsultantingizga murojaat qiling.
+              </p>
+            ) : (
+              <select
+                id="tariff-new"
+                value={selectedKey}
+                onChange={(e) => setSelectedKey(e.target.value)}
+                className={`${ui.input} cursor-pointer font-semibold`}
+              >
+                {categories.map((cat, catIdx) => (
+                  <optgroup key={catIdx} label={stripNumber(cat.title)}>
+                    {cat.items.map((item, itemIdx) => (
+                      <option key={itemIdx} value={`${catIdx}:${itemIdx}`}>
+                        {item.name} - {item.price}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            )}
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-            <Button variant="outline" type="button" onClick={onClose}>
+          <div>
+            <label htmlFor="tariff-reason" className={label}>
+              Izoh <span className="font-normal text-slate-400">(ixtiyoriy)</span>
+            </label>
+            <textarea
+              id="tariff-reason"
+              rows={3}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Masalan: viza ko‘magi bilan Premium paketga o‘tmoqchiman"
+              className={`${ui.input} h-auto resize-none py-2.5`}
+            />
+          </div>
+
+          <p className="flex items-start gap-2 text-[13px] text-slate-500">
+            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+            Tasdiqlangandan so‘ng shartnoma summasi yangi paket narxiga o‘zgaradi.
+          </p>
+
+          <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+            <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
               Bekor qilish
-            </Button>
-            <Button variant="primary" type="submit" disabled={!selected} icon={<Send className="w-4 h-4" />}>
-              So‘rovni Yuborish
-            </Button>
+            </button>
+            <button type="submit" disabled={!selected} className={ui.primaryButton}>
+              <Send className="h-4 w-4" />
+              So‘rov yuborish
+            </button>
           </div>
         </form>
       )}

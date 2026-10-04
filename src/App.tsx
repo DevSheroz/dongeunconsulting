@@ -8,7 +8,6 @@ import { MainLayout } from './components/layout/MainLayout';
 import { LoginPage } from './pages/auth/LoginPage';
 import { SetupTwoFactorPage } from './pages/auth/SetupTwoFactorPage';
 import { StudentDashboard } from './pages/student/StudentDashboard';
-import { StudentProfilePage } from './pages/student/StudentProfilePage';
 import { ConsultantDashboard } from './pages/consultant/ConsultantDashboard';
 import { CallCenterDashboard } from './pages/callcenter/CallCenterDashboard';
 import { DirectorDashboard } from './pages/director/DirectorDashboard';
@@ -73,7 +72,7 @@ export const App: React.FC = () => {
 
                 {/* Student Portal Sub-Routes */}
                 <Route path="/student" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentDashboard /></ProtectedRoute>} />
-                <Route path="/student/profile" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentProfilePage /></ProtectedRoute>} />
+                <Route path="/student/profile" element={<Navigate to="/profile" replace />} />
                 <Route path="/student/progress" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentDashboard /></ProtectedRoute>} />
                 <Route path="/student/documents" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentDashboard /></ProtectedRoute>} />
                 <Route path="/student/payments" element={<ProtectedRoute allowedRoles={['STUDENT']}><StudentDashboard /></ProtectedRoute>} />

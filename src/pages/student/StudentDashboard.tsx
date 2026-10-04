@@ -1,20 +1,56 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCentralData } from '../../hooks/useCentralData';
 import { RoadmapTracker } from '../../components/student/RoadmapTracker';
 import { DocumentChecklist } from '../../components/student/DocumentChecklist';
 import { TariffChangeRequestModal } from '../../components/student/TariffChangeRequestModal';
 import { KdbBankInfoPage } from '../kdb/KdbBankInfoPage';
-import { Camera, CreditCard, FileText, Globe, GraduationCap, Landmark, Layers, RefreshCw, Upload } from 'lucide-react';
-import { formatCurrency, formatDate } from '../../utils/formatters';
-import { Button } from '../../components/common/Button';
+import { PageHeader } from '../../components/common/PageHeader';
+import { initials, ui } from '../../components/layout/admin/adminUi';
+import {
+  ArrowRight,
+  Camera,
+  CircleDashed,
+  Clock,
+  CreditCard,
+  ExternalLink,
+  FileText,
+  GraduationCap,
+  Layers,
+  Loader2,
+  Receipt,
+  RefreshCw,
+  UserRound,
+} from 'lucide-react';
+import { formatCurrency, formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
 import { uploadAvatarFile, getSignedAvatarUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { Contract, DocumentItem, Payment, RoadmapStage, Student } from '../../types';
 
+const VISA_PORTAL_URL = 'https://www.visa.go.kr/openPage.do?MENU_ID=10301';
+
+type Section = 'overview' | 'progress' | 'documents' | 'payments' | 'kdb-bank';
+
+const sectionFor = (path: string): Section => {
+  if (path.includes('/progress')) return 'progress';
+  if (path.includes('/documents')) return 'documents';
+  if (path.includes('/payments')) return 'payments';
+  if (path.includes('/kdb-bank')) return 'kdb-bank';
+  return 'overview';
+};
+
+const isSubmitted = (d?: DocumentItem) => d?.status === 'Verified' || d?.status === 'Uploaded';
+
+/**
+ * The student's own area. One component serves /student and its four
+ * sub-paths, each a page of its own; the sidebar is the navigation, so there
+ * is no tab bar inside the page any more.
+ */
 export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
   const centralData = useCentralData();
   const location = useLocation();
+  const section = sectionFor(location.pathname);
 
   const students = centralData?.students || [];
   const contracts = centralData?.contracts || [];
@@ -22,67 +58,317 @@ export const StudentDashboard: React.FC = () => {
   const tariffRequests = centralData?.tariffRequests || [];
   const getStudentRoadmap = centralData?.getStudentRoadmap;
   const getStudentDocuments = centralData?.getStudentDocuments;
-  const updateDocumentStatus = centralData?.updateDocumentStatus;
 
-  const currentStudent = React.useMemo(() => {
-    if (!students || students.length === 0) return null;
-    if (!user) return students[0];
+  /**
+   * RLS gives a student exactly their own row, linked by user_id. The page
+   * used to guess by login, name and phone and finally fall back to the first
+   * row - which would have shown someone else's record had RLS ever let more
+   * than one through.
+   */
+  const currentStudent: Student | null =
+    students.find((s) => s.user_id === user?.id) || (students.length === 1 ? students[0] : null);
 
-    const cleanUserName = (user.full_name || '').toLowerCase().replace(/\s+/g, '');
-    const cleanUserUsername = (user.username || '').toLowerCase();
-    const cleanUserPhone = (user.phone || '').replace(/\D/g, '');
-
-    // 1. Match by id or user_id
-    let match = students.find((s) => s.id === user.id || s.user_id === user.id);
-    if (match) return match;
-
-    // 2. Match by student_code
-    match = students.find((s) => (s.student_code || '').toLowerCase() === cleanUserUsername);
-    if (match) return match;
-
-    // 3. Match by notes login
-    match = students.find((s) => {
-      if (s.notes) {
-        const loginMatch = s.notes.match(/Login:\s*([^\s|]+)/i);
-        if (loginMatch && loginMatch[1].toLowerCase() === cleanUserUsername) return true;
-      }
-      return false;
-    });
-    if (match) return match;
-
-    // 4. Match by full_name
-    match = students.find((s) => (s.full_name || '').toLowerCase().replace(/\s+/g, '') === cleanUserName);
-    if (match) return match;
-
-    // 5. Match by phone
-    if (cleanUserPhone.length > 5) {
-      match = students.find((s) => (s.phone || '').replace(/\D/g, '').endsWith(cleanUserPhone));
-      if (match) return match;
-    }
-
-    return students[0];
-  }, [students, user]);
-
-  const roadmap = currentStudent && getStudentRoadmap ? getStudentRoadmap(currentStudent.id) : [];
-  const docs = currentStudent && getStudentDocuments ? getStudentDocuments(currentStudent.id) : [];
-  const contract = currentStudent ? (contracts.find((c) => c.student_id === currentStudent.id) || null) : null;
-  const studentPayments = currentStudent ? (payments || []).filter((p) => p && p.student_id === currentStudent.id) : [];
-
-  const [activeTab, setActiveTab] = useState<'roadmap' | 'documents' | 'payments' | 'kdb-bank'>('roadmap');
   const [isTariffModalOpen, setIsTariffModalOpen] = useState(false);
-  const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [section]);
+
+  // KDB is reference information and needs no student record.
+  if (section === 'kdb-bank') return <KdbBankInfoPage />;
+
+  if (!currentStudent) {
+    return (
+      <div className={`${ui.page} ${ui.card} mx-auto max-w-lg px-6 py-12 text-center`}>
+        {centralData?.loading ? (
+          <>
+            <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#1A47B8]" />
+            <p className="mt-3 text-[15px] font-semibold">Ma’lumotlaringiz yuklanmoqda…</p>
+          </>
+        ) : (
+          <>
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
+              <UserRound className="h-6 w-6" />
+            </span>
+            <p className="mt-3 text-[15px] font-semibold">Talaba yozuvingiz topilmadi</p>
+            <p className="mt-1 text-[13px] text-slate-500">
+              Hisobingiz hali talaba ma’lumotlariga bog‘lanmagan. Konsultantingizga murojaat qiling.
+            </p>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const roadmap: RoadmapStage[] = getStudentRoadmap ? getStudentRoadmap(currentStudent.id) : [];
+  const docs: DocumentItem[] = getStudentDocuments ? getStudentDocuments(currentStudent.id) : [];
+  const contract: Contract | null = contracts.find((c) => c.student_id === currentStudent.id) || null;
+  const studentPayments: Payment[] = payments
+    .filter((p) => p && p.student_id === currentStudent.id)
+    .sort((a, b) => (b.payment_date || '').localeCompare(a.payment_date || ''));
+  const pendingRequest = tariffRequests.find((r) => r && r.student_id === currentStudent.id && r.status === 'PENDING') || null;
+
+  const openTariffRequest = () => {
+    if (!pendingRequest) setIsTariffModalOpen(true);
+  };
+
+  const tariffButton = (onBanner: boolean) => (
+    <button
+      type="button"
+      onClick={openTariffRequest}
+      disabled={!!pendingRequest}
+      title={pendingRequest ? 'So‘rovingiz ko‘rib chiqilmoqda' : undefined}
+      className={
+        onBanner
+          ? 'inline-flex h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-[14px] font-semibold text-white ring-1 ring-inset ring-white/30 transition-[background-color,transform] duration-150 hover:bg-white/10 active:scale-[0.97] focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40 disabled:cursor-default disabled:opacity-80 disabled:hover:bg-transparent disabled:active:scale-100'
+          : `${ui.secondaryButton} h-10 disabled:cursor-default disabled:opacity-70`
+      }
+    >
+      {pendingRequest ? <Clock className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
+      {pendingRequest ? 'So‘rov kutilmoqda' : 'Tarifni o‘zgartirish'}
+    </button>
+  );
+
+  const tariffModal = (
+    <TariffChangeRequestModal
+      isOpen={isTariffModalOpen}
+      onClose={() => setIsTariffModalOpen(false)}
+      studentId={currentStudent.id}
+      studentName={currentStudent.full_name}
+      currentPackage={contract?.tariff_name || currentStudent.program}
+    />
+  );
+
+  if (section === 'progress') {
+    return (
+      <div className={`${ui.page} space-y-6`}>
+        <PageHeader
+          shellLook
+          icon={<Layers className="h-4 w-4" />}
+          eyebrow="Talaba kabineti"
+          title="Yo‘l xaritasi"
+          description="Birinchi maslahatdan Koreyada o‘qishgacha bo‘lgan 16 bosqich. Har bir bosqichni konsultantingiz yangilaydi."
+        />
+        <section className={`${ui.card} p-5 sm:p-6`}>
+          <RoadmapTracker roadmap={roadmap} canEdit={false} />
+        </section>
+      </div>
+    );
+  }
+
+  if (section === 'documents') {
+    return (
+      <div className={`${ui.page} space-y-6`}>
+        <PageHeader
+          shellLook
+          icon={<FileText className="h-4 w-4" />}
+          eyebrow="Talaba kabineti"
+          title="Hujjatlarim"
+          description="Hujjatlarni konsultantingizga topshirasiz; qaysilari qabul qilinganini shu yerda kuzatasiz."
+        />
+        <section className={`${ui.card} p-5 sm:p-6`}>
+          <DocumentChecklist documents={docs} canEdit={false} />
+        </section>
+      </div>
+    );
+  }
+
+  if (section === 'payments') {
+    return (
+      <div className={`${ui.page} space-y-6`}>
+        <PageHeader
+          shellLook
+          icon={<CreditCard className="h-4 w-4" />}
+          eyebrow="Talaba kabineti"
+          title="To‘lovlar va shartnoma"
+          description="Shartnoma summasi, to‘langan qism va qoldiq. To‘lovlarni markaz xodimlari kiritadi."
+          actions={tariffButton(true)}
+        />
+        <ContractCard contract={contract} program={currentStudent.program} />
+        <PaymentsCard payments={studentPayments} />
+        {tariffModal}
+      </div>
+    );
+  }
+
+  // Overview
+  const total = roadmap.length || 16;
+  const done = roadmap.filter((r) => r.status === 'Tugallangan').length;
+  const current = roadmap.find((r) => r.status === 'Jarayonda') || roadmap.find((r) => r.status !== 'Tugallangan') || null;
+  const next = current ? roadmap.find((r) => r.stage_number === current.stage_number + 1) || null : null;
+
+  const docFor = (name: string, idx: number) => docs.find((d) => d?.doc_type === name) || docs[idx];
+  const missingDocs = OFFICIAL_DOCUMENT_TYPES.filter((name, idx) => !isSubmitted(docFor(name, idx)));
+  const docsDone = OFFICIAL_DOCUMENT_TYPES.length - missingDocs.length;
+
+  const contractTotal = contract?.contract_amount ?? 0;
+  const paidTotal = contract?.paid_amount ?? 0;
+  const remaining = Math.max(0, contractTotal - paidTotal);
+  const firstName = (user?.full_name || currentStudent.full_name || '').trim().split(/\s+/)[0] || 'Talaba';
+
+  const stats = [
+    { label: 'Bosqich', value: `${done} / ${total}` },
+    { label: 'Hujjatlar', value: `${docsDone} / ${OFFICIAL_DOCUMENT_TYPES.length}` },
+    { label: 'To‘langan', value: formatCurrency(paidTotal) },
+    { label: 'Qoldiq', value: contract ? formatCurrency(remaining) : '-' },
+  ];
+
+  return (
+    <div className={`${ui.page} space-y-6`}>
+      <PageHeader
+        shellLook
+        icon={<GraduationCap className="h-4 w-4" />}
+        eyebrow="Talaba kabineti"
+        title={`Salom, ${firstName}`}
+        description={[currentStudent.program, currentStudent.desired_university].filter(Boolean).join(', ') || 'Koreyada o‘qish yo‘lingiz shu yerda.'}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <a href={VISA_PORTAL_URL} target="_blank" rel="noopener noreferrer" className={ui.bannerButton}>
+              <ExternalLink className="h-4 w-4" />
+              Viza natijasini tekshirish
+            </a>
+            {tariffButton(true)}
+          </div>
+        }
+        footer={
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {stats.map((st) => (
+              <div key={st.label} className="rounded-xl bg-white/10 px-4 py-3 ring-1 ring-inset ring-white/15">
+                <dt className="text-[12px] font-medium text-white/70">{st.label}</dt>
+                <dd className="mt-0.5 text-[22px] font-extrabold leading-tight tabular-nums text-white">{st.value}</dd>
+              </div>
+            ))}
+          </dl>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="space-y-5">
+          {/* Where they are now */}
+          <section className={ui.card}>
+            <div className={ui.cardHeader}>
+              <div>
+                <h3 className={ui.cardTitle}>Hozirgi bosqich</h3>
+                <p className={ui.cardSubtitle}>{done} / {total} bosqich tugallandi</p>
+              </div>
+              <Link to="/student/progress" className={`${ui.secondaryButton} group`}>
+                Yo‘l xaritasi
+                <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+            <div className="space-y-4 p-5">
+              {current ? (
+                <div className="flex items-start gap-4">
+                  <span className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-2xl bg-[#1A47B8] text-[17px] font-extrabold tabular-nums text-white">
+                    {current.stage_number}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[17px] font-bold leading-snug">{current.stage_name}</p>
+                    <p className="mt-0.5 text-[13px] text-slate-500">
+                      {current.status === 'Muammo mavjud' ? 'Muammo bor - konsultantingiz bilan bog‘laning' : current.status}
+                      {current.updated_at ? `, yangilangan ${formatDate(current.updated_at)}` : ''}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[15px] font-semibold text-emerald-700">Barcha bosqichlar tugallandi.</p>
+              )}
+              <div className="h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out"
+                  style={{ width: `${Math.round((done / total) * 100)}%` }}
+                />
+              </div>
+              {next && (
+                <p className="flex items-center gap-2 text-[13px] text-slate-500">
+                  <CircleDashed className="h-4 w-4 flex-shrink-0 text-slate-400" />
+                  Keyingisi: <span className="font-semibold text-[#0F1B3D]">{next.stage_name}</span>
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* What is still missing */}
+          <section className={ui.card}>
+            <div className={ui.cardHeader}>
+              <div>
+                <h3 className={ui.cardTitle}>Hujjatlar</h3>
+                <p className={ui.cardSubtitle}>
+                  {missingDocs.length === 0 ? 'Barcha hujjatlar topshirildi' : `${missingDocs.length} ta hujjat hali topshirilmagan`}
+                </p>
+              </div>
+              <Link to="/student/documents" className={`${ui.secondaryButton} group`}>
+                Hammasi
+                <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+            {missingDocs.length > 0 && (
+              <ul className="divide-y divide-[#F1F4FA]">
+                {missingDocs.slice(0, 5).map((name) => (
+                  <li key={name} className="flex items-center gap-3 px-5 py-3 text-[14px]">
+                    <span className="h-2 w-2 flex-shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">{name}</span>
+                  </li>
+                ))}
+                {missingDocs.length > 5 && (
+                  <li className="px-5 py-3 text-[13px] text-slate-500">va yana {missingDocs.length - 5} ta</li>
+                )}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div className="space-y-5">
+          <ProfileCard student={currentStudent} displayName={user?.full_name || currentStudent.full_name} />
+
+          {/* Money, briefly */}
+          <section className={`${ui.card} p-5`}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className={ui.cardTitle}>Shartnoma</h3>
+              <Link to="/student/payments" className="text-[13px] font-semibold text-[#1A47B8] hover:underline">
+                Batafsil
+              </Link>
+            </div>
+            {contract ? (
+              <>
+                <p className="mt-1 truncate text-[13px] text-slate-500">{contract.tariff_name || currentStudent.program}</p>
+                <p className="mt-3 text-[13px] text-slate-500">
+                  <span className="text-[22px] font-extrabold tabular-nums text-[#0F1B3D]">{formatCurrency(paidTotal)}</span>
+                  {' '}/ {formatCurrency(contractTotal)}
+                </p>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EDF1F7]">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out"
+                    style={{ width: `${contractTotal > 0 ? Math.min(100, Math.round((paidTotal / contractTotal) * 100)) : 0}%` }}
+                  />
+                </div>
+                <p className={`mt-2 text-[13px] font-semibold ${remaining === 0 && contractTotal > 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {remaining === 0 && contractTotal > 0 ? 'To‘liq to‘langan' : `Qoldiq: ${formatCurrency(remaining)}`}
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-[13px] text-slate-500">Shartnoma hali tuzilmagan. Konsultantingizga murojaat qiling.</p>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {tariffModal}
+    </div>
+  );
+};
+
+/** Photo, code and consultant. The photo is the students-row avatar staff see. */
+const ProfileCard: React.FC<{ student: Student; displayName: string }> = ({ student, displayName }) => {
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-
-  const pendingRequest = currentStudent
-    ? (tariffRequests || []).find((r) => r && r.student_id === currentStudent.id && r.status === 'PENDING')
-    : null;
+  const [uploading, setUploading] = useState(false);
+  const path = (student as any)?.avatar_url as string | undefined;
 
   // avatar_url holds a storage path in a private bucket, so it has to be
   // exchanged for a signed URL before it can be rendered.
   useEffect(() => {
     let cancelled = false;
-    const path = (currentStudent as any)?.avatar_url;
     if (!path) {
       setAvatarUrl(null);
       return;
@@ -93,41 +379,14 @@ export const StudentDashboard: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [currentStudent]);
+  }, [path]);
 
-  useEffect(() => {
-    if (location.pathname.includes('/progress')) {
-      setActiveTab('roadmap');
-      const elem = document.getElementById('student-tab-section');
-      if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-    } else if (location.pathname.includes('/documents')) {
-      setActiveTab('documents');
-      const elem = document.getElementById('student-tab-section');
-      if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-    } else if (location.pathname.includes('/payments')) {
-      setActiveTab('payments');
-      const elem = document.getElementById('student-tab-section');
-      if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-    } else if (location.pathname.includes('/kdb-bank')) {
-      setActiveTab('kdb-bank');
-      const elem = document.getElementById('student-tab-section');
-      if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, [location.pathname]);
-
-  const handleOpenVisaPortal = () => {
-    window.open('https://www.visa.go.kr/openPage.do?MENU_ID=10301', '_blank', 'noopener,noreferrer');
-  };
-
-  // Handle Photo Upload
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !currentStudent) return;
-
+    e.target.value = '';
+    if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      alert('Rasm hajmi 5MB dan oshmasligi kerak!');
+      alert('Rasm hajmi 5MB dan oshmasligi kerak.');
       return;
     }
     if (!isSupabaseConfigured() || !supabase) {
@@ -135,268 +394,163 @@ export const StudentDashboard: React.FC = () => {
       return;
     }
 
-    // The storage policies parse the first path segment, so it must be the
-    // student id.
-    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-    const path = await uploadAvatarFile(file, `${currentStudent.id}/avatar.${ext}`);
-    if (!path) {
-      alert('Rasm yuklanmadi. Qaytadan urinib ko‘ring.');
-      return;
-    }
-
-    // Show it immediately via a signed URL; persist the path, never the URL.
-    setAvatarUrl(await getSignedAvatarUrl(path));
-    const { error } = await supabase.from('students').update({ avatar_url: path }).eq('id', currentStudent.id);
-    if (error) {
-      console.error('[StudentDashboard] Avatarni saqlashda xatolik:', error.message);
-      alert('Rasm yuklandi, lekin profilga bog‘lanmadi.');
+    setUploading(true);
+    try {
+      // The storage policies parse the first path segment, so it must be the
+      // student id.
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+      const newPath = await uploadAvatarFile(file, `${student.id}/avatar.${ext}`);
+      if (!newPath) {
+        alert('Rasm yuklanmadi. Qaytadan urinib ko‘ring.');
+        return;
+      }
+      // Show it immediately via a signed URL; persist the path, never the URL.
+      setAvatarUrl(await getSignedAvatarUrl(newPath));
+      const { error } = await supabase.from('students').update({ avatar_url: newPath }).eq('id', student.id);
+      if (error) {
+        console.error('[StudentDashboard] Avatarni saqlashda xatolik:', error.message);
+        alert('Rasm yuklandi, lekin profilga bog‘lanmadi.');
+      }
+    } finally {
+      setUploading(false);
     }
   };
 
-  if (!currentStudent) {
-    return (
-      <div className="p-6 bg-white rounded-2xl border border-slate-200 text-center text-slate-500">
-        Talaba ma’lumotlari yuklanmoqda...
+  return (
+    <section className={`${ui.card} p-5`}>
+      <div className="flex items-center gap-4">
+        <input type="file" ref={inputRef} accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={uploading}
+          className="group relative h-16 w-16 flex-shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-[#EEF2FC] text-[18px] font-bold text-[#1A47B8] transition-transform duration-150 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 disabled:cursor-wait"
+          title="Rasmni almashtirish"
+          aria-label="Profil rasmini almashtirish"
+        >
+          {avatarUrl ? (
+            <img key={avatarUrl} src={avatarUrl} alt="" className="animate-fade-in h-full w-full object-cover" />
+          ) : (
+            <span className="grid h-full w-full place-items-center">{initials(displayName)}</span>
+          )}
+          <span
+            className={`absolute inset-0 grid place-items-center bg-[#0F1B3D]/55 text-white transition-opacity duration-200 ${
+              uploading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+            }`}
+          >
+            {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
+          </span>
+        </button>
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-bold">{displayName}</p>
+          <p className="font-mono text-[12px] text-slate-500">{student.student_code}</p>
+        </div>
       </div>
+      <dl className="mt-4 space-y-2 border-t border-[#EDF1F7] pt-4 text-[13px]">
+        <div className="flex justify-between gap-3">
+          <dt className="text-slate-500">Konsultant</dt>
+          <dd className="truncate text-right font-semibold">{student.consultant_name || 'Biriktirilmagan'}</dd>
+        </div>
+        {student.desired_major && (
+          <div className="flex justify-between gap-3">
+            <dt className="text-slate-500">Yo‘nalish</dt>
+            <dd className="truncate text-right font-semibold">{student.desired_major}</dd>
+          </div>
+        )}
+      </dl>
+    </section>
+  );
+};
+
+const ContractCard: React.FC<{ contract: Contract | null; program?: string }> = ({ contract, program }) => {
+  if (!contract) {
+    return (
+      <section className={`${ui.card} px-6 py-10 text-center`}>
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
+          <FileText className="h-6 w-6" />
+        </span>
+        <p className="mt-3 text-[15px] font-semibold">Shartnoma hali tuzilmagan</p>
+        <p className="mt-1 text-[13px] text-slate-500">Konsultantingizga murojaat qiling.</p>
+      </section>
     );
   }
 
-  // Exact Financial Calculator Logic (Contract Amount - Paid Amount)
-  // No contract means nothing is owed. This defaulted to 1800, so a student
-  // without an agreement was shown a debt that had never been agreed.
-  const contractTotal = contract?.contract_amount ?? 0;
-  const paidTotal = contract?.paid_amount ?? 0;
-  const remainingTotal = Math.max(0, contractTotal - paidTotal);
-  const hasContract = !!contract;
-  const isFullyPaid = hasContract && contractTotal > 0 && remainingTotal === 0;
+  const total = contract.contract_amount ?? 0;
+  const paid = contract.paid_amount ?? 0;
+  const remaining = Math.max(0, total - paid);
+  const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+  const fullyPaid = total > 0 && remaining === 0;
 
   return (
-    <div className="space-y-6 font-sans">
-      {/* Student Welcome Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-6 shadow-xl border border-slate-800">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            {/* Clickable Photo Upload Avatar */}
-            <div className="relative group">
-              <input
-                type="file"
-                ref={avatarInputRef}
-                accept="image/*"
-                onChange={handlePhotoUpload}
-                className="hidden"
-              />
-              <div
-                onClick={() => avatarInputRef.current?.click()}
-                className="flex h-20 w-20 items-center justify-center rounded-2xl bg-slate-950 text-sky-400 font-extrabold text-2xl shadow-lg border-2 border-sky-400/60 overflow-hidden cursor-pointer relative transition-transform hover:scale-105"
-                title="Rasmni alishtirish uchun bosing"
-              >
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt="Talaba surati" className="h-full w-full object-cover" />
-                ) : (
-                  <GraduationCap className="w-5 h-5" />
-                )}
-                {/* Overlay Camera Icon on Hover */}
-                <div className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity">
-                  <Camera className="w-5 h-5 text-sky-400" />
-                  <span className="text-[9px] font-bold mt-0.5">Yuklash</span>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-sky-300 uppercase tracking-wider bg-sky-400/20 px-2.5 py-0.5 rounded-full border border-sky-400/30">
-                  Talaba Kabineti
-                </span>
-              </div>
-              {/* Clear Bright White Student Name */}
-              <h2 className="text-2xl font-black mt-1 text-white tracking-wide drop-shadow-md">
-                {user?.full_name || currentStudent.full_name}
-              </h2>
-              <p className="text-xs text-slate-300 mt-0.5 font-medium">
-                {currentStudent.program} | {currentStudent.desired_university || 'Koreya Universitetlari'}
-              </p>
-            </div>
-          </div>
-
-          {/* Actions Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <Button
-              variant="outline"
-              size="md"
-              type="button"
-              onClick={() => {
-                if (pendingRequest) {
-                  alert(
-                    'Sizning tarif o‘zgartirish so‘rovingiz allaqachon ko‘rib chiqilmoqda. ' +
-                      'Javobni kuting.'
-                  );
-                  return;
-                }
-                setIsTariffModalOpen(true);
-              }}
-              icon={<RefreshCw className={`w-4 h-4 text-sky-400 ${pendingRequest ? 'animate-spin' : ''}`} />}
-              className="bg-slate-900/90 border-sky-400/50 text-sky-300 font-bold hover:bg-slate-800 text-xs py-2.5"
-            >
-              {pendingRequest ? 'So‘rov Yuborildi (Kutilmoqda)' : 'Tarifimni O‘zgartirish So‘rovi'}
-            </Button>
-
-            <Button
-              variant="success"
-              size="md"
-              type="button"
-              onClick={handleOpenVisaPortal}
-              icon={<Globe className="w-4 h-4" />}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg shadow-emerald-950/40 text-xs py-2.5"
-            >
-              Viza Natijasini Tekshirish
-            </Button>
-          </div>
+    <section className={ui.card}>
+      <div className={ui.cardHeader}>
+        <div className="min-w-0">
+          <h3 className={`${ui.cardTitle} truncate`}>{contract.tariff_name || program}</h3>
+          <p className={ui.cardSubtitle}>
+            Shartnoma <span className="font-mono">{contract.contract_code}</span>
+            {contract.contract_date ? `, ${formatDate(contract.contract_date)}` : ''}
+          </p>
         </div>
-      </div>
-
-      {/* Financial & Contract Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase text-slate-400">Shartnoma Summasi</span>
-            <span className="text-[9px] font-extrabold text-dongeun-royal bg-blue-50 px-2 py-0.5 rounded">
-              {contract?.tariff_name || currentStudent.program}
-            </span>
-          </div>
-          <div className="text-xl font-black text-slate-900 mt-1">{formatCurrency(contractTotal)}</div>
-          <div className="text-xs text-slate-500 mt-0.5">
-            {hasContract
-              ? `Shartnoma kodi: ${contract?.contract_code || '-'}`
-              : 'Shartnoma hali tuzilmagan - konsultantingizga murojaat qiling'}
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="text-[10px] font-bold uppercase text-slate-400">To‘langan Summa</div>
-          <div className="text-xl font-black text-emerald-600 mt-1">{formatCurrency(paidTotal)}</div>
-          <div className="text-xs text-emerald-700 font-semibold mt-0.5">
-            Status:{' '}
-            {!hasContract
-              ? 'Shartnoma tuzilmagan'
-              : isFullyPaid
-              ? 'To‘liq to‘langan'
-              : contract?.payment_status || 'To‘lanmagan'}
-          </div>
-        </div>
-
-        <div className={`bg-white p-4 rounded-xl border shadow-xs ${isFullyPaid ? 'border-emerald-200 bg-emerald-50/20' : 'border-amber-200 bg-amber-50/20'}`}>
-          <div className={`text-[10px] font-bold uppercase ${isFullyPaid ? 'text-emerald-800' : 'text-amber-900'}`}>
-            To‘lanishi Kerak (Qoldiq Balans)
-          </div>
-          <div className={`text-xl font-black mt-1 ${isFullyPaid ? 'text-emerald-600' : 'text-amber-600'}`}>
-            {formatCurrency(remainingTotal)}
-          </div>
-          <div className="text-xs text-slate-500 mt-0.5">
-            (To‘lanishi kerak bo‘lgan qoldiq summa)
-          </div>
-        </div>
-      </div>
-
-      {/* Tabs Selection (Including KDB Bank Sho't Ma'lumotlari) */}
-      <div id="student-tab-section" className="flex border-b border-slate-200 space-x-2 sm:space-x-4 bg-white px-4 rounded-t-xl overflow-x-auto whitespace-nowrap">
-        <button
-          type="button"
-          onClick={() => setActiveTab('roadmap')}
-          className={`py-3 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer flex-shrink-0 ${
-            activeTab === 'roadmap'
-              ? 'border-dongeun-royal text-dongeun-royal'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ring-inset ${
+            fullyPaid ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20'
           }`}
         >
-          <Layers className="w-4 h-4" />
-          <span>16-Bosqich Yo‘l Xaritasi</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('documents')}
-          className={`py-3 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer flex-shrink-0 ${
-            activeTab === 'documents'
-              ? 'border-dongeun-royal text-dongeun-royal'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>Hujjatlarim ({docs.filter((d) => d && d.status === 'Verified').length}/{docs.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('payments')}
-          className={`py-3 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer flex-shrink-0 ${
-            activeTab === 'payments'
-              ? 'border-dongeun-royal text-dongeun-royal'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
-          }`}
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>To‘lovlar & Shartnoma</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('kdb-bank')}
-          className={`py-3 text-xs font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer flex-shrink-0 ${
-            activeTab === 'kdb-bank'
-              ? 'border-dongeun-royal text-dongeun-royal'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
-          }`}
-        >
-          <Landmark className="w-4 h-4 text-sky-600" />
-          <span>KDB Bank Sho‘t Ma’lumotlari</span>
-        </button>
+          {fullyPaid ? 'To‘liq to‘langan' : contract.payment_status || 'To‘lanmagan'}
+        </span>
       </div>
-
-      {/* Tab Panels */}
-      <div className="bg-white p-5 rounded-b-xl border-x border-b border-slate-200 shadow-xs">
-        {activeTab === 'roadmap' && <RoadmapTracker roadmap={roadmap} canEdit={false} />}
-        {activeTab === 'documents' && (
-          <DocumentChecklist
-            documents={docs}
-            canEdit={false}
-            onUpdateStatus={(docType, status, notes, fileName) =>
-              updateDocumentStatus &&
-              updateDocumentStatus(currentStudent.id, docType, status, notes, user?.full_name, fileName)
-            }
-          />
-        )}
-        {activeTab === 'payments' && (
-          <div className="space-y-4 text-xs">
-            <h3 className="text-sm font-extrabold text-slate-900">Barcha Amalga Oshirilgan To‘lovlar:</h3>
-            <div className="divide-y divide-slate-100">
-              {studentPayments.length > 0 ? (
-                studentPayments.map((p) => (
-                  <div key={p.id} className="py-2.5 flex items-center justify-between">
-                    <div>
-                      <div className="font-bold text-slate-900">{p.payment_method}</div>
-                      <div className="text-[10px] text-slate-400">{formatDate(p.payment_date)} | Kvitansiya: {p.receipt_ref}</div>
-                    </div>
-                    <div className="text-right font-black text-emerald-600 text-sm">${p.amount} USD</div>
-                  </div>
-                ))
-              ) : (
-                <div className="py-4 text-slate-400 italic">Hali to‘lovlar amalga oshirilmagan.</div>
-              )}
-            </div>
+      <div className="p-5">
+        <dl className="grid grid-cols-3 gap-3">
+          <div>
+            <dt className="text-[13px] text-slate-500">Shartnoma</dt>
+            <dd className="mt-0.5 text-[20px] font-extrabold tabular-nums">{formatCurrency(total)}</dd>
           </div>
-        )}
-        {activeTab === 'kdb-bank' && <KdbBankInfoPage embedded />}
+          <div>
+            <dt className="text-[13px] text-slate-500">To‘langan</dt>
+            <dd className="mt-0.5 text-[20px] font-extrabold tabular-nums text-emerald-700">{formatCurrency(paid)}</dd>
+          </div>
+          <div>
+            <dt className="text-[13px] text-slate-500">Qoldiq</dt>
+            <dd className={`mt-0.5 text-[20px] font-extrabold tabular-nums ${fullyPaid ? 'text-emerald-700' : 'text-amber-700'}`}>
+              {formatCurrency(remaining)}
+            </dd>
+          </div>
+        </dl>
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]">
+          <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-2 text-[13px] text-slate-500 tabular-nums">{pct}% to‘langan</p>
       </div>
-
-      {/* Tariff Change Request Modal */}
-      <TariffChangeRequestModal
-        isOpen={isTariffModalOpen}
-        onClose={() => setIsTariffModalOpen(false)}
-        studentId={currentStudent.id}
-        studentName={currentStudent.full_name}
-        currentPackage={contract?.tariff_name || currentStudent.program}
-      />
-    </div>
+    </section>
   );
 };
+
+const PaymentsCard: React.FC<{ payments: Payment[] }> = ({ payments }) => (
+  <section className={ui.card}>
+    <div className={ui.cardHeader}>
+      <div>
+        <h3 className={ui.cardTitle}>To‘lovlar tarixi</h3>
+        <p className={ui.cardSubtitle}>{payments.length > 0 ? `${payments.length} ta to‘lov` : 'Hali to‘lov yo‘q'}</p>
+      </div>
+      <Receipt className="h-5 w-5 text-slate-300" aria-hidden="true" />
+    </div>
+    {payments.length > 0 ? (
+      <ul className="divide-y divide-[#F1F4FA]">
+        {payments.map((p) => (
+          <li key={p.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold">{p.payment_method}</p>
+              <p className="text-[12px] text-slate-500">
+                {formatDate(p.payment_date)}
+                {p.receipt_ref ? `, kvitansiya ${p.receipt_ref}` : ''}
+              </p>
+            </div>
+            <p className="flex-shrink-0 text-[15px] font-extrabold tabular-nums text-emerald-700">{formatCurrency(p.amount)}</p>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className="px-5 py-8 text-center text-[13px] text-slate-500">To‘lov qilinganda shu yerda ko‘rinadi.</p>
+    )}
+  </section>
+);
