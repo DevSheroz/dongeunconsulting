@@ -1,7 +1,7 @@
 import React from 'react';
 import { RoadmapStage, StageStatus } from '../../types';
-import { getStageStatusColor, formatDate } from '../../utils/formatters';
-import { Layers } from 'lucide-react';
+import { formatDate } from '../../utils/formatters';
+import { AlertTriangle, Check } from 'lucide-react';
 
 interface RoadmapTrackerProps {
   roadmap?: RoadmapStage[];
@@ -9,122 +9,113 @@ interface RoadmapTrackerProps {
   canEdit?: boolean;
 }
 
+const STATUS_STYLE: Record<StageStatus, { dot: string; badge: string; line: string }> = {
+  Tugallangan: { dot: 'bg-emerald-600 text-white', badge: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20', line: 'bg-emerald-500' },
+  Jarayonda: { dot: 'bg-[#1A47B8] text-white ring-4 ring-[#1A47B8]/15', badge: 'bg-[#EEF2FC] text-[#1A47B8] ring-[#1A47B8]/20', line: 'bg-[#E3E8F2]' },
+  'Muammo mavjud': { dot: 'bg-[#B3263A] text-white', badge: 'bg-[#FCEEF0] text-[#9B1C2E] ring-[#B3263A]/20', line: 'bg-[#E3E8F2]' },
+  Boshlanmagan: { dot: 'bg-white text-slate-500 ring-1 ring-inset ring-[#D8E0EF]', badge: 'bg-slate-100 text-slate-600 ring-slate-500/20', line: 'bg-[#E3E8F2]' },
+};
+
+const STATUSES: StageStatus[] = ['Boshlanmagan', 'Jarayonda', 'Tugallangan', 'Muammo mavjud'];
+
+/** The 16-stage path from first consultation to studying in Korea, as a timeline. */
 export const RoadmapTracker: React.FC<RoadmapTrackerProps> = ({
   roadmap = [],
   onUpdateStage,
   canEdit = false,
 }) => {
   const safeRoadmap = Array.isArray(roadmap) ? roadmap : [];
+  const total = safeRoadmap.length || 16;
   const completedCount = safeRoadmap.filter((r) => r && r.status === 'Tugallangan').length;
-  const overallProgress = Math.round((completedCount / 16) * 100);
+  const overallProgress = Math.round((completedCount / total) * 100);
+  const current = safeRoadmap.find((r) => r.status === 'Jarayonda') || safeRoadmap.find((r) => r.status !== 'Tugallangan');
 
   return (
-    <div className="space-y-6">
-      {/* Overall Progress Banner */}
-      <div className="bg-gradient-to-r from-dongeun-navy via-slate-900 to-dongeun-royal text-white p-5 rounded-2xl shadow-xl border border-slate-800">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest">
-              <Layers className="w-4 h-4 text-sky-400" />
-              <span>16-Bosqichli Koreya Konsultatsiya Yo‘l Xaritasi</span>
-            </div>
-            <h3 className="text-lg font-black mt-1 text-white">Talabaning Umumiy Tayyorgarlik Jarayoni</h3>
-            <p className="text-xs text-slate-300 mt-1">
-              Boshlang‘ich konsultatsiyadan Koreyaga yetib borib o‘qishni boshlashgacha
-            </p>
-          </div>
-          <div className="flex items-center gap-3 bg-white/10 p-3 rounded-xl backdrop-blur-xs border border-white/20">
-            <div className="text-right">
-              <div className="text-2xl font-black text-white">{overallProgress}%</div>
-              <div className="text-[10px] text-slate-300 font-semibold uppercase">Bajarilgan</div>
-            </div>
-            <div className="w-12 h-12 rounded-full border-4 border-sky-400 flex items-center justify-center font-bold text-xs">
-              {completedCount}/16
-            </div>
-          </div>
+    <div className="font-display space-y-5 text-[#0F1B3D]">
+      {/* Progress */}
+      <div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-[15px] font-bold">
+            <span className="text-[22px] font-extrabold tabular-nums text-[#1A47B8]">{overallProgress}%</span> tayyor
+          </p>
+          <p className="text-[13px] text-slate-500 tabular-nums">
+            {completedCount} / {total} bosqich tugallandi
+            {current && completedCount < total ? `, hozir: ${current.stage_name}` : ''}
+          </p>
         </div>
-
-        {/* Overall Progress Bar */}
-        <div className="w-full bg-slate-800 h-3 rounded-full overflow-hidden mt-4 border border-slate-700">
-          <div
-            className="bg-gradient-to-r from-emerald-500 to-sky-400 h-full rounded-full transition-all duration-500"
-            style={{ width: `${overallProgress}%` }}
-          />
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]">
+          <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${overallProgress}%` }} />
         </div>
       </div>
 
-      {/* 16 Stages Grid / List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {safeRoadmap.map((stage) => (
-          <div
-            key={stage.stage_number}
-            className={`p-4 rounded-xl border transition-all duration-200 ${
-              stage.status === 'Tugallangan'
-                ? 'bg-emerald-50/40 border-emerald-200'
-                : stage.status === 'Jarayonda'
-                ? 'bg-blue-50/40 border-blue-300 shadow-sm ring-1 ring-blue-200'
-                : stage.status === 'Muammo mavjud'
-                ? 'bg-red-50/40 border-red-200'
-                : 'bg-white border-slate-200'
-            }`}
-          >
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
+      {/* Timeline */}
+      <ol className="relative">
+        {safeRoadmap.map((stage, i) => {
+          const style = STATUS_STYLE[stage.status] || STATUS_STYLE.Boshlanmagan;
+          const last = i === safeRoadmap.length - 1;
+          return (
+            <li key={stage.stage_number} className="relative flex gap-4 pb-4 last:pb-0">
+              {!last && (
                 <span
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                    stage.status === 'Tugallangan'
-                      ? 'bg-emerald-600 text-white'
-                      : stage.status === 'Jarayonda'
-                      ? 'bg-dongeun-royal text-white animate-pulse'
-                      : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {stage.stage_number}
-                </span>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900">{stage.stage_name}</h4>
-                  <p className="text-[10px] text-slate-500">So‘nggi yangilanish: {formatDate(stage.updated_at)}</p>
-                </div>
-              </div>
-
-              {/* Status Badge */}
+                  aria-hidden="true"
+                  className={`absolute left-[15px] top-8 bottom-0 w-0.5 rounded-full transition-colors duration-300 ${style.line}`}
+                />
+              )}
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getStageStatusColor(
-                  stage.status
-                )}`}
+                className={`relative z-[1] grid h-8 w-8 flex-shrink-0 place-items-center rounded-full text-[12px] font-bold tabular-nums transition-colors duration-300 ${style.dot}`}
               >
-                {stage.status}
+                {stage.status === 'Tugallangan' ? (
+                  <Check className="h-4 w-4" />
+                ) : stage.status === 'Muammo mavjud' ? (
+                  <AlertTriangle className="h-4 w-4" />
+                ) : (
+                  stage.stage_number
+                )}
               </span>
-            </div>
 
-            {/* Stage Progress Slider or Edit Controls */}
-            {canEdit && onUpdateStage && (
-              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                <select
-                  value={stage.status}
-                  onChange={(e) =>
-                    onUpdateStage(
-                      stage.stage_number,
-                      e.target.value as StageStatus,
-                      e.target.value === 'Tugallangan' ? 100 : e.target.value === 'Jarayonda' ? 50 : 0
-                    )
-                  }
-                  className="text-xs bg-slate-50 border border-slate-300 rounded px-2 py-1 font-semibold text-slate-800"
-                >
-                  <option value="Boshlanmagan">Boshlanmagan</option>
-                  <option value="Jarayonda">Jarayonda</option>
-                  <option value="Tugallangan">Tugallangan</option>
-                  <option value="Muammo mavjud">Muammo mavjud</option>
-                </select>
-
-                <div className="flex items-center gap-1 text-xs font-mono font-bold text-slate-700">
-                  <span>{stage.percentage}%</span>
+              <div
+                className={`flex min-w-0 flex-1 flex-col gap-2 rounded-xl px-3.5 py-2.5 transition-colors duration-300 sm:flex-row sm:items-center sm:justify-between ${
+                  stage.status === 'Jarayonda' ? 'bg-[#F5F7FB] ring-1 ring-inset ring-[#1A47B8]/15' : ''
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className={`text-[14px] leading-snug ${stage.status === 'Boshlanmagan' ? 'font-medium text-slate-600' : 'font-semibold'}`}>
+                    {stage.stage_name}
+                  </p>
+                  <p className="text-[12px] text-slate-400">Yangilangan: {formatDate(stage.updated_at)}</p>
                 </div>
+
+                {canEdit && onUpdateStage ? (
+                  <label className="flex-shrink-0">
+                    <span className="sr-only">{stage.stage_name} holati</span>
+                    <select
+                      value={stage.status}
+                      onChange={(e) =>
+                        onUpdateStage(
+                          stage.stage_number,
+                          e.target.value as StageStatus,
+                          e.target.value === 'Tugallangan' ? 100 : e.target.value === 'Jarayonda' ? 50 : 0
+                        )
+                      }
+                      className={`h-8 cursor-pointer rounded-lg border-0 px-2.5 pr-7 text-[12px] font-semibold ring-1 ring-inset transition-colors focus:outline-none focus:ring-2 focus:ring-[#1A47B8]/40 ${style.badge}`}
+                    >
+                      {STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <span className={`flex-shrink-0 self-start rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ring-inset sm:self-auto ${style.badge}`}>
+                    {stage.status}
+                  </span>
+                )}
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 };

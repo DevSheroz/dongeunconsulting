@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal } from '../common/Modal';
-import { Input } from '../common/Input';
-import { Button } from '../common/Button';
+import { initials, ui } from '../layout/admin/adminUi';
 import { Student } from '../../types';
 import { generateReceiptRef } from '../../utils/formatters';
 import { CheckCircle2, CreditCard, DollarSign, Receipt } from 'lucide-react';
@@ -52,13 +51,18 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     setNotes('To‘lov qabul qilindi');
   }, [isOpen]);
 
-  const resolvedId = student?.id || studentId || 's-201';
+  // No made-up fallbacks: a payment must belong to a real student.
+  const resolvedId = student?.id || studentId || '';
   const resolvedName = student?.full_name || studentName || 'Talaba';
-  const resolvedCode = student?.student_code || 'DE-2026';
-  const resolvedProgram = student?.program || 'BAKALAVR';
+  const resolvedCode = student?.student_code || '';
+  const resolvedProgram = student?.program || '';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!resolvedId) {
+      alert('Avval talabani tanlang.');
+      return;
+    }
     if (!amount || Number(amount) <= 0) {
       alert('Iltimos, to‘g‘ri to‘lov summasini kiriting!');
       return;
@@ -79,94 +83,115 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     onClose();
   };
 
+  const METHODS: { value: typeof paymentMethod; label: string }[] = [
+    { value: 'Naqd', label: 'Naqd' },
+    { value: 'Karta', label: 'Karta / terminal' },
+    { value: 'Bank O‘tkazmasi', label: 'Bank o‘tkazmasi' },
+    { value: 'Boshqa', label: 'Boshqa' },
+  ];
+  const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={<><CreditCard className="w-4 h-4 text-dongeun-royal flex-shrink-0" /> To‘lov Qabul Qilish - {resolvedName}</>}
-      maxWidth="md"
+      title={
+        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700">
+            <CreditCard className="h-4 w-4" />
+          </span>
+          <span className="truncate">To‘lov qabul qilish</span>
+        </span>
+      }
+      maxWidth="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs text-slate-800">
-        {/* Student Code & Program Card */}
-        <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 flex items-center justify-between">
-          <div>
-            <div className="text-[10px] text-sky-400 font-bold uppercase tracking-wider">
-              Talaba kodi: {resolvedCode}
-            </div>
-            <h4 className="text-sm font-black text-white mt-0.5">{resolvedName}</h4>
-            <p className="text-[11px] text-slate-300 mt-0.5">{resolvedProgram}</p>
-          </div>
-          <div className="bg-emerald-500/20 text-emerald-300 font-extrabold px-3 py-1 rounded-full border border-emerald-500/40 text-xs">
-            Konsultant Kassasi
+      <form onSubmit={handleSubmit} className="font-display space-y-4 text-[#0F1B3D]">
+        <div className="flex items-center gap-3 rounded-2xl bg-[#F5F7FB] px-4 py-3">
+          <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-[#1A47B8] text-[13px] font-bold text-white">
+            {initials(resolvedName)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-bold">{resolvedName}</p>
+            <p className="truncate text-[13px] text-slate-500">{[resolvedCode, resolvedProgram].filter(Boolean).join(', ')}</p>
           </div>
         </div>
 
-        {/* Amount Input */}
-        <Input
-          label="Qabul Qilingan Summa ($ USD)"
-          type="number"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value ? Number(e.target.value) : '')}
-          placeholder="600"
-          icon={<DollarSign className="w-4 h-4 text-emerald-600" />}
-          required
-          className="font-black text-sm text-emerald-700 bg-white"
-        />
-
-        {/* Payment Method Select */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-            To‘lov Usuli
-          </label>
-          <select
-            value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value as any)}
-            className="w-full text-xs rounded-lg border border-slate-300 bg-white p-2.5 text-slate-900 font-semibold focus:border-dongeun-royal focus:outline-none"
-          >
-            <option value="Naqd">Naqd Pul (Kassa)</option>
-            <option value="Bank O‘tkazmasi">Bank O‘tkazmasi (Rasmiy)</option>
-            <option value="Karta">Terminal / Bank Kartasi</option>
-            <option value="Boshqa">Boshqa To‘lov Usuli</option>
-          </select>
+          <label htmlFor="pay-amount" className={label}>Summa (USD)</label>
+          <div className="relative">
+            <DollarSign className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-emerald-600" />
+            <input
+              id="pay-amount"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              required
+              autoFocus
+              value={amount}
+              onChange={(e) => setAmount(e.target.value ? Number(e.target.value) : '')}
+              placeholder="600"
+              className={`${ui.input} h-12 pl-10 text-[18px] font-bold tabular-nums`}
+            />
+          </div>
         </div>
 
-        {/* Receipt Ref */}
-        <Input
-          label="Kvitansiya / Chek Raqami"
-          value={receiptRef}
-          onChange={(e) => setReceiptRef(e.target.value)}
-          icon={<Receipt className="w-4 h-4 text-slate-400" />}
-          className="font-mono"
-          required
-        />
-
-        {/* Notes */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-            Qo‘shimcha Izoh (Kassa Izohi)
+          <span className={label}>To‘lov usuli</span>
+          <div role="radiogroup" aria-label="To‘lov usuli" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {METHODS.map((m) => {
+              const active = paymentMethod === m.value;
+              return (
+                <button
+                  key={m.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setPaymentMethod(m.value)}
+                  className={`inline-flex h-10 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl px-2 text-[13px] font-semibold transition-colors active:scale-[0.97] ${
+                    active ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:ring-[#1A47B8]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="pay-ref" className={label}>Kvitansiya raqami</label>
+          <div className="relative">
+            <Receipt className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input id="pay-ref" required value={receiptRef} onChange={(e) => setReceiptRef(e.target.value)} className={`${ui.input} pl-9 font-mono`} />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="pay-notes" className={label}>
+            Izoh <span className="font-normal text-slate-400">(ixtiyoriy)</span>
           </label>
           <textarea
+            id="pay-notes"
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="1-qism 50% to‘lov topshirildi..."
-            className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-900 focus:border-dongeun-royal focus:outline-none"
+            placeholder="Masalan: 1-qism, 50% to‘lov"
+            className={`${ui.input} h-auto py-2.5`}
           />
         </div>
 
-        {/* Submit Actions */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-          <span className="text-[10px] text-slate-400 font-semibold italic">
-            To‘lov markaziy Supabase bazasiga avtomatik sinxronlanadi.
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" type="button" onClick={onClose}>
-              Bekor qilish
-            </Button>
-            <Button variant="success" type="submit" icon={<CheckCircle2 className="w-4 h-4" />}>
-              To‘lovni Saqlash
-            </Button>
-          </div>
+        <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+          <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
+            Bekor qilish
+          </button>
+          <button
+            type="submit"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-4 text-[14px] font-bold text-white transition-[background-color,transform] duration-150 hover:bg-emerald-700 active:scale-[0.97] focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/30"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            To‘lovni saqlash
+          </button>
         </div>
       </form>
     </Modal>

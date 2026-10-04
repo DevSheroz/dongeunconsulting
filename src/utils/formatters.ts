@@ -56,7 +56,7 @@ export const getStageStatusColor = (status: StageStatus): string => {
     case 'Boshlanmagan':
       return 'bg-slate-100 text-slate-600 border-slate-200';
     case 'Jarayonda':
-      return 'bg-blue-100 text-blue-700 border-blue-300 animate-pulse';
+      return 'bg-blue-100 text-blue-700 border-blue-300';
     case 'Tugallangan':
       return 'bg-emerald-100 text-emerald-800 border-emerald-300';
     case 'Muammo mavjud':

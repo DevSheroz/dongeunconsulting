@@ -1,7 +1,7 @@
 import React from 'react';
 import { DocumentItem, DocumentStatus } from '../../types';
 import { formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
-import { CheckCircle2, Clock, FileCheck, ShieldCheck } from 'lucide-react';
+import { Check, Clock, ShieldCheck } from 'lucide-react';
 
 interface DocumentChecklistProps {
   documents?: DocumentItem[];
@@ -9,195 +9,106 @@ interface DocumentChecklistProps {
   canEdit?: boolean;
 }
 
+const isSubmitted = (d?: DocumentItem) => d?.status === 'Verified' || d?.status === 'Uploaded';
+
+/** The 14 required documents, each submitted or not. */
 export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
   documents = [],
   onUpdateStatus,
   canEdit = false,
 }) => {
   const safeDocs = Array.isArray(documents) ? documents : [];
+  const total = OFFICIAL_DOCUMENT_TYPES.length;
 
-  // Calculate counts for Topshirildi (Verified / Uploaded) vs Hali topshirmadi (Required / Pending)
-  const submittedCount = safeDocs.filter((d) => d && (d.status === 'Verified' || d.status === 'Uploaded')).length;
-  const pendingCount = OFFICIAL_DOCUMENT_TYPES.length - submittedCount;
+  // Matched by type, not by position, so a reordered list cannot pair a
+  // document with the wrong status. Position stays as the fallback.
+  const docFor = (name: string, idx: number): DocumentItem =>
+    safeDocs.find((d) => d?.doc_type === name) ||
+    safeDocs[idx] || {
+      id: `doc_${idx}`,
+      student_id: '',
+      doc_type: name,
+      status: 'Required',
+      updated_at: new Date().toISOString(),
+    };
+
+  const submittedCount = OFFICIAL_DOCUMENT_TYPES.filter((name, idx) => isSubmitted(docFor(name, idx))).length;
+  const pct = Math.round((submittedCount / total) * 100);
 
   return (
-    <div className="space-y-4">
-      {/* Security Notice */}
-      <div className="bg-slate-900 text-white p-3.5 sm:p-4 rounded-xl border border-slate-800 flex items-start gap-3 shadow-md">
-        <ShieldCheck className="w-5 h-5 text-dongeun-gold flex-shrink-0 mt-0.5" />
-        <div>
-          <h4 className="text-xs font-bold text-dongeun-gold uppercase tracking-wider">
-            Maxfiy va Xavfsiz Hujjatlar Ombori
-          </h4>
-          <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
-            Talaba hujjatlari o‘ta maxfiy hisoblanadi va faqat vakolatli xodimlar uchun ochiqdir.
+    <div className="font-display space-y-5 text-[#0F1B3D]">
+      <div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-[15px] font-bold">
+            <span className="text-[22px] font-extrabold tabular-nums text-[#1A47B8]">{submittedCount}</span>
+            <span className="text-slate-400"> / {total}</span> hujjat topshirildi
+          </p>
+          <p className="flex items-center gap-1.5 text-[12px] text-slate-500">
+            <ShieldCheck className="h-4 w-4 text-slate-400" />
+            Hujjatlar maxfiy, faqat vakolatli xodimlar ko‘radi
           </p>
         </div>
-      </div>
-
-      {/* Summary Stat Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-800">
-          <FileCheck className="w-4.5 h-4.5 text-dongeun-royal flex-shrink-0" />
-          <span>Talaba Hujjatlari ({OFFICIAL_DOCUMENT_TYPES.length} Hujjat)</span>
-        </div>
-        <div className="flex items-center gap-2 text-xs font-extrabold w-full sm:w-auto justify-between sm:justify-end">
-          <span className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full border border-emerald-300">
-            Topshirildi: {submittedCount} / {OFFICIAL_DOCUMENT_TYPES.length}
-          </span>
-          <span className="bg-amber-100 text-amber-800 px-3 py-1 rounded-full border border-amber-300">
-            Hali topshirmadi: {pendingCount} / {OFFICIAL_DOCUMENT_TYPES.length}
-          </span>
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]">
+          <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
-      {/* MOBILE RESPONSIVE CARD VIEW (visible on small mobile screens < sm) */}
-      <div className="block sm:hidden space-y-2.5">
-        {OFFICIAL_DOCUMENT_TYPES.map((officialDocName, idx) => {
-          const doc: DocumentItem = safeDocs[idx] || {
-            id: `doc_${idx}`,
-            student_id: '',
-            doc_type: officialDocName,
-            status: 'Required',
-            updated_at: new Date().toISOString(),
-          };
-
-          const isSubmitted = doc.status === 'Verified' || doc.status === 'Uploaded';
-
+      <ul className="divide-y divide-[#EDF1F7] overflow-hidden rounded-xl ring-1 ring-inset ring-[#E3E8F2]">
+        {OFFICIAL_DOCUMENT_TYPES.map((name, idx) => {
+          const doc = docFor(name, idx);
+          const done = isSubmitted(doc);
           return (
-            <div
-              key={officialDocName}
-              className={`p-3.5 rounded-xl border transition-all space-y-2 ${
-                isSubmitted
-                  ? 'bg-emerald-50/40 border-emerald-200'
-                  : 'bg-white border-slate-200'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2">
-                  <span className="font-mono font-bold text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 flex-shrink-0">
-                    #{idx + 1}
+            <li key={name} className={`flex flex-col gap-2.5 px-4 py-3 transition-colors duration-300 sm:flex-row sm:items-center sm:justify-between ${done ? 'bg-emerald-50/40' : 'bg-white'}`}>
+              <div className="flex min-w-0 items-start gap-3">
+                <span
+                  className={`mt-0.5 grid h-6 w-6 flex-shrink-0 place-items-center rounded-full text-[11px] font-bold tabular-nums transition-colors duration-300 ${
+                    done ? 'bg-emerald-600 text-white' : 'bg-[#F1F4FA] text-slate-500'
+                  }`}
+                >
+                  <span key={done ? 'done' : 'todo'} className="de-pop grid place-items-center">
+                    {done ? <Check className="h-3.5 w-3.5" /> : idx + 1}
                   </span>
-                  <h4 className="text-xs font-bold text-slate-900 leading-snug">
-                    {officialDocName}
-                  </h4>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[14px] leading-snug">{name}</p>
+                  <p className="mt-0.5 text-[12px] text-slate-400">{formatDate(doc.updated_at)}</p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-                <span className="text-[10px] text-slate-500 font-mono flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-slate-400" />
-                  {formatDate(doc.updated_at)}
-                </span>
-
-                {canEdit && onUpdateStatus ? (
-                  <select
-                    value={isSubmitted ? 'Verified' : 'Required'}
-                    onChange={(e) =>
-                      onUpdateStatus(
-                        doc.doc_type,
-                        e.target.value as DocumentStatus,
-                        e.target.value === 'Verified' ? 'Topshirildi' : 'Hali topshirmadi'
-                      )
-                    }
-                    className={`text-xs px-2.5 py-1 rounded-lg border font-bold shadow-xs focus:outline-none transition-all cursor-pointer ${
-                      isSubmitted
-                        ? 'bg-emerald-600 text-white border-emerald-700'
-                        : 'bg-amber-500 text-slate-950 border-amber-600'
-                    }`}
-                  >
-                    <option value="Verified">Topshirildi</option>
-                    <option value="Required">⏳ Hali topshirmadi</option>
-                  </select>
-                ) : (
-                  <span
-                    className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${
-                      isSubmitted
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                        : 'bg-amber-100 text-amber-800 border-amber-300'
-                    }`}
-                  >
-                    {isSubmitted
-                      ? <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Topshirildi</span>
-                      : <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Hali topshirmadi</span>}
+              {canEdit && onUpdateStatus ? (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={done}
+                  aria-label={`${name}: ${done ? 'topshirildi' : 'hali topshirmadi'}`}
+                  onClick={() =>
+                    onUpdateStatus(doc.doc_type, done ? 'Required' : 'Verified', done ? 'Hali topshirmadi' : 'Topshirildi')
+                  }
+                  className={`inline-flex h-9 flex-shrink-0 cursor-pointer items-center justify-between gap-2.5 self-start whitespace-nowrap rounded-xl px-3 sm:w-[11.5rem] text-[13px] font-semibold ring-1 ring-inset transition-colors duration-200 active:scale-[0.97] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 sm:self-auto ${
+                    done ? 'bg-emerald-50 text-emerald-800 ring-emerald-600/30' : 'bg-amber-50 text-amber-800 ring-amber-600/25'
+                  }`}
+                >
+                  {/* Label first, switch last: the switches then line up at the
+                      row's right edge however long the label is. */}
+                  {done ? 'Topshirildi' : 'Hali topshirmadi'}
+                  <span className={`relative h-5 w-9 flex-shrink-0 rounded-full transition-colors duration-200 ${done ? 'bg-emerald-600' : 'bg-amber-300'}`}>
+                    <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-[left] duration-200 ${done ? 'left-[18px]' : 'left-0.5'}`} />
                   </span>
-                )}
-              </div>
-            </div>
+                </button>
+              ) : (
+                <span
+                  className={`inline-flex flex-shrink-0 items-center gap-1 self-start rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ring-inset sm:self-auto ${
+                    done ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20'
+                  }`}
+                >
+                  {done ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+                  {done ? 'Topshirildi' : 'Hali topshirmadi'}
+                </span>
+              )}
+            </li>
           );
         })}
-      </div>
-
-      {/* DESKTOP TABLE VIEW (hidden on mobile, visible on sm and up) */}
-      <div className="hidden sm:block bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-700">
-            <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="p-3 w-12">#</th>
-                <th className="p-3">Hujjat Nomi</th>
-                <th className="p-3 w-40">Yangilangan Vaqt</th>
-                <th className="p-3 text-right w-48">Hujjat Holati</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {OFFICIAL_DOCUMENT_TYPES.map((officialDocName, idx) => {
-                const doc: DocumentItem = safeDocs[idx] || {
-                  id: `doc_${idx}`,
-                  student_id: '',
-                  doc_type: officialDocName,
-                  status: 'Required',
-                  updated_at: new Date().toISOString(),
-                };
-
-                const isSubmitted = doc.status === 'Verified' || doc.status === 'Uploaded';
-
-                return (
-                  <tr key={officialDocName} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="p-3 font-mono font-bold text-slate-400">{idx + 1}</td>
-                    <td className="p-3 font-semibold text-slate-900">{officialDocName}</td>
-                    <td className="p-3 text-slate-500 text-[11px] font-mono">{formatDate(doc.updated_at)}</td>
-                    <td className="p-3 text-right">
-                      {canEdit && onUpdateStatus ? (
-                        <select
-                          value={isSubmitted ? 'Verified' : 'Required'}
-                          onChange={(e) =>
-                            onUpdateStatus(
-                              doc.doc_type,
-                              e.target.value as DocumentStatus,
-                              e.target.value === 'Verified' ? 'Topshirildi' : 'Hali topshirmadi'
-                            )
-                          }
-                          className={`text-xs px-3 py-1.5 rounded-lg border font-bold shadow-xs focus:outline-none transition-all cursor-pointer ${
-                            isSubmitted
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
-                              : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                          }`}
-                        >
-                          <option value="Verified">Topshirildi</option>
-                          <option value="Required">⏳ Hali topshirmadi</option>
-                        </select>
-                      ) : (
-                        <span
-                          className={`text-xs font-extrabold px-3 py-1 rounded-full border inline-block ${
-                            isSubmitted
-                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                              : 'bg-amber-100 text-amber-800 border-amber-300'
-                          }`}
-                        >
-                          {isSubmitted
-                            ? <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Topshirildi</span>
-                            : <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Hali topshirmadi</span>}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </ul>
     </div>
   );
 };
