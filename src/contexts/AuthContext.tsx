@@ -216,7 +216,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     captchaToken?: string
   ): Promise<LoginResult> => {
     if (!isSupabaseConfigured() || !supabase) {
-      return { success: false, error: 'Supabase ulanmagan - tizimga kirib bo‘lmaydi.' };
+      return { success: false, error: 'Server bilan aloqa yo‘q - tizimga kirib bo‘lmaydi.' };
     }
 
     const email = emailInput.trim().toLowerCase();
@@ -333,7 +333,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    */
   const updateUserAvatar = async (file: File | null): Promise<{ error?: string }> => {
     if (!user) return { error: 'Tizimga kirilmagan' };
-    if (!isSupabaseConfigured() || !supabase) return { error: 'Supabase ulanmagan' };
+    if (!isSupabaseConfigured() || !supabase) return { error: 'Server bilan aloqa yo‘q' };
 
     const previous = user.avatar_url || '';
     let path: string | null = null;
@@ -368,7 +368,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    */
   const updateProfile = async (changes: { full_name: string; phone: string }) => {
     if (!user) return { error: 'Tizimga kirilmagan' };
-    if (!isSupabaseConfigured() || !supabase) return { error: 'Supabase ulanmagan' };
+    if (!isSupabaseConfigured() || !supabase) return { error: 'Server bilan aloqa yo‘q' };
     const full_name = changes.full_name.trim();
     const phone = changes.phone.trim();
     if (!full_name) return { error: 'Ism kiritilmadi' };

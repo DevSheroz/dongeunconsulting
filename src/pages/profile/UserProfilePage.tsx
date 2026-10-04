@@ -93,7 +93,7 @@ export const UserProfilePage: React.FC = () => {
       return;
     }
     if (!isSupabaseConfigured() || !supabase) {
-      setPassErrorMsg('Supabase ulanmagan.');
+      setPassErrorMsg('Server bilan aloqa yo‘q.');
       return;
     }
     setPassSaving(true);

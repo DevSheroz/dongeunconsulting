@@ -58,7 +58,7 @@ export interface TotpEnrollment {
  * factor behind, which would make enroll() fail, so those are cleared first.
  */
 export const startTotpEnrollment = async (): Promise<{ data?: TotpEnrollment; error?: string }> => {
-  if (!isSupabaseConfigured() || !supabase) return { error: 'Supabase ulanmagan' };
+  if (!isSupabaseConfigured() || !supabase) return { error: 'Server bilan aloqa yo‘q' };
   for (const f of await listTotpFactors()) {
     if (f.status === 'unverified') await supabase.auth.mfa.unenroll({ factorId: f.id });
   }
@@ -75,7 +75,7 @@ export const startTotpEnrollment = async (): Promise<{ data?: TotpEnrollment; er
 
 /** Verifies a 6-digit code. On success the session is upgraded to aal2. */
 export const verifyTotp = async (factorId: string, code: string): Promise<{ error?: string }> => {
-  if (!isSupabaseConfigured() || !supabase) return { error: 'Supabase ulanmagan' };
+  if (!isSupabaseConfigured() || !supabase) return { error: 'Server bilan aloqa yo‘q' };
   const clean = code.replace(/\s+/g, '');
   if (!/^\d{6}$/.test(clean)) return { error: '6 xonali kodni kiriting' };
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: clean });
@@ -88,13 +88,13 @@ export const verifyTotp = async (factorId: string, code: string): Promise<{ erro
 
 /** Removing a verified factor requires an aal2 session; Supabase enforces it. */
 export const removeTotpFactor = async (factorId: string): Promise<{ error?: string }> => {
-  if (!isSupabaseConfigured() || !supabase) return { error: 'Supabase ulanmagan' };
+  if (!isSupabaseConfigured() || !supabase) return { error: 'Server bilan aloqa yo‘q' };
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
   return error ? { error: errorText(error, '2FA ni o‘chirib bo‘lmadi') } : {};
 };
 
 const invokeBackupCodes = async (body: Record<string, unknown>) => {
-  if (!isSupabaseConfigured() || !supabase) return { error: 'Supabase ulanmagan' } as any;
+  if (!isSupabaseConfigured() || !supabase) return { error: 'Server bilan aloqa yo‘q' } as any;
   const { data, error } = await supabase.functions.invoke('mfa-backup-codes', { body });
   if (error) {
     const detail = await error.context?.json?.().catch(() => null);
@@ -140,7 +140,7 @@ export const fetchStaffMfaStatus = async (): Promise<StaffMfaStatus[]> => {
 };
 
 export const setAdminMfaEnforced = async (enabled: boolean): Promise<{ error?: string }> => {
-  if (!isSupabaseConfigured() || !supabase) return { error: 'Supabase ulanmagan' };
+  if (!isSupabaseConfigured() || !supabase) return { error: 'Server bilan aloqa yo‘q' };
   const { error } = await supabase.rpc('set_admin_mfa_enforced', { enabled });
   return error ? { error: error.message } : {};
 };

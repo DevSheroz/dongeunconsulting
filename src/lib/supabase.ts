@@ -177,7 +177,7 @@ export interface CreateUserResult {
 
 export const createStaffUser = async (input: CreateUserInput): Promise<CreateUserResult> => {
   if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase ulanmagan - foydalanuvchi yaratib bo‘lmaydi.' };
+    return { success: false, error: 'Server bilan aloqa yo‘q - foydalanuvchi yaratib bo‘lmaydi.' };
   }
   try {
     const { data, error } = await supabase.functions.invoke('create-staff-user', {
@@ -207,7 +207,7 @@ export const updateStaffRole = async (
   role: ProvisionableRole
 ): Promise<CreateUserResult> => {
   if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase ulanmagan - rolni o‘zgartirib bo‘lmaydi.' };
+    return { success: false, error: 'Server bilan aloqa yo‘q - rolni o‘zgartirib bo‘lmaydi.' };
   }
   try {
     const { data, error } = await supabase.functions.invoke('admin-update-role', {
@@ -236,7 +236,7 @@ export const resetStaffPassword = async (
   password: string
 ): Promise<CreateUserResult> => {
   if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase ulanmagan - parol almashtirib bo‘lmaydi.' };
+    return { success: false, error: 'Server bilan aloqa yo‘q - parol almashtirib bo‘lmaydi.' };
   }
   try {
     const { data, error } = await supabase.functions.invoke('admin-reset-password', {
@@ -263,7 +263,7 @@ export const resetStaffPassword = async (
  */
 export const deleteStaffUser = async (userId: string): Promise<CreateUserResult> => {
   if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase ulanmagan - o‘chirib bo‘lmaydi.' };
+    return { success: false, error: 'Server bilan aloqa yo‘q - o‘chirib bo‘lmaydi.' };
   }
   try {
     const { data, error } = await supabase.functions.invoke('delete-staff-user', {

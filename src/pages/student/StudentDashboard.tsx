@@ -131,7 +131,7 @@ export const StudentDashboard: React.FC = () => {
       return;
     }
     if (!isSupabaseConfigured() || !supabase) {
-      alert('Supabase ulanmagan - rasm saqlanmadi.');
+      alert('Server bilan aloqa yo‘q - rasm saqlanmadi.');
       return;
     }
 
