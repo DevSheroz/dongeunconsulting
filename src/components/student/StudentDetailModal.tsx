@@ -38,7 +38,7 @@ interface StudentDetailModalProps {
 
 const KOREA_NOTE = 'Koreyaga ketgan va o‘qishni boshlagan (100% Tugallangan)';
 const EMPTY = 'kiritilmagan';
-const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
 
 /** One labelled value in a section. Missing values say so instead of inventing one. */
 const Row: React.FC<{ k: string; v?: React.ReactNode; mono?: boolean; action?: React.ReactNode }> = ({ k, v, mono, action }) => (
@@ -55,12 +55,12 @@ const Section: React.FC<{ title: string; icon: React.ReactNode; children: React.
   <section className={`${ui.card} px-5 py-4`}>
     <div className="mb-1 flex items-center justify-between gap-3">
       <h3 className="flex items-center gap-2 text-[15px] font-bold">
-        <span className="text-[#1A47B8]">{icon}</span>
+        <span className="text-brand">{icon}</span>
         {title}
       </h3>
       {aside}
     </div>
-    <dl className="divide-y divide-[#EDF1F7]">{children}</dl>
+    <dl className="divide-y divide-line-soft">{children}</dl>
   </section>
 );
 
@@ -310,7 +310,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
       ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
       : student.payment_status === 'Qisman to‘langan'
         ? 'bg-amber-50 text-amber-700 ring-amber-600/20'
-        : 'bg-[#FCEEF0] text-[#9B1C2E] ring-[#B3263A]/20';
+        : 'bg-danger-tint text-danger-strong ring-danger/20';
 
   const copyBtn = (text: string, field: string, what: string) => (
     <button
@@ -353,8 +353,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         isOpen={isOpen}
         onClose={onClose}
         title={
-          <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-            <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+          <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
+            <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">
               <UserCheck className="h-4 w-4" />
             </span>
             <span className="truncate">Talaba profili</span>
@@ -362,18 +362,18 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         }
         maxWidth="5xl"
       >
-        <div className="font-display space-y-5 text-[#0F1B3D]">
+        <div className="font-display space-y-5 text-ink">
           {/* Who */}
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="flex min-w-0 items-start gap-4">
-              <span className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-2xl bg-[#1A47B8] text-[22px] font-extrabold text-white">
+              <span className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-2xl bg-brand text-[22px] font-extrabold text-white">
                 {initials(student.full_name)}
               </span>
               <div className="min-w-0">
                 <p className="text-[13px] font-semibold text-slate-400 tabular-nums">{student.student_code}</p>
                 <h2 className="text-[22px] font-extrabold leading-tight tracking-[-0.01em]">{student.full_name}</h2>
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-slate-600">
-                  {student.program && <span className="font-medium text-[#1A47B8]">{student.program}</span>}
+                  {student.program && <span className="font-medium text-brand">{student.program}</span>}
                   {student.desired_university && (
                     <span className="flex items-center gap-1">
                       <GraduationCap className="h-4 w-4 text-slate-400" />
@@ -386,7 +386,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
             </div>
             <div className="flex flex-shrink-0 flex-wrap gap-1.5 md:justify-end">
               <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${paymentTone}`}>{student.payment_status}</span>
-              <span className="rounded-full bg-[#EEF2FC] px-2.5 py-1 text-[12px] font-semibold text-[#1A47B8] ring-1 ring-inset ring-[#1A47B8]/20">
+              <span className="rounded-full bg-brand-tint px-2.5 py-1 text-[12px] font-semibold text-brand ring-1 ring-inset ring-brand/20">
                 Shartnoma: {student.contract_status}
               </span>
               {isInKorea && (
@@ -399,7 +399,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
           </div>
 
           {!isEditing && (
-            <div role="tablist" aria-label="Bo‘lim" className="flex flex-wrap gap-1.5 border-b border-[#EDF1F7] pb-4">
+            <div role="tablist" aria-label="Bo‘lim" className="flex flex-wrap gap-1.5 border-b border-line-soft pb-4">
               {tabs.map((t) => {
                 const active = activeTab === t.id;
                 return (
@@ -414,7 +414,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       if (t.id === 'documents' && onOpenDocuments) onOpenDocuments();
                     }}
                     className={`inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl px-4 text-[14px] font-semibold transition-colors duration-200 active:scale-[0.97] ${
-                      active ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                      active ? 'bg-ink text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:text-ink hover:ring-brand'
                     }`}
                   >
                     {t.icon}
@@ -428,7 +428,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
           {isEditing ? (
             <form onSubmit={handleSaveEdit} className="de-swap space-y-5">
               <h3 className="flex items-center gap-2 text-[16px] font-bold">
-                <Pencil className="h-4 w-4 text-[#1A47B8]" />
+                <Pencil className="h-4 w-4 text-brand" />
                 Ma’lumotlarni tahrirlash
               </h3>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -444,7 +444,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 {field('desired_university', 'Universitet')}
                 <div className="md:col-span-2">{field('desired_major', 'Mutaxassislik')}</div>
               </div>
-              <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+              <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
                 <button type="button" onClick={() => setIsEditing(false)} className={`${ui.secondaryButton} h-10`}>
                   Bekor qilish
                 </button>
@@ -475,7 +475,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
             <div className="de-swap space-y-5">
               {/* Summary */}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <div className="rounded-2xl bg-[#F5F7FB] px-4 py-3.5">
+                <div className="rounded-2xl bg-canvas px-4 py-3.5">
                   <p className="text-[13px] text-slate-500">Mas’ul konsultant</p>
                   {canAssignConsultant ? (
                     <select
@@ -495,7 +495,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     <p className="mt-1 text-[16px] font-bold">{assignedConsultant?.full_name || student.consultant_name || 'Biriktirilmagan'}</p>
                   )}
                 </div>
-                <div className="rounded-2xl bg-[#F5F7FB] px-4 py-3.5">
+                <div className="rounded-2xl bg-canvas px-4 py-3.5">
                   <div className="flex items-baseline justify-between">
                     <p className="text-[13px] text-slate-500">To‘lov</p>
                     <p className="text-[12px] font-semibold text-slate-500 tabular-nums">{activeContract ? `${paymentPercentage}%` : ''}</p>
@@ -505,7 +505,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       <p className="mt-1 text-[16px] font-bold tabular-nums">
                         {formatCurrency(paidAmount)} <span className="font-medium text-slate-400">/ {formatCurrency(totalAmount)}</span>
                       </p>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E3E8F2]">
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
                         <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${paymentPercentage}%` }} />
                       </div>
                     </>
@@ -513,7 +513,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     <p className="mt-1 text-[15px] text-slate-400">Shartnoma tuzilmagan</p>
                   )}
                 </div>
-                <div className="rounded-2xl bg-[#F5F7FB] px-4 py-3.5">
+                <div className="rounded-2xl bg-canvas px-4 py-3.5">
                   <p className="text-[13px] text-slate-500">Hozirgi bosqich</p>
                   <p className="mt-1 text-[15px] font-bold leading-snug">
                     {stagesDone >= (roadmap.length || 16) ? 'Barcha bosqichlar tugallangan' : currentStage?.stage_name || 'Boshlanmagan'}
@@ -532,7 +532,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     mono
                     v={
                       student.phone ? (
-                        <a href={`tel:${student.phone.replace(/[^\d+]/g, '')}`} className="text-[#1A47B8] hover:underline">
+                        <a href={`tel:${student.phone.replace(/[^\d+]/g, '')}`} className="text-brand hover:underline">
                           {student.phone}
                         </a>
                       ) : undefined
@@ -543,7 +543,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     k="Telegram"
                     v={
                       tg ? (
-                        <a href={`https://t.me/${encodeURIComponent(tg)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#1A47B8] hover:underline">
+                        <a href={`https://t.me/${encodeURIComponent(tg)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand hover:underline">
                           <Send className="h-3.5 w-3.5" />@{tg}
                         </a>
                       ) : undefined
@@ -622,7 +622,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       <Row
                         k="Qarz"
                         mono
-                        v={activeContract ? <span className={remainingAmount > 0 ? 'text-[#B3263A]' : 'text-emerald-700'}>{formatCurrency(remainingAmount)}</span> : undefined}
+                        v={activeContract ? <span className={remainingAmount > 0 ? 'text-danger' : 'text-emerald-700'}>{formatCurrency(remainingAmount)}</span> : undefined}
                       />
                     </>
                   )}
@@ -638,7 +638,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     v={student.user_id ? loginLine || 'Hisob mavjud' : 'Hisob yaratilmagan'}
                     action={
                       student.user_id ? (
-                        <button type="button" disabled={accountBusy} onClick={handleResetStudentPassword} className="ml-1 whitespace-nowrap text-[13px] font-semibold text-[#1A47B8] hover:underline disabled:opacity-50">
+                        <button type="button" disabled={accountBusy} onClick={handleResetStudentPassword} className="ml-1 whitespace-nowrap text-[13px] font-semibold text-brand hover:underline disabled:opacity-50">
                           Parolni tiklash
                         </button>
                       ) : (
@@ -653,7 +653,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               </div>
 
               {/* Actions */}
-              <div className="flex flex-col gap-3 border-t border-[#EDF1F7] pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 border-t border-line-soft pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={handleStartEdit} className={`${ui.secondaryButton} h-10`}>
                     <Pencil className="h-4 w-4" />

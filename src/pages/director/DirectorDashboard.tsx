@@ -130,19 +130,19 @@ export const DirectorDashboard: React.FC = () => {
         ? 'bg-amber-50 text-amber-700 ring-amber-600/20'
         : st === 'Qaytarilgan'
           ? 'bg-slate-100 text-slate-600 ring-slate-500/20'
-          : 'bg-[#FCEEF0] text-[#9B1C2E] ring-[#B3263A]/20';
+          : 'bg-danger-tint text-danger-strong ring-danger/20';
 
   const kpis = [
-    { label: 'Tushgan pul', value: formatCurrency(totalRevenue), hint: 'Kassa va bank', tone: 'text-[#0F1B3D]' },
-    { label: 'Shartnomalar', value: formatCurrency(totalContractAmount), hint: `${contracts.length} ta shartnoma`, tone: 'text-[#0F1B3D]' },
+    { label: 'Tushgan pul', value: formatCurrency(totalRevenue), hint: 'Kassa va bank', tone: 'text-ink' },
+    { label: 'Shartnomalar', value: formatCurrency(totalContractAmount), hint: `${contracts.length} ta shartnoma`, tone: 'text-ink' },
     {
       label: 'Qarzdorlik',
       value: formatCurrency(outstanding),
       hint: debtors > 0 ? `${debtors} ta shartnoma to‘liq to‘lanmagan` : 'Barcha shartnomalar to‘langan',
       tone: outstanding > 0 ? 'text-amber-700' : 'text-emerald-700',
     },
-    { label: 'Xarajatlar', value: formatCurrency(totalExpenses), hint: `Sof: ${formatCurrency(totalRevenue - totalExpenses)}`, tone: 'text-[#B3263A]' },
-    { label: 'Lid konversiyasi', value: `${conversionRate}%`, hint: `${leads.length} lid, ${students.length} talaba`, tone: 'text-[#1A47B8]' },
+    { label: 'Xarajatlar', value: formatCurrency(totalExpenses), hint: `Sof: ${formatCurrency(totalRevenue - totalExpenses)}`, tone: 'text-danger' },
+    { label: 'Lid konversiyasi', value: `${conversionRate}%`, hint: `${leads.length} lid, ${students.length} talaba`, tone: 'text-brand' },
   ];
 
   return (
@@ -168,7 +168,7 @@ export const DirectorDashboard: React.FC = () => {
                   aria-selected={active}
                   onClick={() => setActiveTab(t.id)}
                   className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-4 text-[14px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40 ${
-                    active ? 'bg-white text-[#1A47B8]' : 'text-white/85 ring-1 ring-inset ring-white/25 hover:bg-white/10 hover:text-white'
+                    active ? 'bg-white text-brand' : 'text-white/85 ring-1 ring-inset ring-white/25 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   {t.icon}
@@ -192,16 +192,16 @@ export const DirectorDashboard: React.FC = () => {
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
               <h3 className={ui.cardTitle}>Shartnomalar qanchaga to‘langan</h3>
               <p className="text-[13px] text-slate-500 tabular-nums">
-                Jami {formatCurrency(totalContractAmount)} dan <span className="font-semibold text-[#0F1B3D]">{paidShare}%</span> tushgan
+                Jami {formatCurrency(totalContractAmount)} dan <span className="font-semibold text-ink">{paidShare}%</span> tushgan
               </p>
             </div>
-            <div className="mt-4 flex h-4 overflow-hidden rounded-full bg-[#F1F4FA]" role="img" aria-label={`${paidShare}% to‘langan`}>
-              <div className="h-full bg-[#1A47B8] transition-[width] duration-700 ease-out" style={{ width: `${paidShare}%` }} />
+            <div className="mt-4 flex h-4 overflow-hidden rounded-full bg-mist" role="img" aria-label={`${paidShare}% to‘langan`}>
+              <div className="h-full bg-brand transition-[width] duration-700 ease-out" style={{ width: `${paidShare}%` }} />
               {outstanding > 0 && <div className="h-full bg-amber-400 transition-[width] duration-700 ease-out" style={{ width: `${100 - paidShare}%` }} />}
             </div>
             <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
               <span className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#1A47B8]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-brand" />
                 To‘langan <span className="font-semibold tabular-nums">{formatCurrency(totalRevenue)}</span>
               </span>
               <span className="flex items-center gap-2">
@@ -232,7 +232,7 @@ export const DirectorDashboard: React.FC = () => {
                 {monthChange !== null && (
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ring-inset tabular-nums ${
-                      monthChange >= 0 ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-[#FCEEF0] text-[#9B1C2E] ring-[#B3263A]/20'
+                      monthChange >= 0 ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-danger-tint text-danger-strong ring-danger/20'
                     }`}
                     title="Joriy oy o‘tgan oyga nisbatan"
                   >
@@ -250,10 +250,10 @@ export const DirectorDashboard: React.FC = () => {
                       <span className="text-[11px] font-semibold tabular-nums text-slate-600">
                         {m.amount > 0 ? `$${Math.round(m.amount).toLocaleString()}` : ''}
                       </span>
-                      <div className="flex w-full max-w-[44px] flex-1 items-end rounded-lg bg-[#F1F4FA]">
-                        <div className={`w-full rounded-lg transition-[height] duration-500 ease-out ${current ? 'bg-[#1A47B8]' : 'bg-[#1A47B8]/45'}`} style={{ height: `${h}%` }} />
+                      <div className="flex w-full max-w-[44px] flex-1 items-end rounded-lg bg-mist">
+                        <div className={`w-full rounded-lg transition-[height] duration-500 ease-out ${current ? 'bg-brand' : 'bg-brand/45'}`} style={{ height: `${h}%` }} />
                       </div>
-                      <span className={`text-[12px] ${current ? 'font-semibold text-[#0F1B3D]' : 'text-slate-500'}`}>
+                      <span className={`text-[12px] ${current ? 'font-semibold text-ink' : 'text-slate-500'}`}>
                         {m.month.split(' ')[0].slice(0, 3)}
                       </span>
                     </div>
@@ -286,7 +286,7 @@ export const DirectorDashboard: React.FC = () => {
                           <span className="ml-1.5 text-slate-400">{cat.percent}</span>
                         </span>
                       </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F1F4FA]">
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-mist">
                         <div className={`h-full rounded-full transition-[width] duration-500 ease-out ${cat.color}`} style={{ width: cat.percent }} />
                       </div>
                     </li>
@@ -322,7 +322,7 @@ export const DirectorDashboard: React.FC = () => {
                             <span className="ml-1.5 text-slate-400">{pct}%</span>
                           </span>
                         </div>
-                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F1F4FA]">
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-mist">
                           <div className={`h-full rounded-full transition-[width] duration-500 ease-out ${src.bar}`} style={{ width: `${pct}%` }} />
                         </div>
                       </div>
@@ -345,7 +345,7 @@ export const DirectorDashboard: React.FC = () => {
               {contracts.length === 0 ? (
                 <p className="px-5 py-10 text-center text-[14px] text-slate-500">Hali shartnoma yo‘q.</p>
               ) : (
-                <ul className="max-h-80 divide-y divide-[#EDF1F7] overflow-y-auto">
+                <ul className="max-h-80 divide-y divide-line-soft overflow-y-auto">
                   {contracts.map((c) => {
                     const share = c.contract_amount > 0 ? Math.min(100, Math.round(((c.paid_amount || 0) / c.contract_amount) * 100)) : 0;
                     return (
@@ -364,8 +364,8 @@ export const DirectorDashboard: React.FC = () => {
                             </span>
                           </div>
                         </div>
-                        <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#F1F4FA]">
-                          <div className="h-full bg-[#1A47B8] transition-[width] duration-500 ease-out" style={{ width: `${share}%` }} />
+                        <div className="mt-2 h-1 overflow-hidden rounded-full bg-mist">
+                          <div className="h-full bg-brand transition-[width] duration-500 ease-out" style={{ width: `${share}%` }} />
                         </div>
                       </li>
                     );

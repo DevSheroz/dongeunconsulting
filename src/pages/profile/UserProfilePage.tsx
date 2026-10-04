@@ -14,7 +14,7 @@ const Notice: React.FC<{ ok: boolean; children: React.ReactNode }> = ({ ok, chil
   <div
     role={ok ? 'status' : 'alert'}
     className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-[14px] font-semibold ${
-      ok ? 'border-emerald-600/20 bg-emerald-50 text-emerald-700' : 'border-[#B3263A]/25 bg-[#FCEEF0] text-[#9B1C2E]'
+      ok ? 'border-emerald-600/20 bg-emerald-50 text-emerald-700' : 'border-danger/25 bg-danger-tint text-danger-strong'
     }`}
   >
     {ok && <CheckCircle2 className="h-4 w-4 flex-shrink-0" />}
@@ -120,7 +120,7 @@ export const UserProfilePage: React.FC = () => {
   };
 
   if (inAdminShell) {
-    const fieldLabel = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+    const fieldLabel = 'mb-1.5 block text-[13px] font-semibold text-ink';
     const facts: [string, React.ReactNode][] = [
       ['Email (login)', email || '-'],
       ['Telefon', user?.phone || '-'],
@@ -143,7 +143,7 @@ export const UserProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAvatarModalOpen(true)}
-                className="group relative rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/30 cursor-pointer"
+                className="group relative rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/30 cursor-pointer"
                 aria-label="Profil rasmini o‘zgartirish"
                 title="Profil rasmini o‘zgartirish"
               >
@@ -151,31 +151,31 @@ export const UserProfilePage: React.FC = () => {
                   <img
                     src={avatarSrc}
                     alt=""
-                    className="h-28 w-28 rounded-full object-cover ring-4 ring-[#EEF2FC]"
+                    className="h-28 w-28 rounded-full object-cover ring-4 ring-brand-tint"
                   />
                 ) : (
-                  <span className="grid h-28 w-28 place-items-center rounded-full bg-[#0F1B3D] text-[2rem] font-extrabold text-white ring-4 ring-[#EEF2FC]">
+                  <span className="grid h-28 w-28 place-items-center rounded-full bg-ink text-[2rem] font-extrabold text-white ring-4 ring-brand-tint">
                     {initials(fullName)}
                   </span>
                 )}
-                <span className="absolute inset-0 grid place-items-center rounded-full bg-[#0F1B3D]/0 text-white opacity-0 transition group-hover:bg-[#0F1B3D]/45 group-hover:opacity-100">
+                <span className="absolute inset-0 grid place-items-center rounded-full bg-ink/0 text-white opacity-0 transition group-hover:bg-ink/45 group-hover:opacity-100">
                   <Camera className="h-6 w-6" />
                 </span>
-                <span className="absolute bottom-1 right-1 grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#1A47B8] text-white shadow">
+                <span className="absolute bottom-1 right-1 grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-brand text-white shadow">
                   <Camera className="h-4 w-4" />
                 </span>
               </button>
               <p className="mt-2 text-[12px] text-slate-500">Rasmni o‘zgartirish uchun bosing</p>
 
-              <h3 className="mt-4 text-[18px] font-extrabold text-[#0F1B3D]">{user?.full_name || '-'}</h3>
+              <h3 className="mt-4 text-[18px] font-extrabold text-ink">{user?.full_name || '-'}</h3>
               <span className={`${roleBadgeClass(user?.role)} mt-2`}>{roleName}</span>
             </div>
 
-            <dl className="mt-6 divide-y divide-[#F1F4FA] border-t border-[#EDF1F7]">
+            <dl className="mt-6 divide-y divide-mist border-t border-line-soft">
               {facts.map(([label, value]) => (
                 <div key={label} className="flex items-center justify-between gap-3 py-3">
                   <dt className="text-[13px] text-slate-500">{label}</dt>
-                  <dd className="min-w-0 truncate text-right text-[13px] font-semibold text-[#0F1B3D]">{value}</dd>
+                  <dd className="min-w-0 truncate text-right text-[13px] font-semibold text-ink">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -226,7 +226,7 @@ export const UserProfilePage: React.FC = () => {
                       value={email}
                       readOnly
                       disabled
-                      className={`${ui.input} cursor-not-allowed bg-[#F5F7FB] text-slate-500`}
+                      className={`${ui.input} cursor-not-allowed bg-canvas text-slate-500`}
                     />
                     <p className="mt-1 text-[12px] text-slate-500">Login emailni o‘zgartirish uchun administratorga murojaat qiling.</p>
                   </div>
@@ -299,7 +299,7 @@ export const UserProfilePage: React.FC = () => {
             <section className={ui.card}>
               <div className={ui.cardHeader}>
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EEF2FC] text-[#1A47B8]">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-tint text-brand">
                     <ShieldCheck className="h-5 w-5" />
                   </span>
                   <div>

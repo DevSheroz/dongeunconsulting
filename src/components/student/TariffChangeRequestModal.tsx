@@ -110,15 +110,15 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
     }, 2000);
   };
 
-  const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+  const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={
-        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
+          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">
             <RefreshCw className="h-4 w-4" />
           </span>
           <span className="truncate">Tarifni o‘zgartirish</span>
@@ -127,7 +127,7 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
       maxWidth="md"
     >
       {submitted ? (
-        <div className="de-swap font-display space-y-3 py-8 text-center text-[#0F1B3D]">
+        <div className="de-swap font-display space-y-3 py-8 text-center text-ink">
           <span className="de-pop mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
             <CheckCircle2 className="h-7 w-7" />
           </span>
@@ -137,8 +137,8 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="font-display space-y-5 text-[#0F1B3D]">
-          <div className="rounded-2xl bg-[#F5F7FB] px-4 py-3.5">
+        <form onSubmit={handleSubmit} className="font-display space-y-5 text-ink">
+          <div className="rounded-2xl bg-canvas px-4 py-3.5">
             <p className="text-[13px] text-slate-500">Hozirgi tarifingiz</p>
             <p className="mt-0.5 text-[15px] font-bold">{currentPackage || '-'}</p>
           </div>
@@ -193,7 +193,7 @@ export const TariffChangeRequestModal: React.FC<TariffChangeRequestModalProps> =
             Tasdiqlangandan so‘ng shartnoma summasi yangi paket narxiga o‘zgaradi.
           </p>
 
-          <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+          <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
             <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
               Bekor qilish
             </button>

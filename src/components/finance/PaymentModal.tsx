@@ -89,14 +89,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     { value: 'Bank O‘tkazmasi', label: 'Bank o‘tkazmasi' },
     { value: 'Boshqa', label: 'Boshqa' },
   ];
-  const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+  const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={
-        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
           <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700">
             <CreditCard className="h-4 w-4" />
           </span>
@@ -105,9 +105,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       }
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit} className="font-display space-y-4 text-[#0F1B3D]">
-        <div className="flex items-center gap-3 rounded-2xl bg-[#F5F7FB] px-4 py-3">
-          <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-[#1A47B8] text-[13px] font-bold text-white">
+      <form onSubmit={handleSubmit} className="font-display space-y-4 text-ink">
+        <div className="flex items-center gap-3 rounded-2xl bg-canvas px-4 py-3">
+          <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-brand text-[13px] font-bold text-white">
             {initials(resolvedName)}
           </span>
           <div className="min-w-0">
@@ -149,7 +149,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   aria-checked={active}
                   onClick={() => setPaymentMethod(m.value)}
                   className={`inline-flex h-10 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl px-2 text-[13px] font-semibold transition-colors active:scale-[0.97] ${
-                    active ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:ring-[#1A47B8]'
+                    active ? 'bg-ink text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:ring-brand'
                   }`}
                 >
                   {m.label}
@@ -181,7 +181,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           />
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+        <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
           <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
             Bekor qilish
           </button>

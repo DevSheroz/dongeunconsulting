@@ -51,8 +51,8 @@ const RouteArc = () => (
 const Contacts = ({ onBrand }: { onBrand: boolean }) => {
   const link = onBrand
     ? 'text-white/85 hover:text-white'
-    : 'text-[#0F1B3D] hover:text-[#1A47B8]';
-  const ring = onBrand ? 'focus-visible:ring-white/60' : 'focus-visible:ring-[#1A47B8]/40';
+    : 'text-ink hover:text-brand';
+  const ring = onBrand ? 'focus-visible:ring-white/60' : 'focus-visible:ring-brand/40';
   const item = `inline-flex items-center gap-2 rounded-md text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 ${ring} ${link}`;
 
   return (
@@ -76,12 +76,12 @@ const Contacts = ({ onBrand }: { onBrand: boolean }) => {
 };
 
 const inputClass =
-  'w-full h-12 rounded-xl border border-[#D8E0EF] bg-white px-4 text-[15px] font-medium text-[#0F1B3D] placeholder:text-slate-400 transition-colors focus:outline-none focus:border-[#1A47B8] focus:ring-4 focus:ring-[#1A47B8]/10';
+  'w-full h-12 rounded-xl border border-line-strong bg-white px-4 text-[15px] font-medium text-ink placeholder:text-slate-400 transition-colors focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10';
 
-const labelClass = 'block mb-1.5 text-[13px] font-semibold text-[#0F1B3D]';
+const labelClass = 'block mb-1.5 text-[13px] font-semibold text-ink';
 
 const primaryButtonClass =
-  'w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-[#1A47B8] text-[15px] font-bold text-white shadow-[0_1px_0_rgba(15,27,61,0.2)] transition-colors hover:bg-[#153B9C] active:bg-[#123285] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/30 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
+  'w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-bold text-white shadow-[0_1px_0_rgba(15,27,61,0.2)] transition-colors hover:bg-brand-hover active:bg-brand-press focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/30 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
 
 const Spinner = () => (
   <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />
@@ -213,10 +213,10 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="font-display min-h-[100dvh] w-full bg-[#F5F7FB] text-[#0F1B3D] lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+    <div className="font-display min-h-[100dvh] w-full bg-canvas text-ink lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
 
       {/* ═══ BREND PANELI ═══ */}
-      <aside className="relative isolate overflow-hidden bg-[#1A47B8] text-white lg:sticky lg:top-0 lg:h-[100dvh]">
+      <aside className="relative isolate overflow-hidden bg-brand text-white lg:sticky lg:top-0 lg:h-[100dvh]">
         {/* 동은 - agentlik nomi hangulda */}
         <span
           aria-hidden="true"
@@ -264,11 +264,11 @@ export const LoginPage: React.FC = () => {
 
           {mfaPending ? (
             <>
-              <div className="flex items-center gap-2 text-[#1A47B8]">
+              <div className="flex items-center gap-2 text-brand">
                 <ShieldCheck className="w-5 h-5" />
                 <span className="text-sm font-semibold">Ikki bosqichli tekshiruv</span>
               </div>
-              <h2 className="mt-3 text-[1.75rem] font-extrabold tracking-[-0.02em] text-[#0F1B3D]">
+              <h2 className="mt-3 text-[1.75rem] font-extrabold tracking-[-0.02em] text-ink">
                 {useBackup ? 'Zaxira kodni kiriting' : 'Tasdiqlash kodini kiriting'}
               </h2>
               <p className="mt-2 text-[15px] leading-relaxed text-slate-600">
@@ -279,13 +279,13 @@ export const LoginPage: React.FC = () => {
             </>
           ) : (
             <>
-              <h2 className="text-[1.75rem] font-extrabold tracking-[-0.02em] text-[#0F1B3D]">Tizimga kirish</h2>
+              <h2 className="text-[1.75rem] font-extrabold tracking-[-0.02em] text-ink">Tizimga kirish</h2>
               <p className="mt-2 text-[15px] leading-relaxed text-slate-600">Xodimlar va talabalar kabineti.</p>
             </>
           )}
 
           {errorMsg && (
-            <div role="alert" className="mt-6 rounded-xl border border-[#B3263A]/25 bg-[#FCEEF0] px-4 py-3 text-sm font-semibold text-[#9B1C2E]">
+            <div role="alert" className="mt-6 rounded-xl border border-danger/25 bg-danger-tint px-4 py-3 text-sm font-semibold text-danger-strong">
               {errorMsg}
             </div>
           )}
@@ -313,14 +313,14 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => { setUseBackup(!useBackup); setMfaCode(''); setErrorMsg(''); }}
-                  className="rounded text-[#1A47B8] hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A47B8]/40"
+                  className="rounded text-brand hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
                 >
                   {useBackup ? 'Authenticator kodini ishlatish' : 'Zaxira kodni ishlatish'}
                 </button>
                 <button
                   type="button"
                   onClick={handleMfaCancel}
-                  className="rounded text-slate-500 hover:text-slate-800 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A47B8]/40"
+                  className="rounded text-slate-500 hover:text-slate-800 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
                 >
                   Bekor qilish
                 </button>
@@ -361,7 +361,7 @@ export const LoginPage: React.FC = () => {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-lg text-slate-400 hover:text-[#0F1B3D] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A47B8]/40"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-lg text-slate-400 hover:text-ink cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
                   >
                     {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
                   </button>
@@ -383,7 +383,7 @@ export const LoginPage: React.FC = () => {
                       }
                     }
                   }}
-                  className="h-4 w-4 rounded border-[#B9C4DC] text-[#1A47B8] accent-[#1A47B8] cursor-pointer focus:ring-2 focus:ring-[#1A47B8]/30"
+                  className="h-4 w-4 rounded border-line-muted text-brand accent-brand cursor-pointer focus:ring-2 focus:ring-brand/30"
                 />
                 Emailni eslab qolish
               </label>
@@ -401,7 +401,7 @@ export const LoginPage: React.FC = () => {
                 theme="light"
               />
               {captchaError && (
-                <p role="alert" className="-mt-2 text-[13px] font-medium leading-snug text-[#9B1C2E]">{captchaError}</p>
+                <p role="alert" className="-mt-2 text-[13px] font-medium leading-snug text-danger-strong">{captchaError}</p>
               )}
 
               <button type="submit" disabled={loading || waitSeconds > 0} className={primaryButtonClass}>
@@ -412,15 +412,15 @@ export const LoginPage: React.FC = () => {
           )}
 
           {/* Bepul maslahat - yangi mijozlar uchun */}
-          <div className="mt-10 border-t border-[#D8E0EF] pt-8">
-            <p className="text-[15px] font-semibold text-[#0F1B3D]">Hali talabamiz emasmisiz?</p>
+          <div className="mt-10 border-t border-line-strong pt-8">
+            <p className="text-[15px] font-semibold text-ink">Hali talabamiz emasmisiz?</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">
               3 daqiqalik so‘rovnomani to‘ldiring - mutaxassisimiz siz bilan bog‘lanadi.
             </p>
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="mt-4 w-full h-12 rounded-xl border-2 border-[#1A47B8] bg-transparent text-[15px] font-bold text-[#1A47B8] transition-colors hover:bg-[#1A47B8] hover:text-white cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/25"
+              className="mt-4 w-full h-12 rounded-xl border-2 border-brand bg-transparent text-[15px] font-bold text-brand transition-colors hover:bg-brand hover:text-white cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/25"
             >
               Bepul maslahat olish
             </button>

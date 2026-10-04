@@ -41,11 +41,11 @@ const defaultCallTime = () => {
   return `${localDay(t)}T10:00`;
 };
 
-const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
 
 const ModalTitle: React.FC<{ icon: React.ReactNode; children: React.ReactNode }> = ({ icon, children }) => (
-  <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-    <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">{icon}</span>
+  <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
+    <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">{icon}</span>
     <span className="truncate">{children}</span>
   </span>
 );
@@ -279,10 +279,10 @@ export const RemindersPage: React.FC = () => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(t.id)}
-                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 ${
+                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 ${
                   active
-                    ? 'bg-[#0F1B3D] text-white'
-                    : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                    ? 'bg-ink text-white'
+                    : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:text-ink hover:ring-brand'
                 }`}
               >
                 {t.label}
@@ -308,7 +308,7 @@ export const RemindersPage: React.FC = () => {
 
       {sections.length === 0 ? (
         <div key={`empty-${activeTab}`} className={`${ui.card} de-swap flex flex-col items-center px-6 py-14 text-center`}>
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-tint text-brand">
             <Bell className="h-6 w-6" />
           </span>
           <p className="mt-4 max-w-sm text-[14px] text-slate-500">
@@ -327,13 +327,13 @@ export const RemindersPage: React.FC = () => {
             <section key={section.key} aria-label={section.title}>
               <h3
                 className={`mb-2 flex items-baseline gap-2 px-1 text-[14px] font-bold ${
-                  section.overdue ? 'text-amber-700' : 'text-[#0F1B3D]'
+                  section.overdue ? 'text-amber-700' : 'text-ink'
                 }`}
               >
                 {section.title}
                 <span className="text-[13px] font-semibold text-slate-400 tabular-nums">{section.items.length}</span>
               </h3>
-              <ul className={`${ui.card} divide-y divide-[#EDF1F7]`}>
+              <ul className={`${ui.card} divide-y divide-line-soft`}>
                 {section.items.map((item) => {
                   const { day, time } = splitDate(item.follow_up_date);
                   const overdue = !item.completed && !!day && day < todayStr;
@@ -349,7 +349,7 @@ export const RemindersPage: React.FC = () => {
                               ? 'text-slate-300'
                               : overdue || dueToday
                                 ? 'text-amber-600'
-                                : 'text-[#0F1B3D]'
+                                : 'text-ink'
                           }`}
                         >
                           {time || '--:--'}
@@ -364,7 +364,7 @@ export const RemindersPage: React.FC = () => {
                       <div className="min-w-0 flex-1">
                         <p
                           className={`break-words text-[15px] font-semibold leading-snug transition-colors duration-200 ${
-                            item.completed ? 'text-slate-400 line-through decoration-slate-300' : 'text-[#0F1B3D]'
+                            item.completed ? 'text-slate-400 line-through decoration-slate-300' : 'text-ink'
                           }`}
                         >
                           {item.title}
@@ -372,14 +372,14 @@ export const RemindersPage: React.FC = () => {
 
                         {client && (
                           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
-                            <span className="font-semibold text-[#0F1B3D]">{client.name}</span>
-                            <span className="rounded-md bg-[#F1F4FA] px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                            <span className="font-semibold text-ink">{client.name}</span>
+                            <span className="rounded-md bg-mist px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
                               {client.type === 'LEAD' ? 'Lid' : 'Talaba'}
                             </span>
                             {client.phone && (
                               <a
                                 href={`tel:${client.phone.replace(/[^\d+]/g, '')}`}
-                                className="inline-flex items-center gap-1 font-semibold text-[#1A47B8] tabular-nums hover:underline"
+                                className="inline-flex items-center gap-1 font-semibold text-brand tabular-nums hover:underline"
                               >
                                 <Phone className="h-3.5 w-3.5" />
                                 {client.phone}
@@ -395,7 +395,7 @@ export const RemindersPage: React.FC = () => {
                         )}
 
                         <p className="mt-2 flex items-center gap-1.5 text-[12px] text-slate-500">
-                          <span className="grid h-5 w-5 place-items-center rounded-full bg-[#EEF2FC] text-[9px] font-bold text-[#1A47B8]">
+                          <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-tint text-[9px] font-bold text-brand">
                             {initials(item.assigned_to_name || 'Xodim')}
                           </span>
                           {item.assigned_to_name || 'Xodim'}
@@ -419,7 +419,7 @@ export const RemindersPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleDelete(item.id)}
-                          className={`${ui.iconButton} hover:bg-[#FCEEF0] hover:text-[#B3263A]`}
+                          className={`${ui.iconButton} hover:bg-danger-tint hover:text-danger`}
                           aria-label="Eslatmani o‘chirish"
                           title="O‘chirish"
                         >
@@ -442,14 +442,14 @@ export const RemindersPage: React.FC = () => {
         title={<ModalTitle icon={<AlarmClock className="h-4 w-4" />}>Yangi eslatma</ModalTitle>}
         maxWidth="xl"
       >
-        <form onSubmit={handleCreateReminder} className="font-display space-y-4 text-[#0F1B3D]">
+        <form onSubmit={handleCreateReminder} className="font-display space-y-4 text-ink">
           <div>
             <span className={label}>
               Kim bilan <span className="font-normal text-slate-400">(ixtiyoriy)</span>
             </span>
             {selectedClient ? (
-              <div className="flex items-center gap-3 rounded-xl bg-[#EEF2FC] px-3.5 py-2.5">
-                <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-[#1A47B8] text-[11px] font-bold text-white">
+              <div className="flex items-center gap-3 rounded-xl bg-brand-tint px-3.5 py-2.5">
+                <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-brand text-[11px] font-bold text-white">
                   {initials(selectedClient.name)}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -485,7 +485,7 @@ export const RemindersPage: React.FC = () => {
                 <div
                   role="listbox"
                   aria-label="Lidlar va talabalar"
-                  className="mt-2 max-h-52 overflow-y-auto rounded-xl ring-1 ring-inset ring-[#E3E8F2]"
+                  className="mt-2 max-h-52 overflow-y-auto rounded-xl ring-1 ring-inset ring-line"
                 >
                   {pickerOptions.length === 0 ? (
                     <p className="px-4 py-6 text-center text-[13px] text-slate-500">Mos lid yoki talaba topilmadi.</p>
@@ -497,7 +497,7 @@ export const RemindersPage: React.FC = () => {
                         role="option"
                         aria-selected={false}
                         onClick={() => handleClientSelect(c.id)}
-                        className="flex w-full cursor-pointer items-center gap-3 border-b border-[#EDF1F7] px-3.5 py-2 text-left last:border-b-0 hover:bg-[#F5F7FB] focus:outline-none focus-visible:bg-[#F5F7FB]"
+                        className="flex w-full cursor-pointer items-center gap-3 border-b border-line-soft px-3.5 py-2 text-left last:border-b-0 hover:bg-canvas focus:outline-none focus-visible:bg-canvas"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] font-semibold">{c.name}</span>
@@ -505,7 +505,7 @@ export const RemindersPage: React.FC = () => {
                             {[c.phone, c.program].filter(Boolean).join(', ') || 'Ma’lumot kiritilmagan'}
                           </span>
                         </span>
-                        <span className="flex-shrink-0 rounded-md bg-[#F1F4FA] px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                        <span className="flex-shrink-0 rounded-md bg-mist px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
                           {c.type === 'LEAD' ? 'Lid' : 'Talaba'}
                         </span>
                       </button>
@@ -553,7 +553,7 @@ export const RemindersPage: React.FC = () => {
             )}
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+          <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
             <button type="button" onClick={closeModal} className={`${ui.secondaryButton} h-10`}>
               Bekor qilish
             </button>

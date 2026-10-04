@@ -33,7 +33,7 @@ interface TariffDetailModalProps {
 const LINE_KINDS = [
   { marker: '⚠️', Icon: AlertTriangle, tone: 'bg-amber-50 text-amber-900 ring-amber-600/20', icon: 'text-amber-600' },
   { marker: '🔒', Icon: ShieldCheck, tone: 'bg-emerald-50 text-emerald-900 ring-emerald-600/20', icon: 'text-emerald-600' },
-  { marker: '💳', Icon: CreditCard, tone: 'bg-[#EEF2FC] text-[#0F1B3D] ring-[#1A47B8]/20', icon: 'text-[#1A47B8]' },
+  { marker: '💳', Icon: CreditCard, tone: 'bg-brand-tint text-ink ring-brand/20', icon: 'text-brand' },
 ] as const;
 
 /** Splits a stored line into its kind (if marked) and the text to show. */
@@ -56,7 +56,7 @@ export const TariffLine: React.FC<{ line: string; compact?: boolean }> = ({ line
   }
   return (
     <li className={`flex items-start gap-2 leading-snug text-slate-700 ${compact ? 'text-[13px]' : 'text-[14px]'}`}>
-      <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#1A47B8]" />
+      <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand" />
       <span>{text}</span>
     </li>
   );
@@ -98,8 +98,8 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={
-        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
+          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">
             <Trophy className="h-4 w-4" />
           </span>
           <span className="truncate">{tariff.name}</span>
@@ -107,20 +107,20 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
       }
       maxWidth="2xl"
     >
-      <div className="font-display space-y-5 text-[#0F1B3D]">
+      <div className="font-display space-y-5 text-ink">
         {/* Package and price */}
-        <div className="flex flex-col gap-4 rounded-2xl bg-[#F5F7FB] p-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-4 rounded-2xl bg-canvas p-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-[#1A47B8]">{tariff.categoryTitle}</p>
+            <p className="text-[13px] font-semibold text-brand">{tariff.categoryTitle}</p>
             {tariff.categorySubtitle && <p className="mt-0.5 text-[13px] text-slate-500">{tariff.categorySubtitle}</p>}
             <p className="mt-2 flex flex-wrap items-center gap-2">
               <span className="text-[18px] font-bold">{tariff.name}</span>
               {tariff.badge && (
-                <span className="rounded-full bg-[#1A47B8] px-2.5 py-0.5 text-[12px] font-semibold text-white">{tariff.badge}</span>
+                <span className="rounded-full bg-brand px-2.5 py-0.5 text-[12px] font-semibold text-white">{tariff.badge}</span>
               )}
             </p>
           </div>
-          <p className="text-[2rem] font-extrabold leading-none tracking-[-0.02em] text-[#1A47B8] tabular-nums">{tariff.price}</p>
+          <p className="text-[2rem] font-extrabold leading-none tracking-[-0.02em] text-brand tabular-nums">{tariff.price}</p>
         </div>
 
         {/* Services */}
@@ -153,19 +153,19 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
         </section>
 
         {/* Sales tip */}
-        <p className="rounded-xl bg-[#EEF2FC] px-4 py-3 text-[14px] leading-relaxed text-[#0F1B3D]">
+        <p className="rounded-xl bg-brand-tint px-4 py-3 text-[14px] leading-relaxed text-ink">
           <span className="font-semibold">Mijozga tushuntiring:</span> {tariff.name} ({tariff.price}) paketi shartnoma asosida bajariladi.
           Hujjatlar topshirig‘i va viza ko‘magi uchun DONG-EUN CONSULTING to‘liq javobgar.
         </p>
 
         {/* Share */}
-        <div className="flex flex-col gap-2 border-t border-[#EDF1F7] pt-4 sm:flex-row">
+        <div className="flex flex-col gap-2 border-t border-line-soft pt-4 sm:flex-row">
           <button type="button" onClick={handleCopyText} className={`${ui.secondaryButton} h-10 flex-1`}>
             {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
             {copied ? 'Nusxalandi' : 'Ma’lumotni nusxalash'}
           </button>
           <button type="button" onClick={handleSendTelegram} className={`${ui.secondaryButton} h-10 flex-1`}>
-            <Send className="h-4 w-4 text-[#1A47B8]" />
+            <Send className="h-4 w-4 text-brand" />
             Telegram orqali yuborish
           </button>
         </div>

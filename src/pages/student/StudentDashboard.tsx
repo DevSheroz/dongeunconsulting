@@ -82,12 +82,12 @@ export const StudentDashboard: React.FC = () => {
       <div className={`${ui.page} ${ui.card} mx-auto max-w-lg px-6 py-12 text-center`}>
         {centralData?.loading ? (
           <>
-            <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#1A47B8]" />
+            <Loader2 className="mx-auto h-6 w-6 animate-spin text-brand" />
             <p className="mt-3 text-[15px] font-semibold">Ma’lumotlaringiz yuklanmoqda…</p>
           </>
         ) : (
           <>
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-tint text-brand">
               <UserRound className="h-6 w-6" />
             </span>
             <p className="mt-3 text-[15px] font-semibold">Talaba yozuvingiz topilmadi</p>
@@ -259,7 +259,7 @@ export const StudentDashboard: React.FC = () => {
             <div className="space-y-4 p-5">
               {current ? (
                 <div className="flex items-start gap-4">
-                  <span className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-2xl bg-[#1A47B8] text-[17px] font-extrabold tabular-nums text-white">
+                  <span className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-2xl bg-brand text-[17px] font-extrabold tabular-nums text-white">
                     {current.stage_number}
                   </span>
                   <div className="min-w-0">
@@ -273,7 +273,7 @@ export const StudentDashboard: React.FC = () => {
               ) : (
                 <p className="text-[15px] font-semibold text-emerald-700">Barcha bosqichlar tugallandi.</p>
               )}
-              <div className="h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]">
+              <div className="h-2.5 overflow-hidden rounded-full bg-line-soft">
                 <div
                   className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out"
                   style={{ width: `${Math.round((done / total) * 100)}%` }}
@@ -282,7 +282,7 @@ export const StudentDashboard: React.FC = () => {
               {next && (
                 <p className="flex items-center gap-2 text-[13px] text-slate-500">
                   <CircleDashed className="h-4 w-4 flex-shrink-0 text-slate-400" />
-                  Keyingisi: <span className="font-semibold text-[#0F1B3D]">{next.stage_name}</span>
+                  Keyingisi: <span className="font-semibold text-ink">{next.stage_name}</span>
                 </p>
               )}
             </div>
@@ -303,7 +303,7 @@ export const StudentDashboard: React.FC = () => {
               </Link>
             </div>
             {missingDocs.length > 0 && (
-              <ul className="divide-y divide-[#F1F4FA]">
+              <ul className="divide-y divide-mist">
                 {missingDocs.slice(0, 5).map((name) => (
                   <li key={name} className="flex items-center gap-3 px-5 py-3 text-[14px]">
                     <span className="h-2 w-2 flex-shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
@@ -325,7 +325,7 @@ export const StudentDashboard: React.FC = () => {
           <section className={`${ui.card} p-5`}>
             <div className="flex items-center justify-between gap-2">
               <h3 className={ui.cardTitle}>Shartnoma</h3>
-              <Link to="/student/payments" className="text-[13px] font-semibold text-[#1A47B8] hover:underline">
+              <Link to="/student/payments" className="text-[13px] font-semibold text-brand hover:underline">
                 Batafsil
               </Link>
             </div>
@@ -333,10 +333,10 @@ export const StudentDashboard: React.FC = () => {
               <>
                 <p className="mt-1 truncate text-[13px] text-slate-500">{contract.tariff_name || currentStudent.program}</p>
                 <p className="mt-3 text-[13px] text-slate-500">
-                  <span className="text-[22px] font-extrabold tabular-nums text-[#0F1B3D]">{formatCurrency(paidTotal)}</span>
+                  <span className="text-[22px] font-extrabold tabular-nums text-ink">{formatCurrency(paidTotal)}</span>
                   {' '}/ {formatCurrency(contractTotal)}
                 </p>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EDF1F7]">
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-line-soft">
                   <div
                     className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out"
                     style={{ width: `${contractTotal > 0 ? Math.min(100, Math.round((paidTotal / contractTotal) * 100)) : 0}%` }}
@@ -424,7 +424,7 @@ const ProfileCard: React.FC<{ student: Student; displayName: string }> = ({ stud
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="group relative h-16 w-16 flex-shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-[#EEF2FC] text-[18px] font-bold text-[#1A47B8] transition-transform duration-150 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 disabled:cursor-wait"
+          className="group relative h-16 w-16 flex-shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-brand-tint text-[18px] font-bold text-brand transition-transform duration-150 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 disabled:cursor-wait"
           title="Rasmni almashtirish"
           aria-label="Profil rasmini almashtirish"
         >
@@ -434,7 +434,7 @@ const ProfileCard: React.FC<{ student: Student; displayName: string }> = ({ stud
             <span className="grid h-full w-full place-items-center">{initials(displayName)}</span>
           )}
           <span
-            className={`absolute inset-0 grid place-items-center bg-[#0F1B3D]/55 text-white transition-opacity duration-200 ${
+            className={`absolute inset-0 grid place-items-center bg-ink/55 text-white transition-opacity duration-200 ${
               uploading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
             }`}
           >
@@ -446,7 +446,7 @@ const ProfileCard: React.FC<{ student: Student; displayName: string }> = ({ stud
           <p className="font-mono text-[12px] text-slate-500">{student.student_code}</p>
         </div>
       </div>
-      <dl className="mt-4 space-y-2 border-t border-[#EDF1F7] pt-4 text-[13px]">
+      <dl className="mt-4 space-y-2 border-t border-line-soft pt-4 text-[13px]">
         <div className="flex justify-between gap-3">
           <dt className="text-slate-500">Konsultant</dt>
           <dd className="truncate text-right font-semibold">{student.consultant_name || 'Biriktirilmagan'}</dd>
@@ -466,7 +466,7 @@ const ContractCard: React.FC<{ contract: Contract | null; program?: string }> = 
   if (!contract) {
     return (
       <section className={`${ui.card} px-6 py-10 text-center`}>
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-tint text-brand">
           <FileText className="h-6 w-6" />
         </span>
         <p className="mt-3 text-[15px] font-semibold">Shartnoma hali tuzilmagan</p>
@@ -516,7 +516,7 @@ const ContractCard: React.FC<{ contract: Contract | null; program?: string }> = 
             </dd>
           </div>
         </dl>
-        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]">
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-line-soft">
           <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
         </div>
         <p className="mt-2 text-[13px] text-slate-500 tabular-nums">{pct}% to‘langan</p>
@@ -535,7 +535,7 @@ const PaymentsCard: React.FC<{ payments: Payment[] }> = ({ payments }) => (
       <Receipt className="h-5 w-5 text-slate-300" aria-hidden="true" />
     </div>
     {payments.length > 0 ? (
-      <ul className="divide-y divide-[#F1F4FA]">
+      <ul className="divide-y divide-mist">
         {payments.map((p) => (
           <li key={p.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
             <div className="min-w-0">

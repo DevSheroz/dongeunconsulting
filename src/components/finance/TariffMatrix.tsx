@@ -166,7 +166,7 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
         return (
           <section key={cat.title} id={`tariff-cat-${catIdx}`} aria-labelledby={`tariff-cat-title-${catIdx}`}>
             <div className="mb-3 flex items-baseline gap-3 px-1">
-              {num && <span className="text-[22px] font-extrabold leading-none text-[#1A47B8]/35 tabular-nums">{num}</span>}
+              {num && <span className="text-[22px] font-extrabold leading-none text-brand/35 tabular-nums">{num}</span>}
               <div className="min-w-0">
                 <h3 id={`tariff-cat-title-${catIdx}`} className="text-[17px] font-bold leading-snug">
                   {title}
@@ -185,18 +185,18 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
                     <div className="flex items-start justify-between gap-3">
                       <h4 className="text-[15px] font-bold leading-snug">{item.name}</h4>
                       {item.badge && (
-                        <span className="flex-shrink-0 rounded-full bg-[#1A47B8] px-2.5 py-0.5 text-[12px] font-semibold text-white">
+                        <span className="flex-shrink-0 rounded-full bg-brand px-2.5 py-0.5 text-[12px] font-semibold text-white">
                           {item.badge}
                         </span>
                       )}
                     </div>
 
-                    <p className="mt-3 text-[1.75rem] font-extrabold leading-none tracking-[-0.02em] text-[#1A47B8] tabular-nums">
+                    <p className="mt-3 text-[1.75rem] font-extrabold leading-none tracking-[-0.02em] text-brand tabular-nums">
                       {item.price}
                     </p>
 
                     {lines.length > 0 && (
-                      <ul className="mt-4 flex-1 space-y-2 border-t border-[#EDF1F7] pt-4">
+                      <ul className="mt-4 flex-1 space-y-2 border-t border-line-soft pt-4">
                         {lines.slice(0, PREVIEW_LINES).map((inc, incIdx) => (
                           <TariffLine key={incIdx} line={inc} compact />
                         ))}
@@ -206,13 +206,13 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
                       <button
                         type="button"
                         onClick={open}
-                        className="mt-2 self-start cursor-pointer text-[13px] font-semibold text-[#1A47B8] hover:underline"
+                        className="mt-2 self-start cursor-pointer text-[13px] font-semibold text-brand hover:underline"
                       >
                         Yana {hidden} ta xizmat
                       </button>
                     )}
 
-                    <div className="mt-5 flex items-center gap-2 border-t border-[#EDF1F7] pt-4">
+                    <div className="mt-5 flex items-center gap-2 border-t border-line-soft pt-4">
                       <button type="button" onClick={open} className={`${ui.secondaryButton} h-10 flex-1`}>
                         Batafsil
                       </button>

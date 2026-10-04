@@ -11,9 +11,9 @@ interface RoadmapTrackerProps {
 
 const STATUS_STYLE: Record<StageStatus, { dot: string; badge: string; line: string }> = {
   Tugallangan: { dot: 'bg-emerald-600 text-white', badge: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20', line: 'bg-emerald-500' },
-  Jarayonda: { dot: 'bg-[#1A47B8] text-white ring-4 ring-[#1A47B8]/15', badge: 'bg-[#EEF2FC] text-[#1A47B8] ring-[#1A47B8]/20', line: 'bg-[#E3E8F2]' },
-  'Muammo mavjud': { dot: 'bg-[#B3263A] text-white', badge: 'bg-[#FCEEF0] text-[#9B1C2E] ring-[#B3263A]/20', line: 'bg-[#E3E8F2]' },
-  Boshlanmagan: { dot: 'bg-white text-slate-500 ring-1 ring-inset ring-[#D8E0EF]', badge: 'bg-slate-100 text-slate-600 ring-slate-500/20', line: 'bg-[#E3E8F2]' },
+  Jarayonda: { dot: 'bg-brand text-white ring-4 ring-brand/15', badge: 'bg-brand-tint text-brand ring-brand/20', line: 'bg-line' },
+  'Muammo mavjud': { dot: 'bg-danger text-white', badge: 'bg-danger-tint text-danger-strong ring-danger/20', line: 'bg-line' },
+  Boshlanmagan: { dot: 'bg-white text-slate-500 ring-1 ring-inset ring-line-strong', badge: 'bg-slate-100 text-slate-600 ring-slate-500/20', line: 'bg-line' },
 };
 
 const STATUSES: StageStatus[] = ['Boshlanmagan', 'Jarayonda', 'Tugallangan', 'Muammo mavjud'];
@@ -31,19 +31,19 @@ export const RoadmapTracker: React.FC<RoadmapTrackerProps> = ({
   const current = safeRoadmap.find((r) => r.status === 'Jarayonda') || safeRoadmap.find((r) => r.status !== 'Tugallangan');
 
   return (
-    <div className="font-display space-y-5 text-[#0F1B3D]">
+    <div className="font-display space-y-5 text-ink">
       {/* Progress */}
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-[15px] font-bold">
-            <span className="text-[22px] font-extrabold tabular-nums text-[#1A47B8]">{overallProgress}%</span> tayyor
+            <span className="text-[22px] font-extrabold tabular-nums text-brand">{overallProgress}%</span> tayyor
           </p>
           <p className="text-[13px] text-slate-500 tabular-nums">
             {completedCount} / {total} bosqich tugallandi
             {current && completedCount < total ? `, hozir: ${current.stage_name}` : ''}
           </p>
         </div>
-        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]">
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-line-soft">
           <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${overallProgress}%` }} />
         </div>
       </div>
@@ -75,7 +75,7 @@ export const RoadmapTracker: React.FC<RoadmapTrackerProps> = ({
 
               <div
                 className={`flex min-w-0 flex-1 flex-col gap-2 rounded-xl px-3.5 py-2.5 transition-colors duration-300 sm:flex-row sm:items-center sm:justify-between ${
-                  stage.status === 'Jarayonda' ? 'bg-[#F5F7FB] ring-1 ring-inset ring-[#1A47B8]/15' : ''
+                  stage.status === 'Jarayonda' ? 'bg-canvas ring-1 ring-inset ring-brand/15' : ''
                 }`}
               >
                 <div className="min-w-0">
@@ -97,7 +97,7 @@ export const RoadmapTracker: React.FC<RoadmapTrackerProps> = ({
                           e.target.value === 'Tugallangan' ? 100 : e.target.value === 'Jarayonda' ? 50 : 0
                         )
                       }
-                      className={`h-8 cursor-pointer rounded-lg border-0 px-2.5 pr-7 text-[12px] font-semibold ring-1 ring-inset transition-colors focus:outline-none focus:ring-2 focus:ring-[#1A47B8]/40 ${style.badge}`}
+                      className={`h-8 cursor-pointer rounded-lg border-0 px-2.5 pr-7 text-[12px] font-semibold ring-1 ring-inset transition-colors focus:outline-none focus:ring-2 focus:ring-brand/40 ${style.badge}`}
                     >
                       {STATUSES.map((s) => (
                         <option key={s} value={s}>

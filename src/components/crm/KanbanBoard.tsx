@@ -345,7 +345,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   );
 
   const menuItem =
-    'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-[#0F1B3D] hover:bg-[#F5F7FB] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
+    'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
 
   return (
     <div className="flex h-full flex-col space-y-4">
@@ -356,7 +356,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             <h3 className={ui.cardTitle}>Sotuv bosqichlari</h3>
             <span className="text-[13px] text-slate-500 tabular-nums">{safeLeads.length} ta lid</span>
           </div>
-          <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]" aria-hidden="true">
+          <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-line-soft" aria-hidden="true">
             {pipeline.map((p) =>
               p.count > 0 ? (
                 <span key={p.col} className={`${stageDot(p.col)} transition-[width] duration-500 ease-out`} style={{ width: `${(p.count / pipelineTotal) * 100}%` }} />
@@ -369,11 +369,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                 key={p.col}
                 type="button"
                 onClick={() => scrollToColumn(i)}
-                className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[13px] text-slate-600 ring-1 ring-inset ring-[#E3E8F2] transition-colors hover:text-[#0F1B3D] hover:ring-[#1A47B8] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20"
+                className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[13px] text-slate-600 ring-1 ring-inset ring-line transition-colors hover:text-ink hover:ring-brand focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
               >
                 <span className={`h-2 w-2 rounded-full ${stageDot(p.col)}`} />
                 {p.col}
-                <span className={`font-semibold tabular-nums ${p.count ? 'text-[#0F1B3D]' : 'text-slate-400'}`}>{p.count}</span>
+                <span className={`font-semibold tabular-nums ${p.count ? 'text-ink' : 'text-slate-400'}`}>{p.count}</span>
               </button>
             ))}
           </div>
@@ -437,7 +437,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                 data-drag-over={isDragOver ? 'true' : undefined}
                 key={columnStatus}
                 className={`flex h-[calc(100dvh-9rem)] min-h-[26rem] w-72 flex-shrink-0 flex-col rounded-2xl p-2.5 transition-colors ${
-                  isDragOver ? 'bg-[#EEF2FC] ring-2 ring-inset ring-[#1A47B8]/40' : 'bg-[#EEF1F6]'
+                  isDragOver ? 'bg-brand-tint ring-2 ring-inset ring-brand/40' : 'bg-line-soft'
                 } ${draggedCol === colIndex ? 'opacity-50' : ''}`}
               >
                 {/* Column header - also the drag handle for reordering */}
@@ -456,7 +456,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                 >
                   <GripVertical className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
                   <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${stageDot(columnStatus)}`} aria-hidden="true" />
-                  <h3 className="min-w-0 flex-1 truncate text-[14px] font-bold text-[#0F1B3D]">{columnStatus}</h3>
+                  <h3 className="min-w-0 flex-1 truncate text-[14px] font-bold text-ink">{columnStatus}</h3>
                   <span className="rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold text-slate-600 tabular-nums">
                     {columnLeads.length}
                   </span>
@@ -471,7 +471,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       <MoreHorizontal className="h-4 w-4" />
                     </button>
                     {menuFor === columnStatus && (
-                      <div className="de-drop absolute right-0 top-9 z-20 w-56 rounded-xl border border-[#E3E8F2] bg-white p-1.5 shadow-[0_12px_32px_rgba(15,27,61,0.14)]">
+                      <div className="de-drop absolute right-0 top-9 z-20 w-56 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_rgba(15,27,61,0.14)]">
                         <button
                           type="button"
                           className={menuItem}
@@ -507,10 +507,10 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                           <ArrowRight className="h-4 w-4 text-slate-400" />
                           O‘ngga surish
                         </button>
-                        <div className="my-1 border-t border-[#EDF1F7]" />
+                        <div className="my-1 border-t border-line-soft" />
                         <button
                           type="button"
-                          className={`${menuItem} text-[#B3263A] hover:bg-[#FCEEF0]`}
+                          className={`${menuItem} text-danger hover:bg-danger-tint`}
                           onClick={() => {
                             setMenuFor(null);
                             handleDeleteColumn(columnStatus);
@@ -529,7 +529,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     and the column scroll at once. */}
                 <div className="custom-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-0.5">
                   {columnLeads.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-[#D8E0EF] px-3 py-6 text-center text-[13px] text-slate-400">
+                    <p className="rounded-xl border border-dashed border-line-strong px-3 py-6 text-center text-[13px] text-slate-400">
                       Bu bosqichda lid yo‘q
                     </p>
                   ) : (
@@ -552,18 +552,18 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         <article
                           key={lead.id}
                           className={`rounded-xl bg-white p-3.5 shadow-[0_1px_2px_rgba(15,27,61,0.06)] ring-1 ring-inset ${freshLeads.has(lead.id) ? 'de-enter' : ''} ${
-                            contractReady ? 'ring-emerald-500/50' : 'ring-[#E3E8F2]'
+                            contractReady ? 'ring-emerald-500/50' : 'ring-line'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <h4 className="break-words text-[14px] font-bold leading-snug text-[#0F1B3D]">
+                              <h4 className="break-words text-[14px] font-bold leading-snug text-ink">
                                 {lead.first_name} {lead.last_name}
                               </h4>
                               {lead.phone && (
                                 <a
                                   href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}
-                                  className="mt-0.5 inline-flex items-center gap-1 text-[13px] font-medium text-[#1A47B8] tabular-nums hover:underline"
+                                  className="mt-0.5 inline-flex items-center gap-1 text-[13px] font-medium text-brand tabular-nums hover:underline"
                                 >
                                   <Phone className="h-3.5 w-3.5" />
                                   {lead.phone}
@@ -571,7 +571,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                               )}
                             </div>
                             {lead.lead_source && (
-                              <span className="flex-shrink-0 rounded-md bg-[#F1F4FA] px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                              <span className="flex-shrink-0 rounded-md bg-mist px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
                                 {lead.lead_source}
                               </span>
                             )}
@@ -581,7 +581,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
                           {unis.length > 0 && (
                             <p className="mt-1 flex items-center gap-1.5 text-[12px] text-slate-500" title={unis.join(', ')}>
-                              <GraduationCap className="h-3.5 w-3.5 flex-shrink-0 text-[#1A47B8]" />
+                              <GraduationCap className="h-3.5 w-3.5 flex-shrink-0 text-brand" />
                               <span className="truncate">{unis[0]}</span>
                               {unis.length > 1 && <span className="flex-shrink-0 font-semibold text-slate-400">+{unis.length - 1}</span>}
                             </p>
@@ -590,7 +590,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                           {levels.length > 0 && (
                             <div className="mt-2 flex flex-wrap gap-1">
                               {levels.map((lv) => (
-                                <span key={lv} className="rounded-md bg-[#EEF2FC] px-1.5 py-0.5 text-[11px] font-semibold text-[#1A47B8]">
+                                <span key={lv} className="rounded-md bg-brand-tint px-1.5 py-0.5 text-[11px] font-semibold text-brand">
                                   {lv}
                                 </span>
                               ))}
@@ -605,7 +605,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                   lastCall?.call_status === 'Javob Berdi'
                                     ? 'text-emerald-700'
                                     : lastCall?.call_status === 'Gushakni ko‘tarmadi'
-                                      ? 'text-[#B3263A]'
+                                      ? 'text-danger'
                                       : 'text-amber-700'
                                 }`}
                               >
@@ -616,7 +616,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
                           {lead.responsible_name && (
                             <p className="mt-2 flex items-center gap-1.5 text-[12px] text-slate-500">
-                              <span className="grid h-5 w-5 place-items-center rounded-full bg-[#EEF2FC] text-[9px] font-bold text-[#1A47B8]">
+                              <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-tint text-[9px] font-bold text-brand">
                                 {initials(lead.responsible_name)}
                               </span>
                               {lead.responsible_name}
@@ -634,7 +634,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                             </button>
                           )}
 
-                          <div className="mt-3 flex items-center gap-1.5 border-t border-[#EDF1F7] pt-3">
+                          <div className="mt-3 flex items-center gap-1.5 border-t border-line-soft pt-3">
                             <label className="min-w-0 flex-1">
                               <span className="sr-only">Bosqichni o‘zgartirish</span>
                               <select
@@ -650,7 +650,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                   }
                                   onUpdateStatus(lead.id, next);
                                 }}
-                                className="h-8 w-full cursor-pointer truncate rounded-lg border border-[#D8E0EF] bg-[#F5F7FB] px-2 text-[12px] font-semibold text-[#0F1B3D] focus:border-[#1A47B8] focus:outline-none focus:ring-2 focus:ring-[#1A47B8]/15"
+                                className="h-8 w-full cursor-pointer truncate rounded-lg border border-line-strong bg-canvas px-2 text-[12px] font-semibold text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
                               >
                                 {columns.map((st) => {
                                   const locked =
@@ -678,7 +678,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                 // The page asks for confirmation; asking here too
                                 // made deleting a lead a double prompt.
                                 onClick={() => onDeleteLead(lead)}
-                                className={`${ui.iconButton} h-8 w-8 hover:bg-[#FCEEF0] hover:text-[#B3263A]`}
+                                className={`${ui.iconButton} h-8 w-8 hover:bg-danger-tint hover:text-danger`}
                                 aria-label={`${lead.first_name} ${lead.last_name}ni o‘chirish`}
                                 title="O‘chirish"
                               >

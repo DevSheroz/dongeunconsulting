@@ -26,12 +26,12 @@ export interface StudentGroup {
 const STATUS_BADGE: Record<StudentGroup['status'], string> = {
   Faol: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
   'Viza Kutilmoqda': 'bg-amber-50 text-amber-700 ring-amber-600/20',
-  Tugallangan: 'bg-[#EEF2FC] text-[#1A47B8] ring-[#1A47B8]/20',
+  Tugallangan: 'bg-brand-tint text-brand ring-brand/20',
   Arxivlangan: 'bg-slate-100 text-slate-600 ring-slate-500/20',
 };
 
 const badge = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ring-inset';
-const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
 const MEMBER_PREVIEW = 4;
 // Beyond this many places the seat row would wrap into a wall; use a bar.
 const MAX_SEATS_DRAWN = 40;
@@ -42,13 +42,13 @@ const MAX_SEATS_DRAWN = 40;
  */
 const SeatRow: React.FC<{ taken: number; capacity: number; muted?: boolean }> = ({ taken, capacity, muted }) => {
   const full = taken >= capacity;
-  const fill = muted ? 'bg-slate-400' : full ? 'bg-emerald-600' : 'bg-[#1A47B8]';
+  const fill = muted ? 'bg-slate-400' : full ? 'bg-emerald-600' : 'bg-brand';
   const summary = `${taken} / ${capacity} o‘rin band`;
 
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] font-semibold text-[#0F1B3D]">
+        <span className="text-[13px] font-semibold text-ink">
           <span className="tabular-nums">{taken}</span>
           <span className="text-slate-400"> / {capacity}</span> o‘rin
         </span>
@@ -62,13 +62,13 @@ const SeatRow: React.FC<{ taken: number; capacity: number; muted?: boolean }> = 
             <span
               key={i}
               className={`h-2.5 w-2.5 rounded-[3px] transition-colors duration-300 ${
-                i >= capacity ? 'bg-[#B3263A]' : i < taken ? fill : 'bg-[#E3E8F2]'
+                i >= capacity ? 'bg-danger' : i < taken ? fill : 'bg-line'
               }`}
             />
           ))}
         </div>
       ) : (
-        <div role="img" aria-label={summary} className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#E3E8F2]">
+        <div role="img" aria-label={summary} className="mt-2 h-2.5 overflow-hidden rounded-full bg-line">
           <div className={`h-full ${fill}`} style={{ width: `${Math.min(100, (taken / capacity) * 100)}%` }} />
         </div>
       )}
@@ -78,8 +78,8 @@ const SeatRow: React.FC<{ taken: number; capacity: number; muted?: boolean }> = 
 
 /** Modal title in the shell's style: an icon chip and the heading. */
 const ModalTitle: React.FC<{ icon: React.ReactNode; children: React.ReactNode }> = ({ icon, children }) => (
-  <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-    <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">{icon}</span>
+  <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
+    <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">{icon}</span>
     <span className="truncate">{children}</span>
   </span>
 );
@@ -301,12 +301,12 @@ export const GroupsPage: React.FC = () => {
       const facts = [info.phone || 'Telefon kiritilmagan', s.program, s.desired_university].filter(Boolean);
       return (
         <li key={s.id} className="flex items-start gap-3 py-3">
-          <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-[#EEF2FC] text-[12px] font-bold text-[#1A47B8]">
+          <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-brand-tint text-[12px] font-bold text-brand">
             {initials(s.full_name)}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
             <div className="min-w-0">
-              <p className="break-words text-[14px] font-semibold text-[#0F1B3D]">{s.full_name}</p>
+              <p className="break-words text-[14px] font-semibold text-ink">{s.full_name}</p>
               <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-slate-500">
                 {facts.map((f, i) => (
                   <li key={i} className="break-words">{f}</li>
@@ -330,7 +330,7 @@ export const GroupsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleRemoveStudentFromGroup(groupId, s.id)}
-              className={`${ui.iconButton} -mr-1.5 h-8 w-8 flex-shrink-0 hover:text-[#B3263A]`}
+              className={`${ui.iconButton} -mr-1.5 h-8 w-8 flex-shrink-0 hover:text-danger`}
               aria-label={`${s.full_name}ni guruhdan chiqarish`}
             >
               <X className="h-4 w-4" />
@@ -342,11 +342,11 @@ export const GroupsPage: React.FC = () => {
 
     return (
       <li key={s.id} className="flex items-center gap-3 py-2">
-        <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-[#EEF2FC] text-[11px] font-bold text-[#1A47B8]">
+        <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-brand-tint text-[11px] font-bold text-brand">
           {initials(s.full_name)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold text-[#0F1B3D]">{s.full_name}</p>
+          <p className="truncate text-[14px] font-semibold text-ink">{s.full_name}</p>
           <p className="truncate text-[12px] text-slate-500">
             {info.phone || 'Telefon kiritilmagan'}
           </p>
@@ -366,7 +366,7 @@ export const GroupsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => handleRemoveStudentFromGroup(groupId, s.id)}
-            className={`${ui.iconButton} -mr-1.5 h-8 w-8 flex-shrink-0 hover:text-[#B3263A]`}
+            className={`${ui.iconButton} -mr-1.5 h-8 w-8 flex-shrink-0 hover:text-danger`}
             aria-label={`${s.full_name}ni guruhdan chiqarish`}
           >
             <X className="h-4 w-4" />
@@ -442,10 +442,10 @@ export const GroupsPage: React.FC = () => {
                   type="button"
                   onClick={() => setCategoryFilter(cat)}
                   aria-pressed={active}
-                  className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 active:scale-[0.97] ${
+                  className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 active:scale-[0.97] ${
                     active
-                      ? 'bg-[#0F1B3D] text-white'
-                      : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                      ? 'bg-ink text-white'
+                      : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:text-ink hover:ring-brand'
                   }`}
                 >
                   {cat === 'ALL' ? 'Barchasi' : cat}
@@ -459,10 +459,10 @@ export const GroupsPage: React.FC = () => {
 
       {filteredGroups.length === 0 ? (
         <div key={`empty-${actualShowArchived}`} className={`${ui.card} de-swap flex flex-col items-center px-6 py-14 text-center`}>
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-tint text-brand">
             {actualShowArchived ? <Archive className="h-6 w-6" /> : <Users className="h-6 w-6" />}
           </span>
-          <h3 className="mt-4 text-[16px] font-bold text-[#0F1B3D]">
+          <h3 className="mt-4 text-[16px] font-bold text-ink">
             {actualShowArchived
               ? 'Arxiv bo‘sh'
               : activeGroups.length === 0
@@ -491,11 +491,11 @@ export const GroupsPage: React.FC = () => {
             const capacity = group.max_capacity || 15;
 
             return (
-              <article key={group.id} className={`${ui.card} flex flex-col ${isArchived ? 'bg-[#FAFBFD]' : ''} ${freshGroups.has(group.id) ? 'de-enter' : ''}`}>
+              <article key={group.id} className={`${ui.card} flex flex-col ${isArchived ? 'bg-panel' : ''} ${freshGroups.has(group.id) ? 'de-enter' : ''}`}>
                 <div className="flex items-start justify-between gap-3 px-5 pt-5">
                   <div className="min-w-0">
-                    <p className="text-[12px] font-semibold text-[#1A47B8]">{group.category}</p>
-                    <h3 className="mt-1 text-[17px] font-bold leading-snug text-[#0F1B3D]">{group.name}</h3>
+                    <p className="text-[12px] font-semibold text-brand">{group.category}</p>
+                    <h3 className="mt-1 text-[17px] font-bold leading-snug text-ink">{group.name}</h3>
                   </div>
                   <span className={`${badge} ${STATUS_BADGE[group.status] || STATUS_BADGE.Faol} flex-shrink-0`}>
                     {group.status}
@@ -505,29 +505,29 @@ export const GroupsPage: React.FC = () => {
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 px-5 text-[13px]">
                   <div className="min-w-0">
                     <dt className="text-slate-500">Qabul mavsumi</dt>
-                    <dd className="mt-0.5 truncate font-semibold text-[#0F1B3D]">{group.intake_season}</dd>
+                    <dd className="mt-0.5 truncate font-semibold text-ink">{group.intake_season}</dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-slate-500">Mas’ul</dt>
-                    <dd className="mt-0.5 truncate font-semibold text-[#0F1B3D]">{group.consultant_name}</dd>
+                    <dd className="mt-0.5 truncate font-semibold text-ink">{group.consultant_name}</dd>
                   </div>
                   <div className="col-span-2 min-w-0">
                     <dt className="text-slate-500">Mo‘ljal universitet</dt>
-                    <dd className="mt-0.5 truncate font-semibold text-[#0F1B3D]">{group.target_university}</dd>
+                    <dd className="mt-0.5 truncate font-semibold text-ink">{group.target_university}</dd>
                   </div>
                 </dl>
 
-                <div className="mx-5 mt-4 border-t border-[#EDF1F7] pt-4">
+                <div className="mx-5 mt-4 border-t border-line-soft pt-4">
                   <SeatRow taken={group.student_ids.length} capacity={capacity} muted={isArchived} />
                 </div>
 
                 <div className="mx-5 mt-4 flex-1">
                   {members.length > 0 ? (
-                    <ul className="divide-y divide-[#EDF1F7]">
+                    <ul className="divide-y divide-line-soft">
                       {members.slice(0, MEMBER_PREVIEW).map((s: any) => memberRow(s, group.id, false, true))}
                     </ul>
                   ) : (
-                    <p className="rounded-xl bg-[#F5F7FB] px-3.5 py-3 text-[13px] text-slate-500">
+                    <p className="rounded-xl bg-canvas px-3.5 py-3 text-[13px] text-slate-500">
                       Hali talaba biriktirilmagan.
                     </p>
                   )}
@@ -535,14 +535,14 @@ export const GroupsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setViewDetailGroup(group)}
-                      className="mt-1 cursor-pointer text-[13px] font-semibold text-[#1A47B8] hover:underline"
+                      className="mt-1 cursor-pointer text-[13px] font-semibold text-brand hover:underline"
                     >
                       Yana {members.length - MEMBER_PREVIEW} ta talaba
                     </button>
                   )}
                 </div>
 
-                <div className="mt-5 flex items-center gap-2 border-t border-[#EDF1F7] px-5 py-4">
+                <div className="mt-5 flex items-center gap-2 border-t border-line-soft px-5 py-4">
                   {isArchived ? (
                     <>
                       <button type="button" onClick={() => handleRestoreGroup(group.id)} className={`${ui.primaryButton} flex-1`}>
@@ -552,7 +552,7 @@ export const GroupsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handlePermanentDelete(group.id, group.name)}
-                        className={`${ui.secondaryButton} h-10 hover:border-[#B3263A] hover:text-[#B3263A]`}
+                        className={`${ui.secondaryButton} h-10 hover:border-danger hover:text-danger`}
                       >
                         <Trash2 className="h-4 w-4" />
                         O‘chirish
@@ -592,7 +592,7 @@ export const GroupsPage: React.FC = () => {
         title={<ModalTitle icon={<FolderPlus className="h-4 w-4" />}>Yangi guruh</ModalTitle>}
         maxWidth="lg"
       >
-        <form onSubmit={handleCreateGroup} className="font-display space-y-4 text-[#0F1B3D]">
+        <form onSubmit={handleCreateGroup} className="font-display space-y-4 text-ink">
           <div>
             <label htmlFor="grp-name" className={label}>Guruh nomi</label>
             <input
@@ -698,7 +698,7 @@ export const GroupsPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+          <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
             <button type="button" onClick={() => setIsAddModalOpen(false)} className={`${ui.secondaryButton} h-10`}>
               Bekor qilish
             </button>
@@ -717,9 +717,9 @@ export const GroupsPage: React.FC = () => {
           title={<ModalTitle icon={<UserPlus className="h-4 w-4" />}>Talaba qo‘shish</ModalTitle>}
           maxWidth="lg"
         >
-          <form onSubmit={handleAddStudentToGroup} className="font-display space-y-4 text-[#0F1B3D]">
+          <form onSubmit={handleAddStudentToGroup} className="font-display space-y-4 text-ink">
             <p className="text-[14px] text-slate-500">
-              Guruh: <span className="font-semibold text-[#0F1B3D]">{assigningGroup.name}</span>
+              Guruh: <span className="font-semibold text-ink">{assigningGroup.name}</span>
             </p>
             <SeatRow taken={assigningGroup.student_ids.length} capacity={assigningGroup.max_capacity || 15} />
 
@@ -736,7 +736,7 @@ export const GroupsPage: React.FC = () => {
               />
             </label>
 
-            <div role="radiogroup" aria-label="Talaba" className="max-h-72 overflow-y-auto rounded-xl ring-1 ring-inset ring-[#E3E8F2]">
+            <div role="radiogroup" aria-label="Talaba" className="max-h-72 overflow-y-auto rounded-xl ring-1 ring-inset ring-line">
               {assignCandidates.length === 0 ? (
                 <p className="px-4 py-8 text-center text-[13px] text-slate-500">
                   {studentQuery ? 'Bu qidiruvga mos talaba yo‘q.' : 'Qo‘shish uchun boshqa talaba yo‘q.'}
@@ -751,13 +751,13 @@ export const GroupsPage: React.FC = () => {
                       role="radio"
                       aria-checked={picked}
                       onClick={() => setSelectedStudentId(s.id)}
-                      className={`flex w-full cursor-pointer items-center gap-3 border-b border-[#EDF1F7] px-4 py-2.5 text-left last:border-b-0 focus:outline-none focus-visible:bg-[#F5F7FB] ${
-                        picked ? 'bg-[#EEF2FC]' : 'hover:bg-[#F5F7FB]'
+                      className={`flex w-full cursor-pointer items-center gap-3 border-b border-line-soft px-4 py-2.5 text-left last:border-b-0 focus:outline-none focus-visible:bg-canvas ${
+                        picked ? 'bg-brand-tint' : 'hover:bg-canvas'
                       }`}
                     >
                       <span
                         className={`grid h-8 w-8 flex-shrink-0 place-items-center rounded-full text-[11px] font-bold ${
-                          picked ? 'bg-[#1A47B8] text-white' : 'bg-[#EEF2FC] text-[#1A47B8]'
+                          picked ? 'bg-brand text-white' : 'bg-brand-tint text-brand'
                         }`}
                       >
                         {initials(s.full_name)}
@@ -774,7 +774,7 @@ export const GroupsPage: React.FC = () => {
               )}
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+            <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
               <button type="button" onClick={closeAssign} className={`${ui.secondaryButton} h-10`}>
                 Bekor qilish
               </button>
@@ -795,9 +795,9 @@ export const GroupsPage: React.FC = () => {
           title={<ModalTitle icon={<Info className="h-4 w-4" />}>{viewDetailGroup.name}</ModalTitle>}
           maxWidth="2xl"
         >
-          <div className="font-display space-y-5 text-[#0F1B3D]">
+          <div className="font-display space-y-5 text-ink">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[13px] font-semibold text-[#1A47B8]">{viewDetailGroup.category}</span>
+              <span className="text-[13px] font-semibold text-brand">{viewDetailGroup.category}</span>
               <span className={`${badge} ${STATUS_BADGE[viewDetailGroup.status] || STATUS_BADGE.Faol}`}>
                 {viewDetailGroup.status}
               </span>
@@ -819,7 +819,7 @@ export const GroupsPage: React.FC = () => {
             </dl>
 
             {viewDetailGroup.notes && (
-              <p className="rounded-xl bg-[#F5F7FB] px-4 py-3 text-[14px] leading-relaxed text-slate-700">
+              <p className="rounded-xl bg-canvas px-4 py-3 text-[14px] leading-relaxed text-slate-700">
                 {viewDetailGroup.notes}
               </p>
             )}
@@ -831,7 +831,7 @@ export const GroupsPage: React.FC = () => {
             />
 
             <section>
-              <div className="flex items-center justify-between gap-3 border-b border-[#EDF1F7] pb-3">
+              <div className="flex items-center justify-between gap-3 border-b border-line-soft pb-3">
                 <h4 className="text-[15px] font-bold">
                   A’zolar <span className="font-semibold text-slate-400">{viewDetailGroup.student_ids.length}</span>
                 </h4>
@@ -851,7 +851,7 @@ export const GroupsPage: React.FC = () => {
               </div>
 
               {viewDetailGroup.student_ids.length > 0 ? (
-                <ul className="divide-y divide-[#EDF1F7]">
+                <ul className="divide-y divide-line-soft">
                   {students
                     .filter((s: any) => viewDetailGroup.student_ids.includes(s.id))
                     .map((s: any) =>

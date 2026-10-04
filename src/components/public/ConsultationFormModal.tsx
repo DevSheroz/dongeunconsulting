@@ -22,23 +22,23 @@ const REVIEW_STEP = TOTAL;
 /** One group of answers on the review step, with a jump back to the step it came from. */
 type Row = [label: string, value: string];
 const ReviewGroup: React.FC<{ title: string; onEdit: () => void; rows: Row[] }> = ({ title, onEdit, rows }) => (
-  <section className="rounded-2xl border border-[#E1E7F2]">
-    <div className="flex items-center justify-between gap-3 border-b border-[#E1E7F2] px-4 py-2.5">
-      <h4 className="text-[15px] font-bold text-[#0F1B3D] sm:text-sm">{title}</h4>
+  <section className="rounded-2xl border border-line">
+    <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+      <h4 className="text-[15px] font-bold text-ink sm:text-sm">{title}</h4>
       <button
         type="button"
         onClick={onEdit}
-        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-[#1A47B8] transition-colors hover:bg-[#1A47B8]/[0.06] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A47B8]/40 sm:text-xs"
+        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-brand transition-colors hover:bg-brand/[0.06] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:text-xs"
       >
         <Pencil className="h-3.5 w-3.5" />
         Tahrirlash
       </button>
     </div>
-    <dl className="divide-y divide-[#EEF1F7]">
+    <dl className="divide-y divide-line-soft">
       {rows.map(([k, v]) => (
         <div key={k} className="grid grid-cols-1 gap-0.5 px-4 py-2.5 sm:grid-cols-[11rem_1fr] sm:gap-4">
           <dt className="text-[13px] text-slate-500 sm:text-xs sm:leading-5">{k}</dt>
-          <dd className={`text-[15px] font-medium leading-snug break-words sm:text-sm ${v ? 'text-[#0F1B3D]' : 'text-slate-400'}`}>
+          <dd className={`text-[15px] font-medium leading-snug break-words sm:text-sm ${v ? 'text-ink' : 'text-slate-400'}`}>
             {v ? pretty(v) : 'Ko‘rsatilmagan'}
           </dd>
         </div>
@@ -78,7 +78,7 @@ const ageFromIso = (iso: string): number | null => {
 const pretty = (s: string) => s.replace(/([oOgG])'/g, '$1‘').replace(/'/g, '’');
 
 const inputClass =
-  'w-full h-12 rounded-xl border border-[#D8E0EF] bg-white px-4 text-[15px] font-medium sm:h-11 sm:px-3.5 sm:text-sm text-[#0F1B3D] placeholder:text-slate-400 transition-colors focus:outline-none focus:border-[#1A47B8] focus:ring-4 focus:ring-[#1A47B8]/10';
+  'w-full h-12 rounded-xl border border-line-strong bg-white px-4 text-[15px] font-medium sm:h-11 sm:px-3.5 sm:text-sm text-ink placeholder:text-slate-400 transition-colors focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10';
 
 const Field: React.FC<{ label: string; hint?: string; required?: boolean; error?: string; htmlFor?: string; children: React.ReactNode }> = ({
   label,
@@ -89,13 +89,13 @@ const Field: React.FC<{ label: string; hint?: string; required?: boolean; error?
   children,
 }) => (
   <div>
-    <label htmlFor={htmlFor} className="mb-1.5 block text-[14px] font-semibold leading-snug text-[#0F1B3D] sm:text-[13px]">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-[14px] font-semibold leading-snug text-ink sm:text-[13px]">
       {label}
-      {required && <span className="ml-0.5 text-[#B3263A]">*</span>}
+      {required && <span className="ml-0.5 text-danger">*</span>}
       {hint && <span className="ml-1.5 font-normal text-slate-500">{hint}</span>}
     </label>
     {children}
-    {error && <p className="mt-1.5 text-[13px] font-medium leading-snug text-[#9B1C2E] sm:text-xs">{error}</p>}
+    {error && <p className="mt-1.5 text-[13px] font-medium leading-snug text-danger-strong sm:text-xs">{error}</p>}
   </div>
 );
 
@@ -111,7 +111,7 @@ const Choices: React.FC<{
   spanFirst?: boolean;
 }> = ({ name, label, hint, options, value, onChange, cols = 'grid-cols-1 sm:grid-cols-2', spanFirst }) => (
   <fieldset>
-    <legend className="mb-2 block text-[14px] font-semibold leading-snug text-[#0F1B3D] sm:text-[13px]">
+    <legend className="mb-2 block text-[14px] font-semibold leading-snug text-ink sm:text-[13px]">
       {label}
       {hint && <span className="ml-1.5 font-normal text-slate-500">{hint}</span>}
     </legend>
@@ -122,16 +122,16 @@ const Choices: React.FC<{
           <label key={opt} className={`relative flex cursor-pointer ${spanFirst && i === 0 ? 'col-span-full' : ''}`}>
             <input type="radio" name={name} checked={checked} onChange={() => onChange(opt)} className="peer sr-only" />
             <span
-              className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-[15px] leading-snug transition-colors sm:py-2.5 sm:text-sm peer-focus-visible:ring-4 peer-focus-visible:ring-[#1A47B8]/15 ${
+              className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-[15px] leading-snug transition-colors sm:py-2.5 sm:text-sm peer-focus-visible:ring-4 peer-focus-visible:ring-brand/15 ${
                 checked
-                  ? 'border-[#1A47B8] bg-[#1A47B8]/[0.06] font-semibold text-[#1A47B8]'
-                  : 'border-[#D8E0EF] bg-white font-medium text-[#0F1B3D] hover:border-[#1A47B8]/45'
+                  ? 'border-brand bg-brand/[0.06] font-semibold text-brand'
+                  : 'border-line-strong bg-white font-medium text-ink hover:border-brand/45'
               }`}
             >
               <span
                 aria-hidden="true"
                 className={`grid h-[18px] w-[18px] shrink-0 sm:h-4 sm:w-4 place-items-center rounded-full border-2 transition-colors ${
-                  checked ? 'border-[#1A47B8] bg-[#1A47B8]' : 'border-[#B9C4DC] bg-white'
+                  checked ? 'border-brand bg-brand' : 'border-line-muted bg-white'
                 }`}
               >
                 {checked && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
@@ -319,7 +319,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
 
   return (
     <div
-      className="font-display fixed inset-0 z-50 flex justify-center bg-[#0F1B3D]/60 backdrop-blur-sm sm:items-center sm:p-6"
+      className="font-display fixed inset-0 z-50 flex justify-center bg-ink/60 backdrop-blur-sm sm:items-center sm:p-6"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) resetAndClose();
       }}
@@ -331,7 +331,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
         className="de-rise flex h-[100dvh] w-full flex-col overflow-hidden bg-white sm:h-[min(720px,92dvh)] sm:max-w-2xl sm:rounded-3xl sm:shadow-2xl"
       >
         {/* Sarlavha */}
-        <header className="relative flex items-center gap-4 bg-[#1A47B8] px-5 py-4 text-white sm:px-8 sm:py-5">
+        <header className="relative flex items-center gap-4 bg-brand px-5 py-4 text-white sm:px-8 sm:py-5">
           <img src={logoShield} alt="" width={171} height={240} className="h-11 w-auto sm:h-12" />
           <div className="min-w-0 flex-1">
             <h2 id="consult-title" className="text-lg font-extrabold leading-tight tracking-[-0.01em] text-white">
@@ -353,7 +353,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
 
         {/* Qadamlar */}
         {!isSubmitted && (
-          <div className="border-b border-[#E6EBF5] px-5 pt-4 pb-3 sm:px-8">
+          <div className="border-b border-line px-5 pt-4 pb-3 sm:px-8">
             <ol className="grid grid-cols-6 gap-1.5" aria-label="So‘rovnoma qadamlari">
               {STEPS.map((s, i) => {
                 const n = i + 1;
@@ -363,12 +363,12 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                   <li key={s.short} aria-current={state === 'current' ? 'step' : undefined}>
                     <span
                       className={`block h-1.5 rounded-full transition-colors duration-300 ${
-                        state === 'todo' ? 'bg-[#E1E7F2]' : 'bg-[#1A47B8]'
+                        state === 'todo' ? 'bg-line' : 'bg-brand'
                       }`}
                     />
                     <span
                       className={`mt-2 hidden items-center gap-1 text-[12px] font-semibold sm:flex ${
-                        state === 'current' ? 'text-[#1A47B8]' : state === 'done' ? 'text-[#0F1B3D]' : 'text-slate-400'
+                        state === 'current' ? 'text-brand' : state === 'done' ? 'text-ink' : 'text-slate-400'
                       }`}
                     >
                       {state === 'done' && <Check className="h-3.5 w-3.5" />}
@@ -385,17 +385,17 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
         <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain">
           {isSubmitted ? (
             <div className="de-rise flex flex-col items-center px-6 py-14 text-center sm:px-10 sm:py-16">
-              <span className="grid h-16 w-16 place-items-center rounded-full bg-[#1A47B8] text-white">
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-brand text-white">
                 <Check className="h-8 w-8" strokeWidth={2.5} />
               </span>
-              <h3 className="mt-6 text-2xl font-extrabold tracking-[-0.02em] text-[#0F1B3D]">So‘rovnomangiz qabul qilindi</h3>
+              <h3 className="mt-6 text-2xl font-extrabold tracking-[-0.02em] text-ink">So‘rovnomangiz qabul qilindi</h3>
               <p className="mt-3 max-w-md text-[15px] leading-relaxed text-slate-600">
                 Rahmat! Dong-Eun Consulting mutaxassisi tez orada siz ko‘rsatgan raqamga qo‘ng‘iroq qiladi.
               </p>
               <button
                 type="button"
                 onClick={resetAndClose}
-                className="mt-8 h-12 rounded-xl bg-[#1A47B8] px-8 text-[15px] font-bold text-white transition-colors hover:bg-[#153B9C] cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/30"
+                className="mt-8 h-12 rounded-xl bg-brand px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-hover cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
               >
                 Yopish
               </button>
@@ -403,8 +403,8 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
           ) : (
             <form id="consult-form" onSubmit={handleNext} noValidate className="px-5 py-6 sm:px-8 sm:py-7">
               <div key={currentStep} className="de-rise">
-                <p className="text-[13px] font-semibold text-[#1A47B8] sm:text-xs">{currentStep}-qadam, jami {TOTAL}</p>
-                <h3 className="mt-1 text-[1.4rem] font-extrabold leading-tight tracking-[-0.02em] text-[#0F1B3D] sm:text-xl">{step.title}</h3>
+                <p className="text-[13px] font-semibold text-brand sm:text-xs">{currentStep}-qadam, jami {TOTAL}</p>
+                <h3 className="mt-1 text-[1.4rem] font-extrabold leading-tight tracking-[-0.02em] text-ink sm:text-xl">{step.title}</h3>
                 <p className="mt-1 text-[15px] leading-relaxed text-slate-600 sm:text-sm">{step.lead}</p>
 
                 <div className="mt-6 space-y-5 sm:mt-5 sm:space-y-4">
@@ -420,7 +420,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                           value={formData.fullName}
                           onChange={(e) => handleChange('fullName', e.target.value)}
                           aria-invalid={!!fieldErrors.fullName}
-                          className={`${inputClass} ${fieldErrors.fullName ? 'border-[#B3263A]' : ''}`}
+                          className={`${inputClass} ${fieldErrors.fullName ? 'border-danger' : ''}`}
                         />
                       </Field>
 
@@ -435,7 +435,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                             value={formData.phone}
                             onChange={(e) => handleChange('phone', e.target.value)}
                             aria-invalid={!!fieldErrors.phone}
-                            className={`${inputClass} ${fieldErrors.phone ? 'border-[#B3263A]' : ''}`}
+                            className={`${inputClass} ${fieldErrors.phone ? 'border-danger' : ''}`}
                           />
                         </Field>
                         <Field label="Telegram yoki Instagram" hint="ixtiyoriy" htmlFor="c-social">
@@ -665,9 +665,9 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                         cols="grid-cols-1 sm:grid-cols-3"
                       />
 
-                      <div className="flex gap-3 rounded-xl bg-[#EEF2FB] px-4 py-3.5 text-[14px] leading-relaxed sm:py-3 sm:text-[13px] text-[#23345F]">
-                        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1A47B8]" />
-                        <p className="text-[#23345F]">
+                      <div className="flex gap-3 rounded-xl bg-brand-tint px-4 py-3.5 text-[14px] leading-relaxed sm:py-3 sm:text-[13px] text-ink">
+                        <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                        <p className="text-ink">
                           TOP 1% universitetlarga topshirsangiz, ota-onangiz daromadi va bank hisobvarag‘i talab qilinmaydi.
                           {financeRequired ? ' Aks holda quyidagilarni to‘ldiring.' : ''}
                         </p>
@@ -803,9 +803,9 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
 
         {/* Tugmalar */}
         {!isSubmitted && (
-          <footer className="border-t border-[#E6EBF5] bg-white px-5 py-4 sm:px-8">
+          <footer className="border-t border-line bg-white px-5 py-4 sm:px-8">
             {submitError && (
-              <p role="alert" className="mb-3 rounded-xl border border-[#B3263A]/25 bg-[#FCEEF0] px-4 py-3 text-sm font-semibold text-[#9B1C2E]">
+              <p role="alert" className="mb-3 rounded-xl border border-danger/25 bg-danger-tint px-4 py-3 text-sm font-semibold text-danger-strong">
                 {submitError}
               </p>
             )}
@@ -814,7 +814,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                 <button
                   type="button"
                   onClick={handlePrev}
-                  className="inline-flex h-12 items-center gap-1.5 rounded-xl px-4 text-[15px] font-semibold sm:h-11 sm:text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0F1B3D] cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20"
+                  className="inline-flex h-12 items-center gap-1.5 rounded-xl px-4 text-[15px] font-semibold sm:h-11 sm:text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-ink cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
                 >
                   <ChevronLeft className="h-5 w-5" />
                   Orqaga
@@ -824,7 +824,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
                 type="submit"
                 form="consult-form"
                 disabled={submitting}
-                className="ml-auto inline-flex h-12 min-w-[9rem] items-center justify-center gap-2 rounded-xl bg-[#1A47B8] px-6 text-[15px] font-bold sm:h-11 sm:text-sm text-white transition-colors hover:bg-[#153B9C] active:bg-[#123285] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/30"
+                className="ml-auto inline-flex h-12 min-w-[9rem] items-center justify-center gap-2 rounded-xl bg-brand px-6 text-[15px] font-bold sm:h-11 sm:text-sm text-white transition-colors hover:bg-brand-hover active:bg-brand-press disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
               >
                 {submitting && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />}
                 {editingFromReview && currentStep < REVIEW_STEP ? 'Tekshirishga qaytish' : currentStep < TOTAL ? 'Keyingisi' : submitting ? 'Yuborilmoqda' : 'So‘rovnomani yuborish'}

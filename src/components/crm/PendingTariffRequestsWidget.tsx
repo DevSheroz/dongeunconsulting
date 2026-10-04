@@ -38,7 +38,7 @@ export const PendingTariffRequestsWidget: React.FC = () => {
   if (pendingList.length === 0) return null;
 
   return (
-    <section className={`${ui.card} font-display overflow-hidden text-[#0F1B3D]`} aria-label="Tarif o‘zgartirish so‘rovlari">
+    <section className={`${ui.card} font-display overflow-hidden text-ink`} aria-label="Tarif o‘zgartirish so‘rovlari">
       <div className="flex items-center gap-3 border-b border-amber-200/70 bg-amber-50 px-5 py-3.5">
         <Clock className="h-5 w-5 flex-shrink-0 text-amber-600" />
         <div className="min-w-0">
@@ -49,7 +49,7 @@ export const PendingTariffRequestsWidget: React.FC = () => {
         </div>
       </div>
 
-      <ul className="divide-y divide-[#EDF1F7]">
+      <ul className="divide-y divide-line-soft">
         {pendingList.map((req) => (
           <li key={req.id} className="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
@@ -58,9 +58,9 @@ export const PendingTariffRequestsWidget: React.FC = () => {
                 <span className="text-[12px] text-slate-400">{formatDate(req?.requested_at)}</span>
               </p>
               <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[13px]">
-                <span className="rounded-md bg-[#F1F4FA] px-2 py-0.5 text-slate-600 line-through decoration-slate-400">{req?.old_package}</span>
+                <span className="rounded-md bg-mist px-2 py-0.5 text-slate-600 line-through decoration-slate-400">{req?.old_package}</span>
                 <ArrowRight className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" />
-                <span className="rounded-md bg-[#EEF2FC] px-2 py-0.5 font-semibold text-[#1A47B8]">
+                <span className="rounded-md bg-brand-tint px-2 py-0.5 font-semibold text-brand">
                   {req?.new_package}
                   {req?.new_price ? ` (${req.new_price})` : ''}
                 </span>
@@ -73,7 +73,7 @@ export const PendingTariffRequestsWidget: React.FC = () => {
                 type="button"
                 onClick={() => rejectTariffChangeRequest && rejectTariffChangeRequest(req.id, user?.full_name)}
                 disabled={busyId === req.id}
-                className={`${ui.secondaryButton} h-10 flex-1 hover:border-[#B3263A] hover:text-[#B3263A] disabled:opacity-50 lg:flex-none`}
+                className={`${ui.secondaryButton} h-10 flex-1 hover:border-danger hover:text-danger disabled:opacity-50 lg:flex-none`}
               >
                 <XCircle className="h-4 w-4" />
                 Rad etish

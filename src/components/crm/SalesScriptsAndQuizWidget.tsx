@@ -44,11 +44,11 @@ const RANKS = [
 ];
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
 
 const ModalTitle: React.FC<{ icon: React.ReactNode; children: React.ReactNode }> = ({ icon, children }) => (
-  <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-    <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">{icon}</span>
+  <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
+    <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">{icon}</span>
     <span className="truncate">{children}</span>
   </span>
 );
@@ -292,7 +292,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                 {RANKS.slice(1).map((r) => (
                   <span
                     key={r.at}
-                    className={`absolute top-1/2 h-3.5 w-0.5 -translate-y-1/2 rounded-full ${progressPercentage >= r.at ? 'bg-[#1A47B8]/60' : 'bg-white/40'}`}
+                    className={`absolute top-1/2 h-3.5 w-0.5 -translate-y-1/2 rounded-full ${progressPercentage >= r.at ? 'bg-brand/60' : 'bg-white/40'}`}
                     style={{ left: `${r.at}%` }}
                     aria-hidden="true"
                   />
@@ -318,12 +318,12 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                     aria-selected={active}
                     onClick={() => setActiveTab(t.id)}
                     className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-4 text-[14px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40 ${
-                      active ? 'bg-white text-[#1A47B8]' : 'text-white/85 ring-1 ring-inset ring-white/25 hover:bg-white/10 hover:text-white'
+                      active ? 'bg-white text-brand' : 'text-white/85 ring-1 ring-inset ring-white/25 hover:bg-white/10 hover:text-white'
                     }`}
                   >
                     {t.icon}
                     {t.label}
-                    <span className={`tabular-nums ${active ? 'text-[#1A47B8]/60' : 'text-white/55'}`}>{t.count}</span>
+                    <span className={`tabular-nums ${active ? 'text-brand/60' : 'text-white/55'}`}>{t.count}</span>
                   </button>
                 );
               })}
@@ -369,8 +369,8 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedScriptCategory(cat)}
-                      className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 active:scale-[0.97] ${
-                        active ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                      className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 active:scale-[0.97] ${
+                        active ? 'bg-ink text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:text-ink hover:ring-brand'
                       }`}
                     >
                       {cat === 'ALL' ? 'Barchasi' : categoryLabel(cat)}
@@ -389,7 +389,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
               <div key={selectedScriptCategory} className="de-swap grid grid-cols-1 gap-4 xl:grid-cols-2">
                 {filteredScripts.map((script) => (
                   <article key={script.id} className={`${ui.card} flex flex-col p-5 ${freshScripts.has(script.id) ? 'de-enter' : ''}`}>
-                    <p className="text-[12px] font-semibold text-[#1A47B8]">{categoryLabel(script.category)}</p>
+                    <p className="text-[12px] font-semibold text-brand">{categoryLabel(script.category)}</p>
                     <h3 className="mt-1 text-[16px] font-bold leading-snug">{script.title}</h3>
 
                     {/* The exchange, as it happens on the phone */}
@@ -397,15 +397,15 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                       <div className="flex justify-start">
                         <div className="max-w-[88%]">
                           <p className="mb-1 pl-1 text-[12px] font-semibold text-slate-500">Mijoz</p>
-                          <p className="rounded-2xl rounded-tl-md bg-[#F1F4FA] px-4 py-3 text-[14px] leading-relaxed text-[#0F1B3D]">
+                          <p className="rounded-2xl rounded-tl-md bg-mist px-4 py-3 text-[14px] leading-relaxed text-ink">
                             “{script.customer_objection}”
                           </p>
                         </div>
                       </div>
                       <div className="flex justify-end">
                         <div className="max-w-[88%]">
-                          <p className="mb-1 pr-1 text-right text-[12px] font-semibold text-[#1A47B8]">Siz</p>
-                          <p className="rounded-2xl rounded-tr-md bg-[#1A47B8] px-4 py-3 text-[14px] leading-relaxed text-white">
+                          <p className="mb-1 pr-1 text-right text-[12px] font-semibold text-brand">Siz</p>
+                          <p className="rounded-2xl rounded-tr-md bg-brand px-4 py-3 text-[14px] leading-relaxed text-white">
                             {script.recommended_answer}
                           </p>
                         </div>
@@ -418,7 +418,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                         <ul className="space-y-1.5">
                           {script.key_selling_points.map((pt, i) => (
                             <li key={i} className="flex items-start gap-2 text-[13px] text-slate-700">
-                              <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#1A47B8]" />
+                              <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand" />
                               <span>{pt}</span>
                             </li>
                           ))}
@@ -434,7 +434,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                     )}
 
                     <div className="mt-auto pt-5">
-                      <div className="flex justify-end border-t border-[#EDF1F7] pt-4">{goToQuiz}</div>
+                      <div className="flex justify-end border-t border-line-soft pt-4">{goToQuiz}</div>
                     </div>
                   </article>
                 ))}
@@ -457,14 +457,14 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                       {univ.city && <p className="text-[13px] text-slate-500">{univ.city}</p>}
                     </div>
                     {univ.visa_type && (
-                      <span className="flex-shrink-0 rounded-full bg-[#EEF2FC] px-2.5 py-0.5 text-[12px] font-semibold text-[#1A47B8]">
+                      <span className="flex-shrink-0 rounded-full bg-brand-tint px-2.5 py-0.5 text-[12px] font-semibold text-brand">
                         {univ.visa_type}
                       </span>
                     )}
                   </div>
 
                   <dl className="mt-4 grid grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-[#F5F7FB] px-3.5 py-3">
+                    <div className="rounded-xl bg-canvas px-3.5 py-3">
                       <dt className="text-[12px] text-slate-500">Kontrakt (yiliga)</dt>
                       <dd className="mt-0.5 text-[15px] font-bold tabular-nums">{univ.tuition_per_year || '-'}</dd>
                     </div>
@@ -479,7 +479,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                       <p className="mb-1.5 text-[13px] font-semibold">Mashhur yo‘nalishlar</p>
                       <div className="flex flex-wrap gap-1.5">
                         {univ.top_majors.map((m, i) => (
-                          <span key={i} className="rounded-lg bg-[#F1F4FA] px-2 py-1 text-[12px] font-medium text-slate-700">
+                          <span key={i} className="rounded-lg bg-mist px-2 py-1 text-[12px] font-medium text-slate-700">
                             {m}
                           </span>
                         ))}
@@ -490,7 +490,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                   {univ.key_highlights && <p className="mt-4 text-[14px] leading-relaxed text-slate-600">{univ.key_highlights}</p>}
 
                   <div className="mt-auto pt-5">
-                      <div className="flex justify-end border-t border-[#EDF1F7] pt-4">{goToQuiz}</div>
+                      <div className="flex justify-end border-t border-line-soft pt-4">{goToQuiz}</div>
                     </div>
                 </article>
               ))}
@@ -517,7 +517,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                 <div className="flex items-center gap-4">
                   <span
                     className={`grid h-14 w-14 flex-shrink-0 place-items-center rounded-2xl text-[18px] font-extrabold tabular-nums ${
-                      lastResult.correct === lastResult.answered ? 'bg-emerald-50 text-emerald-700' : 'bg-[#EEF2FC] text-[#1A47B8]'
+                      lastResult.correct === lastResult.answered ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-tint text-brand'
                     }`}
                   >
                     {lastResult.correct}/{lastResult.answered}
@@ -552,7 +552,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                       <legend className="sr-only">{qIdx + 1}-savol</legend>
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 items-start gap-3">
-                          <span className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg bg-[#F1F4FA] text-[13px] font-bold tabular-nums text-slate-600">
+                          <span className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg bg-mist text-[13px] font-bold tabular-nums text-slate-600">
                             {qIdx + 1}
                           </span>
                           <div className="min-w-0">
@@ -574,21 +574,21 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                         {q.options.map((opt, optIdx) => {
                           const isSelected = userSelected === optIdx;
                           const isCorrect = q.correct_index === optIdx;
-                          let tone = 'bg-white ring-[#D8E0EF] hover:ring-[#1A47B8] text-[#0F1B3D]';
-                          let letterTone = 'bg-[#F1F4FA] text-slate-600';
+                          let tone = 'bg-white ring-line-strong hover:ring-brand text-ink';
+                          let letterTone = 'bg-mist text-slate-600';
                           if (quizSubmitted) {
                             if (isCorrect) {
                               tone = 'bg-emerald-50 ring-emerald-500 text-emerald-950';
                               letterTone = 'bg-emerald-600 text-white';
                             } else if (isSelected) {
-                              tone = 'bg-[#FCEEF0] ring-[#B3263A] text-[#7A1626]';
-                              letterTone = 'bg-[#B3263A] text-white';
+                              tone = 'bg-danger-tint ring-danger text-danger-strong';
+                              letterTone = 'bg-danger text-white';
                             } else {
-                              tone = 'bg-white ring-[#E3E8F2] text-slate-400';
+                              tone = 'bg-white ring-line text-slate-400';
                             }
                           } else if (isSelected) {
-                            tone = 'bg-[#EEF2FC] ring-[#1A47B8] ring-2 text-[#0F1B3D]';
-                            letterTone = 'bg-[#1A47B8] text-white';
+                            tone = 'bg-brand-tint ring-brand ring-2 text-ink';
+                            letterTone = 'bg-brand text-white';
                           }
                           return (
                             <button
@@ -598,22 +598,22 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                               aria-checked={isSelected}
                               disabled={quizSubmitted}
                               onClick={() => handleOptionSelect(q.id, optIdx)}
-                              className={`flex min-h-[3rem] w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] ring-1 ring-inset transition-[background-color,box-shadow,color] duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/25 active:scale-[0.99] disabled:cursor-default ${quizSubmitted ? '' : 'cursor-pointer'} ${tone}`}
+                              className={`flex min-h-[3rem] w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] ring-1 ring-inset transition-[background-color,box-shadow,color] duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/25 active:scale-[0.99] disabled:cursor-default ${quizSubmitted ? '' : 'cursor-pointer'} ${tone}`}
                             >
                               <span className={`grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg text-[12px] font-bold transition-colors duration-200 ${letterTone}`}>
                                 {LETTERS[optIdx] || optIdx + 1}
                               </span>
                               <span className="min-w-0 flex-1">{opt}</span>
                               {quizSubmitted && isCorrect && <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-emerald-600" />}
-                              {quizSubmitted && isSelected && !isCorrect && <XCircle className="h-5 w-5 flex-shrink-0 text-[#B3263A]" />}
+                              {quizSubmitted && isSelected && !isCorrect && <XCircle className="h-5 w-5 flex-shrink-0 text-danger" />}
                             </button>
                           );
                         })}
                       </div>
 
                       {quizSubmitted && q.explanation && (
-                        <p className="de-swap mt-3 flex items-start gap-2 rounded-xl bg-[#F5F7FB] px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-700">
-                          <Lightbulb className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#1A47B8]" />
+                        <p className="de-swap mt-3 flex items-start gap-2 rounded-xl bg-canvas px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-700">
+                          <Lightbulb className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand" />
                           <span>{q.explanation}</span>
                         </p>
                       )}
@@ -624,7 +624,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                 {!quizSubmitted && (
                   <div className={`${ui.card} sticky bottom-4 flex flex-col gap-3 p-4 shadow-[0_8px_24px_rgba(15,27,61,0.12)] sm:flex-row sm:items-center sm:justify-between`}>
                     <p className="text-[14px] text-slate-600 tabular-nums">
-                      <span className="font-semibold text-[#0F1B3D]">{answeredCount}</span> / {quizQuestions.length} savolga javob berildi
+                      <span className="font-semibold text-ink">{answeredCount}</span> / {quizQuestions.length} savolga javob berildi
                     </p>
                     <button type="submit" disabled={answeredCount === 0} className={ui.primaryButton}>
                       <FileCheck className="h-4 w-4" />
@@ -645,7 +645,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
         title={<ModalTitle icon={<MessageSquare className="h-4 w-4" />}>Yangi skript</ModalTitle>}
         maxWidth="2xl"
       >
-        <form onSubmit={handleCreateScript} className="font-display space-y-4 text-[#0F1B3D]">
+        <form onSubmit={handleCreateScript} className="font-display space-y-4 text-ink">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
             <div>
               <label htmlFor="sc-title" className={label}>Mavzu</label>
@@ -736,7 +736,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
             />
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+          <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
             <button type="button" onClick={() => setIsAddScriptModalOpen(false)} className={`${ui.secondaryButton} h-10`}>
               Bekor qilish
             </button>
@@ -754,7 +754,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
         title={<ModalTitle icon={<FileCheck className="h-4 w-4" />}>Yangi test savoli</ModalTitle>}
         maxWidth="2xl"
       >
-        <form onSubmit={handleCreateQuiz} className="font-display space-y-4 text-[#0F1B3D]">
+        <form onSubmit={handleCreateQuiz} className="font-display space-y-4 text-ink">
           <div>
             <label htmlFor="qz-text" className={label}>Savol</label>
             <textarea
@@ -782,7 +782,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                   aria-checked={quizModuleType === v}
                   onClick={() => setQuizModuleType(v)}
                   className={`inline-flex h-9 cursor-pointer items-center rounded-xl px-3 text-[13px] font-semibold transition-colors ${
-                    quizModuleType === v ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:ring-[#1A47B8]'
+                    quizModuleType === v ? 'bg-ink text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:ring-brand'
                   }`}
                 >
                   {text}
@@ -807,7 +807,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
                       aria-label={`${LETTERS[i]} variant to‘g‘ri javob`}
                       onClick={() => setQuizCorrectIndex(i)}
                       className={`grid h-10 w-10 flex-shrink-0 cursor-pointer place-items-center rounded-xl text-[13px] font-bold transition-colors duration-200 ${
-                        isCorrect ? 'bg-emerald-600 text-white' : 'bg-[#F1F4FA] text-slate-500 hover:bg-emerald-50 hover:text-emerald-700'
+                        isCorrect ? 'bg-emerald-600 text-white' : 'bg-mist text-slate-500 hover:bg-emerald-50 hover:text-emerald-700'
                       }`}
                     >
                       {isCorrect ? <Check className="h-4 w-4" /> : LETTERS[i]}
@@ -838,7 +838,7 @@ export const SalesScriptsAndQuizWidget: React.FC = () => {
             />
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+          <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
             <button type="button" onClick={() => setIsAddQuizModalOpen(false)} className={`${ui.secondaryButton} h-10`}>
               Bekor qilish
             </button>

@@ -193,7 +193,7 @@ export const ConsultantDashboard: React.FC = () => {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
         {/* Students */}
         <section className={`${ui.card} flex flex-col overflow-hidden lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)]`} aria-label={listTitle}>
-          <div className="space-y-3 border-b border-[#EDF1F7] p-4">
+          <div className="space-y-3 border-b border-line-soft p-4">
             <div className="flex items-baseline justify-between">
               <h3 className={ui.cardTitle}>{listTitle}</h3>
               <span className="text-[13px] text-slate-500 tabular-nums">{filteredStudents.length} ta</span>
@@ -209,7 +209,7 @@ export const ConsultantDashboard: React.FC = () => {
                 className={`${ui.input} pl-9`}
               />
             </label>
-            <div role="tablist" aria-label="Talabalar" className="grid grid-cols-3 gap-1 rounded-xl bg-[#F1F4FA] p-1">
+            <div role="tablist" aria-label="Talabalar" className="grid grid-cols-3 gap-1 rounded-xl bg-mist p-1">
               {filters.map((f) => {
                 const active = studentFilterTab === f.id;
                 return (
@@ -220,7 +220,7 @@ export const ConsultantDashboard: React.FC = () => {
                     aria-selected={active}
                     onClick={() => setStudentFilterTab(f.id)}
                     className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg text-[12px] font-semibold transition-[background-color,color,box-shadow] duration-200 ${
-                      active ? 'bg-white text-[#0F1B3D] shadow-[0_1px_2px_rgba(15,27,61,0.1)]' : 'text-slate-500 hover:text-[#0F1B3D]'
+                      active ? 'bg-white text-ink shadow-[0_1px_2px_rgba(15,27,61,0.1)]' : 'text-slate-500 hover:text-ink'
                     }`}
                   >
                     {f.label}
@@ -231,7 +231,7 @@ export const ConsultantDashboard: React.FC = () => {
             </div>
           </div>
 
-          <ul key={studentFilterTab} className="de-swap min-h-0 flex-1 divide-y divide-[#EDF1F7] overflow-y-auto">
+          <ul key={studentFilterTab} className="de-swap min-h-0 flex-1 divide-y divide-line-soft overflow-y-auto">
             {filteredStudents.length === 0 ? (
               <li className="px-4 py-10 text-center text-[14px] text-slate-500">
                 {q ? 'Bu qidiruvga mos talaba yo‘q.' : 'Bu bo‘limda talaba yo‘q.'}
@@ -246,24 +246,24 @@ export const ConsultantDashboard: React.FC = () => {
                       type="button"
                       onClick={() => selectStudent(student)}
                       aria-current={selected ? 'true' : undefined}
-                      className={`relative flex w-full cursor-pointer gap-3 px-4 py-3 text-left transition-colors duration-200 focus:outline-none focus-visible:bg-[#F5F7FB] ${
-                        selected ? 'bg-[#EEF2FC]' : 'hover:bg-[#F5F7FB]'
+                      className={`relative flex w-full cursor-pointer gap-3 px-4 py-3 text-left transition-colors duration-200 focus:outline-none focus-visible:bg-canvas ${
+                        selected ? 'bg-brand-tint' : 'hover:bg-canvas'
                       }`}
                     >
                       <span
                         aria-hidden="true"
-                        className={`absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#1A47B8] transition-opacity duration-200 ${selected ? 'opacity-100' : 'opacity-0'}`}
+                        className={`absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-brand transition-opacity duration-200 ${selected ? 'opacity-100' : 'opacity-0'}`}
                       />
                       <span
                         className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors duration-200 ${
-                          selected ? 'bg-[#1A47B8] text-white' : 'bg-[#EEF2FC] text-[#1A47B8]'
+                          selected ? 'bg-brand text-white' : 'bg-brand-tint text-brand'
                         }`}
                       >
                         {initials(student.full_name)}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5">
-                          <span className="truncate text-[14px] font-semibold text-[#0F1B3D]">{student.full_name}</span>
+                          <span className="truncate text-[14px] font-semibold text-ink">{student.full_name}</span>
                           {inKorea(student) && <Plane className="h-3.5 w-3.5 flex-shrink-0 text-sky-600" aria-label="Koreyada" />}
                         </span>
                         <span className="block truncate text-[12px] text-slate-500">{student.program || 'Dastur kiritilmagan'}</span>
@@ -273,8 +273,8 @@ export const ConsultantDashboard: React.FC = () => {
                               <span>Yo‘l</span>
                               <span className="tabular-nums">{pr.stages}/{pr.stageTotal}</span>
                             </span>
-                            <span className="mt-0.5 block h-1 overflow-hidden rounded-full bg-[#E3E8F2]">
-                              <span className="block h-full rounded-full bg-[#1A47B8] transition-[width] duration-500" style={{ width: `${(pr.stages / pr.stageTotal) * 100}%` }} />
+                            <span className="mt-0.5 block h-1 overflow-hidden rounded-full bg-line">
+                              <span className="block h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${(pr.stages / pr.stageTotal) * 100}%` }} />
                             </span>
                           </span>
                           <span>
@@ -282,7 +282,7 @@ export const ConsultantDashboard: React.FC = () => {
                               <span>Hujjat</span>
                               <span className="tabular-nums">{pr.docsDone}/{pr.docTotal}</span>
                             </span>
-                            <span className="mt-0.5 block h-1 overflow-hidden rounded-full bg-[#E3E8F2]">
+                            <span className="mt-0.5 block h-1 overflow-hidden rounded-full bg-line">
                               <span className="block h-full rounded-full bg-emerald-500 transition-[width] duration-500" style={{ width: `${(pr.docsDone / pr.docTotal) * 100}%` }} />
                             </span>
                           </span>
@@ -303,14 +303,14 @@ export const ConsultantDashboard: React.FC = () => {
               <div className={`${ui.card} p-5`}>
                 <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-full bg-[#1A47B8] text-[15px] font-bold text-white">
+                    <span className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-full bg-brand text-[15px] font-bold text-white">
                       {initials(activeStudent.full_name)}
                     </span>
                     <div className="min-w-0">
                       <p className="text-[12px] font-semibold text-slate-400 tabular-nums">{activeStudent.student_code}</p>
                       <h3 className="text-[18px] font-bold leading-snug">{activeStudent.full_name}</h3>
                       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-600">
-                        {activeStudent.program && <span className="font-medium text-[#1A47B8]">{activeStudent.program}</span>}
+                        {activeStudent.program && <span className="font-medium text-brand">{activeStudent.program}</span>}
                         {activeStudent.desired_university && (
                           <span className="flex items-center gap-1">
                             <GraduationCap className="h-3.5 w-3.5 text-slate-400" />
@@ -320,7 +320,7 @@ export const ConsultantDashboard: React.FC = () => {
                         {activeStudent.phone && (
                           <a
                             href={`tel:${activeStudent.phone.replace(/[^\d+]/g, '')}`}
-                            className="flex items-center gap-1 font-medium text-[#1A47B8] tabular-nums hover:underline"
+                            className="flex items-center gap-1 font-medium text-brand tabular-nums hover:underline"
                           >
                             <Phone className="h-3.5 w-3.5" />
                             {activeStudent.phone}
@@ -346,7 +346,7 @@ export const ConsultantDashboard: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleDeleteStudent(activeStudent)}
-                        className={`${ui.iconButton} h-10 w-10 hover:bg-[#FCEEF0] hover:text-[#B3263A]`}
+                        className={`${ui.iconButton} h-10 w-10 hover:bg-danger-tint hover:text-danger`}
                         aria-label={`${activeStudent.full_name}ni o‘chirish`}
                         title="Talabani o‘chirish"
                       >
@@ -356,7 +356,7 @@ export const ConsultantDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                <div role="tablist" aria-label="Bo‘lim" className="mt-5 flex gap-1.5 border-t border-[#EDF1F7] pt-4">
+                <div role="tablist" aria-label="Bo‘lim" className="mt-5 flex gap-1.5 border-t border-line-soft pt-4">
                   {([
                     { id: 'roadmap', label: 'Yo‘l xaritasi', icon: <Layers className="h-4 w-4" /> },
                     { id: 'documents', label: 'Hujjatlar', icon: <FileCheck className="h-4 w-4" /> },
@@ -370,7 +370,7 @@ export const ConsultantDashboard: React.FC = () => {
                         aria-selected={active}
                         onClick={() => setActiveTab(t.id)}
                         className={`inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl px-4 text-[14px] font-semibold transition-colors duration-200 active:scale-[0.97] ${
-                          active ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                          active ? 'bg-ink text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:text-ink hover:ring-brand'
                         }`}
                       >
                         {t.icon}
@@ -403,7 +403,7 @@ export const ConsultantDashboard: React.FC = () => {
             </div>
           ) : (
             <div className={`${ui.card} flex flex-col items-center px-6 py-16 text-center`}>
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-tint text-brand">
                 <UserCheck className="h-6 w-6" />
               </span>
               <p className="mt-4 max-w-sm text-[14px] text-slate-500">

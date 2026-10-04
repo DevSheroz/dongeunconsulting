@@ -77,27 +77,27 @@ export const AdminDashboard: React.FC = () => {
           <Link
             key={label}
             to={to}
-            className={`${ui.card} group flex flex-col gap-3 p-4 transition-colors hover:border-[#1A47B8]/40 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 sm:p-5`}
+            className={`${ui.card} group flex flex-col gap-3 p-4 transition-colors hover:border-brand/40 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 sm:p-5`}
           >
             <span className="flex items-center justify-between">
               <span
                 className={`grid h-10 w-10 place-items-center rounded-xl ${
-                  alert ? 'bg-[#FCEEF0] text-[#B3263A]' : 'bg-[#EEF2FC] text-[#1A47B8]'
+                  alert ? 'bg-danger-tint text-danger' : 'bg-brand-tint text-brand'
                 }`}
               >
                 <Icon className="h-5 w-5" />
               </span>
-              <ArrowRight className="h-4 w-4 text-slate-300 transition-colors group-hover:text-[#1A47B8]" />
+              <ArrowRight className="h-4 w-4 text-slate-300 transition-colors group-hover:text-brand" />
             </span>
             <span>
               <span
                 className={`block text-[1.625rem] font-extrabold leading-none tabular-nums ${
-                  alert ? 'text-[#B3263A]' : 'text-[#0F1B3D]'
+                  alert ? 'text-danger' : 'text-ink'
                 }`}
               >
                 {value}
               </span>
-              <span className="mt-1.5 block text-[13px] font-semibold text-[#0F1B3D]">{label}</span>
+              <span className="mt-1.5 block text-[13px] font-semibold text-ink">{label}</span>
               <span className="block text-[12px] text-slate-500">{hint}</span>
             </span>
           </Link>
@@ -107,15 +107,15 @@ export const AdminDashboard: React.FC = () => {
       {mfaAlert && (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-2xl border border-[#B3263A]/25 bg-[#FCEEF0] p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-2xl border border-danger/25 bg-danger-tint p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-3">
-            <ShieldAlert className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#B3263A]" />
+            <ShieldAlert className="mt-0.5 h-5 w-5 flex-shrink-0 text-danger" />
             <div>
-              <p className="text-[14px] font-bold text-[#9B1C2E]">
+              <p className="text-[14px] font-bold text-danger-strong">
                 {adminsWithout2fa} ta ADMIN hisobida ikki bosqichli tekshiruv yo‘q
               </p>
-              <p className="mt-0.5 text-[13px] text-[#9B1C2E]/80">
+              <p className="mt-0.5 text-[13px] text-danger-strong/80">
                 Parolni bilgan har kim bu hisoblar bilan kira oladi. Ular Profil sahifasida 2FA ni yoqishi kerak.
               </p>
             </div>

@@ -79,7 +79,7 @@ export const KdbBankInfoPage: React.FC<KdbBankInfoPageProps> = ({ embedded = fal
         {/* Desktop: a comparison table */}
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left">
-            <thead className="border-b border-[#EDF1F7]">
+            <thead className="border-b border-line-soft">
               <tr>
                 <th className={ui.th}>Dastur</th>
                 <th className={`${ui.th} text-right`}>Seul universitetlari</th>
@@ -87,12 +87,12 @@ export const KdbBankInfoPage: React.FC<KdbBankInfoPageProps> = ({ embedded = fal
                 <th className={`${ui.th} text-right`}>Muzlatish muddati</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EDF1F7]">
+            <tbody className="divide-y divide-line-soft">
               {DEPOSITS.map(({ program, Icon, seoul, outside, lock, note }) => (
                 <tr key={program} className="align-top">
                   <td className={`${ui.td} max-w-xs`}>
                     <div className="flex items-start gap-3">
-                      <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl bg-[#EEF2FC] text-[#1A47B8]">
+                      <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl bg-brand-tint text-brand">
                         <Icon className="h-[18px] w-[18px]" />
                       </span>
                       <div>
@@ -101,7 +101,7 @@ export const KdbBankInfoPage: React.FC<KdbBankInfoPageProps> = ({ embedded = fal
                       </div>
                     </div>
                   </td>
-                  <td className={`${ui.td} whitespace-nowrap text-right text-[20px] font-extrabold tabular-nums text-[#1A47B8]`}>{seoul}</td>
+                  <td className={`${ui.td} whitespace-nowrap text-right text-[20px] font-extrabold tabular-nums text-brand`}>{seoul}</td>
                   <td className={`${ui.td} whitespace-nowrap text-right text-[20px] font-extrabold tabular-nums`}>{outside}</td>
                   <td className={`${ui.td} text-right`}>
                     <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-[13px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
@@ -116,12 +116,12 @@ export const KdbBankInfoPage: React.FC<KdbBankInfoPageProps> = ({ embedded = fal
         </div>
 
         {/* Phones: one card per programme */}
-        <ul className="divide-y divide-[#EDF1F7] md:hidden">
+        <ul className="divide-y divide-line-soft md:hidden">
           {DEPOSITS.map(({ program, Icon, seoul, outside, lock, note }) => (
             <li key={program} className="px-5 py-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="flex items-center gap-2.5 font-semibold">
-                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-tint text-brand">
                     <Icon className="h-4 w-4" />
                   </span>
                   {program}
@@ -132,11 +132,11 @@ export const KdbBankInfoPage: React.FC<KdbBankInfoPageProps> = ({ embedded = fal
                 </span>
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-2">
-                <div className="rounded-xl bg-[#F5F7FB] px-3 py-2.5">
+                <div className="rounded-xl bg-canvas px-3 py-2.5">
                   <dt className="text-[12px] text-slate-500">Seul</dt>
-                  <dd className="text-[16px] font-extrabold tabular-nums text-[#1A47B8]">{seoul}</dd>
+                  <dd className="text-[16px] font-extrabold tabular-nums text-brand">{seoul}</dd>
                 </div>
-                <div className="rounded-xl bg-[#F5F7FB] px-3 py-2.5">
+                <div className="rounded-xl bg-canvas px-3 py-2.5">
                   <dt className="text-[12px] text-slate-500">Seuldan tashqari</dt>
                   <dd className="text-[16px] font-extrabold tabular-nums">{outside}</dd>
                 </div>
@@ -146,7 +146,7 @@ export const KdbBankInfoPage: React.FC<KdbBankInfoPageProps> = ({ embedded = fal
           ))}
         </ul>
 
-        <p className="border-t border-[#EDF1F7] px-5 py-3 text-[12px] leading-relaxed text-slate-500">
+        <p className="border-t border-line-soft px-5 py-3 text-[12px] leading-relaxed text-slate-500">
           Bank, universitet va viza talablari o‘zgarishi mumkin. Yakuniy talablarni universitet, bank va rasmiy davlat manbalaridan
           tekshiring.
         </p>
@@ -157,11 +157,11 @@ export const KdbBankInfoPage: React.FC<KdbBankInfoPageProps> = ({ embedded = fal
         <div className={ui.cardHeader}>
           <h3 id="kdb-rules" className={ui.cardTitle}>Qanday ishlaydi</h3>
         </div>
-        <ol className="grid grid-cols-1 gap-px bg-[#EDF1F7] md:grid-cols-3">
+        <ol className="grid grid-cols-1 gap-px bg-line-soft md:grid-cols-3">
           {RULES.map((r, i) => (
             <li key={r.title} className="bg-white px-5 py-4">
               <p className="flex items-center gap-2 text-[14px] font-semibold">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-[#1A47B8] text-[12px] font-bold text-white tabular-nums">{i + 1}</span>
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-brand text-[12px] font-bold text-white tabular-nums">{i + 1}</span>
                 {r.title}
               </p>
               <p className="mt-1.5 text-[14px] leading-relaxed text-slate-600">{r.text}</p>

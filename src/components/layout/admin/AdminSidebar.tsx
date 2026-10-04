@@ -103,7 +103,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const groups = groupLinks(links, user.role);
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-[#1D4FC4] via-[#1A47B8] to-[#143A9A] text-white">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-[#1D4FC4] via-brand to-[#143A9A] text-white dark:from-[#17306F] dark:via-[#142A62] dark:to-[#0F2150]">
       {/* Soft light from the top, the way the login panel reads */}
       <div
         aria-hidden="true"
@@ -227,7 +227,7 @@ const UserAvatar: React.FC<{ name: string; avatarPath?: string }> = ({ name, ava
   return url ? (
     <img src={url} alt={name} className="h-9 w-9 flex-shrink-0 rounded-full object-cover ring-2 ring-white/60" />
   ) : (
-    <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-white text-[12px] font-bold text-[#1A47B8]">
+    <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-white text-[12px] font-bold text-brand">
       {initials(name)}
     </span>
   );

@@ -97,8 +97,8 @@ export const ProfileAvatarModal: React.FC<ProfileAvatarModalProps> = ({ isOpen, 
       isOpen={isOpen}
       onClose={onClose}
       title={
-        <span className="font-display inline-flex items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+        <span className="font-display inline-flex items-center gap-2.5 text-[15px] font-bold text-ink">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-tint text-brand">
             <ImageIcon className="h-4 w-4" />
           </span>
           Profil rasmi
@@ -106,23 +106,23 @@ export const ProfileAvatarModal: React.FC<ProfileAvatarModalProps> = ({ isOpen, 
       }
       maxWidth="md"
     >
-      <div className="font-display space-y-5 text-[#0F1B3D]">
+      <div className="font-display space-y-5 text-ink">
         <div className="flex items-center gap-4">
           {shown ? (
             <img
               src={shown}
               alt={fullName}
-              className="h-20 w-20 flex-shrink-0 rounded-full object-cover ring-4 ring-[#EEF2FC]"
+              className="h-20 w-20 flex-shrink-0 rounded-full object-cover ring-4 ring-brand-tint"
             />
           ) : (
-            <span className="grid h-20 w-20 flex-shrink-0 place-items-center rounded-full bg-[#1A47B8] text-2xl font-extrabold text-white ring-4 ring-[#EEF2FC]">
+            <span className="grid h-20 w-20 flex-shrink-0 place-items-center rounded-full bg-brand text-2xl font-extrabold text-white ring-4 ring-brand-tint">
               {initials(fullName)}
             </span>
           )}
           <div className="min-w-0">
             <p className="truncate text-[16px] font-bold">{fullName}</p>
             <span className={`mt-1 ${roleBadgeClass(user?.role)}`}>{role}</span>
-            {file && <p className="mt-2 text-[12px] font-semibold text-[#1A47B8]">Yangi rasm - saqlashni unutmang</p>}
+            {file && <p className="mt-2 text-[12px] font-semibold text-brand">Yangi rasm - saqlashni unutmang</p>}
           </div>
         </div>
 
@@ -139,24 +139,24 @@ export const ProfileAvatarModal: React.FC<ProfileAvatarModalProps> = ({ isOpen, 
           }}
           className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
             dragging
-              ? 'border-[#1A47B8] bg-[#EEF2FC]'
-              : 'border-[#D8E0EF] bg-[#F5F7FB] hover:border-[#1A47B8] hover:bg-[#EEF2FC]'
+              ? 'border-brand bg-brand-tint'
+              : 'border-line-strong bg-canvas hover:border-brand hover:bg-brand-tint'
           } ${busy ? 'pointer-events-none opacity-60' : ''}`}
         >
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-[#1A47B8] shadow-[0_1px_2px_rgba(15,27,61,0.08)]">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-brand shadow-[0_1px_2px_rgba(15,27,61,0.08)]">
             <Upload className="h-5 w-5" />
           </span>
           {file ? (
             <>
               <span className="max-w-full truncate text-[14px] font-semibold">{file.name}</span>
               <span className="text-[12px] text-slate-500">
-                {(file.size / 1024).toFixed(0)} KB · <span className="font-semibold text-[#1A47B8]">boshqasini tanlash</span>
+                {(file.size / 1024).toFixed(0)} KB · <span className="font-semibold text-brand">boshqasini tanlash</span>
               </span>
             </>
           ) : (
             <>
               <span className="text-[14px] font-semibold">
-                Rasmni shu yerga tashlang yoki <span className="text-[#1A47B8]">tanlang</span>
+                Rasmni shu yerga tashlang yoki <span className="text-brand">tanlang</span>
               </span>
               <span className="text-[12px] text-slate-500">JPG, PNG yoki WEBP · 2 MB gacha</span>
             </>
@@ -165,18 +165,18 @@ export const ProfileAvatarModal: React.FC<ProfileAvatarModalProps> = ({ isOpen, 
         </label>
 
         {errorMsg && (
-          <div role="alert" className="rounded-xl bg-[#FCEEF0] px-3.5 py-2.5 text-[13px] font-semibold text-[#9B1C2E] ring-1 ring-inset ring-[#B3263A]/20">
+          <div role="alert" className="rounded-xl bg-danger-tint px-3.5 py-2.5 text-[13px] font-semibold text-danger-strong ring-1 ring-inset ring-danger/20">
             {errorMsg}
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EDF1F7] pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4">
           {user?.avatar_url && !file ? (
             <button
               type="button"
               onClick={handleRemove}
               disabled={!!busy}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-1 text-[13px] font-semibold text-[#B3263A] hover:text-[#9B1C2E] disabled:opacity-60"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-1 text-[13px] font-semibold text-danger hover:text-danger-strong disabled:opacity-60"
             >
               <Trash2 className="h-4 w-4" />
               {busy === 'remove' ? 'O‘chirilmoqda…' : 'Rasmni o‘chirish'}

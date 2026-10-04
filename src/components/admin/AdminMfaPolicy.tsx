@@ -48,7 +48,7 @@ export const AdminMfaPolicy: React.FC = () => {
   const canToggle = !(myLevel !== 'aal2' || (!enforced && adminsWithout > 0));
 
   return (
-    <section className={`${ui.card} font-display text-[#0F1B3D]`}>
+    <section className={`${ui.card} font-display text-ink`}>
       <div className={ui.cardHeader}>
         <div className="flex items-center gap-3">
           <span
@@ -67,12 +67,12 @@ export const AdminMfaPolicy: React.FC = () => {
 
       <div className="space-y-4 px-5 py-4">
         {error && (
-          <div role="alert" className="rounded-xl border border-[#B3263A]/25 bg-[#FCEEF0] px-4 py-3 text-[14px] font-semibold text-[#9B1C2E]">
+          <div role="alert" className="rounded-xl border border-danger/25 bg-danger-tint px-4 py-3 text-[14px] font-semibold text-danger-strong">
             {error}
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#F5F7FB] p-4 ring-1 ring-inset ring-[#E3E8F2]">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-canvas p-4 ring-1 ring-inset ring-line">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[15px] font-bold">ADMIN uchun 2FA majburiy</span>
@@ -109,24 +109,24 @@ export const AdminMfaPolicy: React.FC = () => {
         </div>
       </div>
 
-      <div className="overflow-x-auto border-t border-[#EDF1F7]">
+      <div className="overflow-x-auto border-t border-line-soft">
         <table className="w-full text-left">
-          <thead className="bg-[#F8FAFD]">
-            <tr className="border-b border-[#EDF1F7]">
+          <thead className="bg-panel">
+            <tr className="border-b border-line-soft">
               <th className={ui.th}>Xodim</th>
               <th className={ui.th}>Rol</th>
               <th className={ui.th}>2FA</th>
               <th className={ui.th}>Zaxira kodlar</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F1F4FA]">
+          <tbody className="divide-y divide-mist">
             {rows === null && (
               <tr>
                 <td className={`${ui.td} text-slate-500`} colSpan={4}>Yuklanmoqda…</td>
               </tr>
             )}
             {(rows || []).map((r) => (
-              <tr key={r.user_id} className="hover:bg-[#F8FAFD]">
+              <tr key={r.user_id} className="hover:bg-panel">
                 <td className={ui.td}>
                   <div className="font-semibold">{r.full_name}</div>
                   <div className="text-[12px] text-slate-500">{r.email}</div>
@@ -139,8 +139,8 @@ export const AdminMfaPolicy: React.FC = () => {
                       Yoqilgan
                     </span>
                   ) : (
-                    <span className={`inline-flex items-center gap-1.5 font-semibold ${r.role === 'ADMIN' ? 'text-[#B3263A]' : 'text-slate-400'}`}>
-                      <span className={`h-2 w-2 rounded-full ${r.role === 'ADMIN' ? 'bg-[#B3263A]' : 'bg-slate-300'}`} aria-hidden="true" />
+                    <span className={`inline-flex items-center gap-1.5 font-semibold ${r.role === 'ADMIN' ? 'text-danger' : 'text-slate-400'}`}>
+                      <span className={`h-2 w-2 rounded-full ${r.role === 'ADMIN' ? 'bg-danger' : 'bg-slate-300'}`} aria-hidden="true" />
                       Yo‘q
                     </span>
                   )}

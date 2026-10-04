@@ -13,7 +13,7 @@ interface EditUniversityModalProps {
   onSave: (updatedUni: UniversityItem) => void;
 }
 
-const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
 
 /** A list of short strings edited as removable chips plus an add field. */
 const ListEditor: React.FC<{
@@ -30,7 +30,7 @@ const ListEditor: React.FC<{
     onChange([...items, draft.trim()]);
     setDraft('');
   };
-  const chip = tone === 'emerald' ? 'bg-emerald-50 text-emerald-800' : 'bg-[#EEF2FC] text-[#1A47B8]';
+  const chip = tone === 'emerald' ? 'bg-emerald-50 text-emerald-800' : 'bg-brand-tint text-brand';
   return (
     <section className="space-y-2.5">
       <p className="text-[13px] font-semibold">
@@ -173,7 +173,7 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
       aria-checked={on}
       onClick={onClick}
       className={`inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-xl px-3.5 text-[14px] font-semibold ring-1 ring-inset transition-colors active:scale-[0.97] ${
-        on ? 'bg-emerald-50 text-emerald-800 ring-emerald-600/30' : 'bg-white text-slate-600 ring-[#D8E0EF] hover:ring-[#1A47B8]'
+        on ? 'bg-emerald-50 text-emerald-800 ring-emerald-600/30' : 'bg-white text-slate-600 ring-line-strong hover:ring-brand'
       }`}
     >
       <span className={`relative h-5 w-9 rounded-full transition-colors duration-200 ${on ? 'bg-emerald-600' : 'bg-slate-300'}`}>
@@ -188,8 +188,8 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={
-        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
+          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">
             {university ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
           </span>
           <span className="truncate">{university ? `${university.name} (#${university.number})` : 'Yangi universitet'}</span>
@@ -197,7 +197,7 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
       }
       maxWidth="2xl"
     >
-      <form onSubmit={handleSubmit} className="font-display space-y-5 text-[#0F1B3D]">
+      <form onSubmit={handleSubmit} className="font-display space-y-5 text-ink">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="uni-name" className={label}>Nomi (inglizcha)</label>
@@ -273,7 +273,7 @@ export const EditUniversityModal: React.FC<EditUniversityModalProps> = ({
           />
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-[#EDF1F7] pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col-reverse gap-3 border-t border-line-soft pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13px] text-slate-500">O‘zgarishlar barcha xodimlarda darhol ko‘rinadi.</p>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>

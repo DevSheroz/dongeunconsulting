@@ -79,9 +79,9 @@ export const CallCenterDashboard: React.FC = () => {
   ];
   const callStats = [
     { label: 'Javob berdi', value: `${answered}`, hint: `${answeredPct}%`, tone: 'text-emerald-700' },
-    { label: 'Ko‘tarmadi yoki band', value: `${noAnswer}`, hint: `${noAnswerPct}%`, tone: 'text-[#B3263A]' },
+    { label: 'Ko‘tarmadi yoki band', value: `${noAnswer}`, hint: `${noAnswerPct}%`, tone: 'text-danger' },
     { label: 'Qayta bog‘lanish so‘radi', value: `${callbackReq}`, hint: '', tone: 'text-amber-700' },
-    { label: 'Shartnomaga o‘tish', value: `${conversionPct}%`, hint: '', tone: 'text-[#1A47B8]' },
+    { label: 'Shartnomaga o‘tish', value: `${conversionPct}%`, hint: '', tone: 'text-brand' },
   ];
 
   return (
@@ -128,7 +128,7 @@ export const CallCenterDashboard: React.FC = () => {
             </div>
             <PhoneCall className="h-5 w-5 text-slate-300" aria-hidden="true" />
           </div>
-          <dl className="grid grid-cols-2 divide-[#EDF1F7] sm:grid-cols-4 sm:divide-x">
+          <dl className="grid grid-cols-2 divide-line-soft sm:grid-cols-4 sm:divide-x">
             {callStats.map((st) => (
               <div key={st.label} className="px-5 py-4">
                 <dt className="text-[13px] text-slate-500">{st.label}</dt>
@@ -144,7 +144,7 @@ export const CallCenterDashboard: React.FC = () => {
         {/* Sales scripts */}
         <section className={`${ui.card} flex flex-col justify-between gap-4 p-5`}>
           <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl bg-[#EEF2FC] text-[#1A47B8]">
+            <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl bg-brand-tint text-brand">
               <BrainCircuit className="h-5 w-5" />
             </span>
             <div>

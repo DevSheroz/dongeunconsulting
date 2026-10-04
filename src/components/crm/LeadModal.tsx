@@ -44,15 +44,15 @@ const CALL_RESULTS: { value: CallAttempt['call_status']; label: string; tone: st
 ];
 const TONE: Record<string, { on: string; soft: string }> = {
   emerald: { on: 'bg-emerald-600 text-white', soft: 'bg-emerald-50 text-emerald-800 ring-emerald-600/25' },
-  red: { on: 'bg-[#B3263A] text-white', soft: 'bg-[#FCEEF0] text-[#9B1C2E] ring-[#B3263A]/25' },
+  red: { on: 'bg-danger text-white', soft: 'bg-danger-tint text-danger-strong ring-danger/25' },
   slate: { on: 'bg-slate-600 text-white', soft: 'bg-slate-100 text-slate-700 ring-slate-500/25' },
   amber: { on: 'bg-amber-600 text-white', soft: 'bg-amber-50 text-amber-800 ring-amber-600/25' },
 };
 const toneOf = (status?: string) => CALL_RESULTS.find((r) => r.value === status)?.tone || 'amber';
 
-const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
-const section = 'space-y-4 rounded-2xl p-4 ring-1 ring-inset ring-[#E3E8F2] sm:p-5';
-const sectionTitle = 'text-[15px] font-bold text-[#0F1B3D]';
+const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
+const section = 'space-y-4 rounded-2xl p-4 ring-1 ring-inset ring-line sm:p-5';
+const sectionTitle = 'text-[15px] font-bold text-ink';
 
 export const LeadModal: React.FC<LeadModalProps> = ({
   isOpen,
@@ -220,8 +220,8 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={
-        <span className="font-display inline-flex items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+        <span className="font-display inline-flex items-center gap-2.5 text-[15px] font-bold text-ink">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-tint text-brand">
             {initialLead ? <UserRound className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
           </span>
           {initialLead ? `${initialLead.first_name} ${initialLead.last_name}` : 'Yangi lid'}
@@ -229,7 +229,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       }
       maxWidth="4xl"
     >
-      <form onSubmit={handleSubmit} className="font-display space-y-5 text-[#0F1B3D]">
+      <form onSubmit={handleSubmit} className="font-display space-y-5 text-ink">
         {/* Contact */}
         <section className={section}>
           <h3 className={sectionTitle}>Aloqa ma’lumotlari</h3>
@@ -268,7 +268,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
         <section className={section}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className={`${sectionTitle} flex items-center gap-2`}>
-              <PhoneCall className="h-4 w-4 text-[#1A47B8]" />
+              <PhoneCall className="h-4 w-4 text-brand" />
               Qo‘ng‘iroqlar
             </h3>
             <span className="text-[13px] text-slate-500">5 tagacha urinish, rahbar va konsultant nazorati uchun</span>
@@ -286,12 +286,12 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setActiveCallAttemptNum(num)}
-                  className={`flex min-h-[3.25rem] cursor-pointer flex-col items-center justify-center rounded-xl px-1 py-1.5 text-center transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 ${
+                  className={`flex min-h-[3.25rem] cursor-pointer flex-col items-center justify-center rounded-xl px-1 py-1.5 text-center transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 ${
                     isSelected
-                      ? 'bg-[#0F1B3D] text-white'
+                      ? 'bg-ink text-white'
                       : tone
                         ? `${tone.soft} ring-1 ring-inset`
-                        : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:ring-[#1A47B8]'
+                        : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:ring-brand'
                   }`}
                 >
                   <span className="text-[13px] font-bold tabular-nums">{num}-qo‘ng‘iroq</span>
@@ -305,7 +305,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             })}
           </div>
 
-          <div className="space-y-3 rounded-xl bg-[#F5F7FB] p-3.5 sm:p-4">
+          <div className="space-y-3 rounded-xl bg-canvas p-3.5 sm:p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-[13px] font-semibold">{activeCallAttemptNum}-qo‘ng‘iroq natijasi</p>
               {currentIsSaved && <p className="text-[12px] text-slate-500">Yozgan: {currentAttempt.called_by}</p>}
@@ -320,8 +320,8 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                     role="radio"
                     aria-checked={picked}
                     onClick={() => updateCurrentAttempt({ call_status: r.value })}
-                    className={`inline-flex h-9 cursor-pointer items-center rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 ${
-                      picked ? TONE[r.tone].on : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                    className={`inline-flex h-9 cursor-pointer items-center rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 ${
+                      picked ? TONE[r.tone].on : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:text-ink hover:ring-brand'
                     }`}
                   >
                     {r.label}
@@ -398,7 +398,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
           />
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+        <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
           <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
             Bekor qilish
           </button>

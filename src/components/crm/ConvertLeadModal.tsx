@@ -158,15 +158,15 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
 
   if (!lead) return null;
 
-  const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
-  const section = 'space-y-4 rounded-2xl p-4 ring-1 ring-inset ring-[#E3E8F2] sm:p-5';
+  const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
+  const section = 'space-y-4 rounded-2xl p-4 ring-1 ring-inset ring-line sm:p-5';
   const fieldIconButton = `${ui.iconButton} h-8 w-8`;
   const primaryButton =
     'inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-5 text-[14px] font-bold text-white shadow-[0_1px_2px_rgba(5,150,105,0.3)] transition-[background-color,transform] duration-150 hover:bg-emerald-700 active:scale-[0.97] focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/30 disabled:cursor-wait disabled:opacity-80 disabled:active:scale-100';
   const passwordTooShort = password.trim().length > 0 && password.trim().length < 8;
 
   const title = (
-    <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
+    <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
       <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700">
         <GraduationCap className="h-4 w-4" />
       </span>
@@ -194,10 +194,10 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
           primaryButton={primaryButton}
         />
       ) : (
-        <form onSubmit={handleSubmit} className="de-swap font-display space-y-5 text-[#0F1B3D]">
+        <form onSubmit={handleSubmit} className="de-swap font-display space-y-5 text-ink">
           {/* Who */}
-          <div className="flex items-center gap-3 rounded-2xl bg-[#F5F7FB] px-4 py-3.5">
-            <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-[#1A47B8] text-[13px] font-bold text-white">
+          <div className="flex items-center gap-3 rounded-2xl bg-canvas px-4 py-3.5">
+            <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-brand text-[13px] font-bold text-white">
               {initials(studentName)}
             </span>
             <div className="min-w-0">
@@ -337,7 +337,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
                     </div>
                   </div>
                   {passwordTooShort && (
-                    <p id="conv-pass-hint" className="mt-1.5 text-[12px] font-medium text-[#B3263A]">
+                    <p id="conv-pass-hint" className="mt-1.5 text-[12px] font-medium text-danger">
                       Kamida 8 belgi bo‘lsin.
                     </p>
                   )}
@@ -359,7 +359,7 @@ export const ConvertLeadModal: React.FC<ConvertLeadModalProps> = ({
             </section>
           </fieldset>
 
-          <div className="flex flex-col-reverse gap-3 border-t border-[#EDF1F7] pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col-reverse gap-3 border-t border-line-soft pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[13px] text-slate-500">Kirish ma’lumotlarini yuborish talaba yaratilgach chiqadi.</p>
             <div className="flex gap-2">
               <button type="button" onClick={onClose} disabled={busy} className={`${ui.secondaryButton} h-11 flex-1 sm:flex-none`}>
@@ -412,11 +412,11 @@ const ResultStep: React.FC<ResultStepProps> = ({
   // Nothing was saved: say why, and let the operator go back and retry.
   if (!student) {
     return (
-      <div className="de-swap font-display space-y-5 text-[#0F1B3D]">
+      <div className="de-swap font-display space-y-5 text-ink">
         <Notice tone="red" title="Talaba yaratilmadi">
           {accountError || 'Noma’lum xatolik.'} Lid o‘z bosqichida qoldi, qayta urinib ko‘rishingiz mumkin.
         </Notice>
-        <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+        <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
           <button type="button" onClick={onDone} className={`${ui.secondaryButton} h-11`}>
             Yopish
           </button>
@@ -436,7 +436,7 @@ const ResultStep: React.FC<ResultStepProps> = ({
   ];
 
   return (
-    <div className="de-swap font-display space-y-5 text-[#0F1B3D]">
+    <div className="de-swap font-display space-y-5 text-ink">
       <div className="flex items-center gap-3.5">
         <span className="de-pop grid h-12 w-12 flex-shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
           <CheckCircle2 className="h-6 w-6" />
@@ -454,12 +454,12 @@ const ResultStep: React.FC<ResultStepProps> = ({
           Bu klient avvaldan talabalar ro‘yxatida bor. Lid unga bog‘landi; uning email va paroli o‘zgarmadi.
         </Notice>
       ) : accountCreated ? (
-        <section className="overflow-hidden rounded-2xl ring-1 ring-inset ring-[#E3E8F2]">
-          <div className="flex items-center justify-between gap-3 border-b border-[#EDF1F7] bg-[#F8FAFD] px-4 py-3">
+        <section className="overflow-hidden rounded-2xl ring-1 ring-inset ring-line">
+          <div className="flex items-center justify-between gap-3 border-b border-line-soft bg-panel px-4 py-3">
             <h3 className="text-[14px] font-bold">Kirish ma’lumotlari</h3>
             <span className="text-[12px] text-slate-500">Parol boshqa joyda saqlanmaydi</span>
           </div>
-          <dl className="divide-y divide-[#F1F4FA]">
+          <dl className="divide-y divide-mist">
             {rows.map(([key, name, value]) => (
               <div key={key} className="flex items-center gap-3 px-4 py-2.5">
                 <dt className="w-14 flex-shrink-0 text-[13px] text-slate-500">{name}</dt>
@@ -485,7 +485,7 @@ const ResultStep: React.FC<ResultStepProps> = ({
         </Notice>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-[#EDF1F7] pt-4 sm:flex-row sm:items-center sm:justify-end">
+      <div className="flex flex-col gap-2 border-t border-line-soft pt-4 sm:flex-row sm:items-center sm:justify-end">
         {accountCreated && !existing && (
           <>
             <button type="button" onClick={onCopyAll} className={`${ui.secondaryButton} h-11`}>
@@ -514,9 +514,9 @@ const ResultStep: React.FC<ResultStepProps> = ({
 };
 
 const NOTICE_TONE = {
-  red: { box: 'bg-[#FCEEF0] ring-[#B3263A]/20', icon: 'text-[#B3263A]', Icon: AlertTriangle },
+  red: { box: 'bg-danger-tint ring-danger/20', icon: 'text-danger', Icon: AlertTriangle },
   amber: { box: 'bg-amber-50 ring-amber-600/20', icon: 'text-amber-700', Icon: AlertTriangle },
-  blue: { box: 'bg-[#EEF2FC] ring-[#1A47B8]/20', icon: 'text-[#1A47B8]', Icon: Info },
+  blue: { box: 'bg-brand-tint ring-brand/20', icon: 'text-brand', Icon: Info },
 };
 
 const Notice: React.FC<{ tone: keyof typeof NOTICE_TONE; title: string; children: React.ReactNode }> = ({ tone, title, children }) => {
@@ -525,7 +525,7 @@ const Notice: React.FC<{ tone: keyof typeof NOTICE_TONE; title: string; children
     <div className={`flex gap-3 rounded-2xl p-4 ring-1 ring-inset ${t.box}`} role={tone === 'blue' ? 'status' : 'alert'}>
       <t.Icon className={`mt-0.5 h-5 w-5 flex-shrink-0 ${t.icon}`} />
       <div>
-        <p className="text-[14px] font-bold text-[#0F1B3D]">{title}</p>
+        <p className="text-[14px] font-bold text-ink">{title}</p>
         <p className="mt-0.5 text-[13px] leading-relaxed text-slate-600">{children}</p>
       </div>
     </div>

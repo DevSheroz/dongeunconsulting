@@ -23,10 +23,10 @@ export interface NotificationLook {
 }
 
 const TONE = {
-  blue: 'bg-[#EEF2FC] text-[#1A47B8]',
+  blue: 'bg-brand-tint text-brand',
   green: 'bg-emerald-50 text-emerald-700',
   amber: 'bg-amber-50 text-amber-700',
-  red: 'bg-[#FCEEF0] text-[#B3263A]',
+  red: 'bg-danger-tint text-danger',
 };
 
 /**

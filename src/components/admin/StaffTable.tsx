@@ -75,10 +75,10 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
 
       {filtered.length === 0 ? (
         <div className="px-5 py-14 text-center">
-          <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF2FC] text-[#1A47B8]">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-tint text-brand">
             <Users className="h-6 w-6" />
           </span>
-          <p className="mt-3 text-[15px] font-semibold text-[#0F1B3D]">
+          <p className="mt-3 text-[15px] font-semibold text-ink">
             {employees.length === 0 ? 'Hozircha xodimlar yo‘q' : 'Hech narsa topilmadi'}
           </p>
           <p className="mt-1 text-[13px] text-slate-500">
@@ -93,8 +93,8 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
         <>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left">
-              <thead className="bg-[#F8FAFD]">
-                <tr className="border-b border-[#EDF1F7]">
+              <thead className="bg-panel">
+                <tr className="border-b border-line-soft">
                   <th className={ui.th}>Xodim</th>
                   <th className={ui.th}>Login</th>
                   <th className={ui.th}>Tizim roli</th>
@@ -102,16 +102,16 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
                   {canManage && <th className={`${ui.th} text-right`}>Amallar</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F4FA]">
+              <tbody className="divide-y divide-mist">
                 {filtered.map((u) => (
-                  <tr key={u.id} className="transition-colors hover:bg-[#F8FAFD]">
+                  <tr key={u.id} className="transition-colors hover:bg-panel">
                     <td className={ui.td}>
                       <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-[#EEF2FC] text-[12px] font-bold text-[#1A47B8]">
+                        <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-brand-tint text-[12px] font-bold text-brand">
                           {initials(u.full_name)}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate font-semibold text-[#0F1B3D]">{u.full_name}</span>
+                          <span className="block truncate font-semibold text-ink">{u.full_name}</span>
                           <span className="block truncate text-[12px] text-slate-500">
                             {[position(u), u.email].filter(Boolean).join(' · ')}
                           </span>
@@ -133,7 +133,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
                           <button
                             type="button"
                             onClick={() => onDelete?.(u.id)}
-                            className={`${ui.iconButton} hover:!bg-[#FCEEF0] hover:!text-[#B3263A]`}
+                            className={`${ui.iconButton} hover:!bg-danger-tint hover:!text-danger`}
                             title="Xodimni o‘chirish"
                             aria-label={`${u.full_name} - o‘chirish`}
                           >
@@ -149,15 +149,15 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
           </div>
 
           {/* Same data as the table above, stacked for narrow screens. */}
-          <ul className="divide-y divide-[#F1F4FA] md:hidden">
+          <ul className="divide-y divide-mist md:hidden">
             {filtered.map((u) => (
               <li key={u.id} className="space-y-3 px-4 py-4">
                 <div className="flex items-start gap-3">
-                  <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-[#EEF2FC] text-[13px] font-bold text-[#1A47B8]">
+                  <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-brand-tint text-[13px] font-bold text-brand">
                     {initials(u.full_name)}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold text-[#0F1B3D]">{u.full_name}</p>
+                    <p className="truncate text-[15px] font-semibold text-ink">{u.full_name}</p>
                     {position(u) && <p className="truncate text-[13px] text-slate-600">{position(u)}</p>}
                     <p className="truncate font-mono text-[12px] text-slate-500">{u.username}</p>
                     {u.phone && <p className="mt-0.5 text-[13px] tabular-nums text-slate-600">{u.phone}</p>}
@@ -173,7 +173,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({ employees, onEdit, onDel
                     <button
                       type="button"
                       onClick={() => onDelete?.(u.id)}
-                      className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl border border-[#D8E0EF] text-slate-500 transition-colors hover:border-[#B3263A] hover:bg-[#FCEEF0] hover:text-[#B3263A] cursor-pointer"
+                      className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl border border-line-strong text-slate-500 transition-colors hover:border-danger hover:bg-danger-tint hover:text-danger cursor-pointer"
                       title="Xodimni o‘chirish"
                       aria-label={`${u.full_name} - o‘chirish`}
                     >

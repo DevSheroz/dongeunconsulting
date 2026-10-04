@@ -192,7 +192,7 @@ export const TwoFactorSetup: React.FC<{ onEnrolled?: () => void }> = ({ onEnroll
         <form onSubmit={confirm} className="space-y-3">
           <p className="font-semibold">1. Authenticator ilovada QR kodni skanerlang:</p>
           <div className="flex justify-center">
-            <img src={enrollment.qrCode} alt="2FA QR kod" className="w-44 h-44 bg-white rounded-xl border border-slate-200 p-2" />
+            <img src={enrollment.qrCode} alt="2FA QR kod" className="w-44 h-44 bg-[#fff] rounded-xl border border-slate-200 p-2" />
           </div>
           <p className="text-slate-500">
             Skanerlab bo‘lmasa, kalitni qo‘lda kiriting:{' '}

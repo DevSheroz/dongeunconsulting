@@ -73,13 +73,13 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
       : 'Sana tanlanmagan';
 
   const chip = (active: boolean) =>
-    `inline-flex h-8 cursor-pointer items-center rounded-lg px-2.5 text-[13px] font-semibold tabular-nums transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 ${
-      active ? 'bg-[#1A47B8] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+    `inline-flex h-8 cursor-pointer items-center rounded-lg px-2.5 text-[13px] font-semibold tabular-nums transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 ${
+      active ? 'bg-brand text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:text-ink hover:ring-brand'
     }`;
 
   return (
-    <div className="rounded-2xl ring-1 ring-inset ring-[#E3E8F2]">
-      <p className="border-b border-[#EDF1F7] px-4 py-3 text-[14px] font-bold text-[#0F1B3D]" aria-live="polite">
+    <div className="rounded-2xl ring-1 ring-inset ring-line">
+      <p className="border-b border-line-soft px-4 py-3 text-[14px] font-bold text-ink" aria-live="polite">
         {summary}
       </p>
 
@@ -94,7 +94,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="text-[14px] font-semibold capitalize text-[#0F1B3D]">
+            <span className="text-[14px] font-semibold capitalize text-ink">
               {MONTHS[view.getMonth()]} {view.getFullYear()}
             </span>
             <button
@@ -126,14 +126,14 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
                   aria-pressed={isSelected}
                   aria-label={`${d.getDate()}-${MONTHS[d.getMonth()]}, ${WEEKDAYS[d.getDay()]}`}
                   onClick={() => setDate(d)}
-                  className={`grid h-9 cursor-pointer place-items-center rounded-lg text-[13px] font-semibold tabular-nums transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/25 ${
+                  className={`grid h-9 cursor-pointer place-items-center rounded-lg text-[13px] font-semibold tabular-nums transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/25 ${
                     isSelected
-                      ? 'bg-[#1A47B8] text-white'
+                      ? 'bg-brand text-white'
                       : isToday
-                        ? 'text-[#1A47B8] ring-1 ring-inset ring-[#1A47B8] hover:bg-[#EEF2FC]'
+                        ? 'text-brand ring-1 ring-inset ring-brand hover:bg-brand-tint'
                         : isPast
-                          ? 'text-slate-300 hover:bg-[#F5F7FB] hover:text-slate-500'
-                          : 'text-[#0F1B3D] hover:bg-[#EEF2FC]'
+                          ? 'text-slate-300 hover:bg-canvas hover:text-slate-500'
+                          : 'text-ink hover:bg-brand-tint'
                   }`}
                 >
                   {d.getDate()}
@@ -152,8 +152,8 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
         </div>
 
         {!dateOnly && (
-        <div className="border-t border-[#EDF1F7] pt-4 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-          <p className="mb-2 text-[13px] font-semibold text-[#0F1B3D]">Vaqt</p>
+        <div className="border-t border-line-soft pt-4 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+          <p className="mb-2 text-[13px] font-semibold text-ink">Vaqt</p>
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-2">
             {QUICK_TIMES.map((t) => (
               <button key={t} type="button" onClick={() => setTime(t)} className={`${chip(timePart.slice(0, 5) === t)} justify-center`}>

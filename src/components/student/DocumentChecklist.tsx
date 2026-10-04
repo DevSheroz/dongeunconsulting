@@ -36,11 +36,11 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
   const pct = Math.round((submittedCount / total) * 100);
 
   return (
-    <div className="font-display space-y-5 text-[#0F1B3D]">
+    <div className="font-display space-y-5 text-ink">
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-[15px] font-bold">
-            <span className="text-[22px] font-extrabold tabular-nums text-[#1A47B8]">{submittedCount}</span>
+            <span className="text-[22px] font-extrabold tabular-nums text-brand">{submittedCount}</span>
             <span className="text-slate-400"> / {total}</span> hujjat topshirildi
           </p>
           <p className="flex items-center gap-1.5 text-[12px] text-slate-500">
@@ -48,12 +48,12 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
             Hujjatlar maxfiy, faqat vakolatli xodimlar ko‘radi
           </p>
         </div>
-        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#EDF1F7]">
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-line-soft">
           <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
-      <ul className="divide-y divide-[#EDF1F7] overflow-hidden rounded-xl ring-1 ring-inset ring-[#E3E8F2]">
+      <ul className="divide-y divide-line-soft overflow-hidden rounded-xl ring-1 ring-inset ring-line">
         {OFFICIAL_DOCUMENT_TYPES.map((name, idx) => {
           const doc = docFor(name, idx);
           const done = isSubmitted(doc);
@@ -62,7 +62,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
               <div className="flex min-w-0 items-start gap-3">
                 <span
                   className={`mt-0.5 grid h-6 w-6 flex-shrink-0 place-items-center rounded-full text-[11px] font-bold tabular-nums transition-colors duration-300 ${
-                    done ? 'bg-emerald-600 text-white' : 'bg-[#F1F4FA] text-slate-500'
+                    done ? 'bg-emerald-600 text-white' : 'bg-mist text-slate-500'
                   }`}
                 >
                   <span key={done ? 'done' : 'todo'} className="de-pop grid place-items-center">
@@ -84,7 +84,7 @@ export const DocumentChecklist: React.FC<DocumentChecklistProps> = ({
                   onClick={() =>
                     onUpdateStatus(doc.doc_type, done ? 'Required' : 'Verified', done ? 'Hali topshirmadi' : 'Topshirildi')
                   }
-                  className={`inline-flex h-9 flex-shrink-0 cursor-pointer items-center justify-between gap-2.5 self-start whitespace-nowrap rounded-xl px-3 sm:w-[11.5rem] text-[13px] font-semibold ring-1 ring-inset transition-colors duration-200 active:scale-[0.97] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 sm:self-auto ${
+                  className={`inline-flex h-9 flex-shrink-0 cursor-pointer items-center justify-between gap-2.5 self-start whitespace-nowrap rounded-xl px-3 sm:w-[11.5rem] text-[13px] font-semibold ring-1 ring-inset transition-colors duration-200 active:scale-[0.97] focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 sm:self-auto ${
                     done ? 'bg-emerald-50 text-emerald-800 ring-emerald-600/30' : 'bg-amber-50 text-amber-800 ring-amber-600/25'
                   }`}
                 >

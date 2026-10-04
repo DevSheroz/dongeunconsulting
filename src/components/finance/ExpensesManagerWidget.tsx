@@ -260,10 +260,10 @@ export const ExpensesManagerWidget: React.FC = () => {
   const freshExpenses = useFreshIds(expenses.map((e) => e.id));
   const periodLabel = (p: ExpensePeriod) => (p === 'PERIOD_1_MAR_AUG' ? 'Mart - avgust' : 'Sentabr - fevral');
   const peakMonth = Math.max(...monthlyTotals.map((m) => m.amount), 0);
-  const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+  const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
 
   return (
-    <div className="font-display space-y-5 text-[#0F1B3D]">
+    <div className="font-display space-y-5 text-ink">
       {/* Period, total, add */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div role="tablist" aria-label="Olti oylik davr" className="flex gap-1.5">
@@ -276,8 +276,8 @@ export const ExpensesManagerWidget: React.FC = () => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActivePeriod(p)}
-                className={`inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 sm:flex-none ${
-                  active ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+                className={`inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 sm:flex-none ${
+                  active ? 'bg-ink text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:text-ink hover:ring-brand'
                 }`}
               >
                 <Calendar className="h-4 w-4" />
@@ -302,7 +302,7 @@ export const ExpensesManagerWidget: React.FC = () => {
             </div>
             <div className="text-right">
               <p className="text-[12px] text-slate-500">Davr jami</p>
-              <p className="text-[20px] font-extrabold tabular-nums text-[#B3263A]">{formatCurrency(totalPeriodAmount)}</p>
+              <p className="text-[20px] font-extrabold tabular-nums text-danger">{formatCurrency(totalPeriodAmount)}</p>
             </div>
           </div>
           <div className="grid h-56 grid-cols-6 items-end gap-2 px-5 pb-4 pt-6 sm:gap-4">
@@ -313,8 +313,8 @@ export const ExpensesManagerWidget: React.FC = () => {
                   <span className="text-[11px] font-semibold tabular-nums text-slate-600">
                     {m.amount > 0 ? `$${m.amount.toLocaleString()}` : ''}
                   </span>
-                  <div className="flex w-full max-w-[44px] flex-1 items-end rounded-lg bg-[#F1F4FA]">
-                    <div className="w-full rounded-lg bg-[#1A47B8] transition-[height] duration-500 ease-out" style={{ height: `${h}%` }} />
+                  <div className="flex w-full max-w-[44px] flex-1 items-end rounded-lg bg-mist">
+                    <div className="w-full rounded-lg bg-brand transition-[height] duration-500 ease-out" style={{ height: `${h}%` }} />
                   </div>
                   <span className="text-[12px] font-medium text-slate-500">{m.month}</span>
                 </div>
@@ -349,7 +349,7 @@ export const ExpensesManagerWidget: React.FC = () => {
                         <span className="ml-1.5 text-slate-400">{c.percentage}%</span>
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F1F4FA]">
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-mist">
                       <div className={`h-full rounded-full transition-[width] duration-500 ease-out ${style.bar || 'bg-slate-400'}`} style={{ width: `${c.percentage}%` }} />
                     </div>
                   </li>
@@ -407,7 +407,7 @@ export const ExpensesManagerWidget: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="border-b border-[#EDF1F7]">
+              <thead className="border-b border-line-soft">
                 <tr>
                   <th className={ui.th}>Xarajat</th>
                   <th className={`${ui.th} hidden md:table-cell`}>Toifa</th>
@@ -417,7 +417,7 @@ export const ExpensesManagerWidget: React.FC = () => {
                   <th className={`${ui.th} ${canDelete ? 'w-24' : 'w-12'}`}><span className="sr-only">Amal</span></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EDF1F7]">
+              <tbody className="divide-y divide-line-soft">
                 {filteredExpenses.map((exp) => {
                   const catStyle = CATEGORY_COLORS[exp.category];
                   return (
@@ -435,7 +435,7 @@ export const ExpensesManagerWidget: React.FC = () => {
                       </td>
                       <td className={`${ui.td} hidden whitespace-nowrap tabular-nums text-slate-600 sm:table-cell`}>{formatDate(exp.date)}</td>
                       <td className={`${ui.td} hidden text-[13px] text-slate-600 lg:table-cell`}>{exp.logged_by}</td>
-                      <td className={`${ui.td} whitespace-nowrap text-right font-semibold tabular-nums text-[#B3263A]`}>
+                      <td className={`${ui.td} whitespace-nowrap text-right font-semibold tabular-nums text-danger`}>
                         ${exp.amount.toLocaleString()}
                       </td>
                       <td className={`${ui.td} pl-0`}>
@@ -454,7 +454,7 @@ export const ExpensesManagerWidget: React.FC = () => {
                               type="button"
                               onClick={() => handleDeleteExpense(exp)}
                               disabled={deletingId === exp.id}
-                              className={`${ui.iconButton} hover:bg-[#FCEEF0] hover:text-[#B3263A] disabled:opacity-40`}
+                              className={`${ui.iconButton} hover:bg-danger-tint hover:text-danger disabled:opacity-40`}
                               aria-label={`${exp.title} xarajatini o‘chirish`}
                               title="O‘chirish"
                             >
@@ -477,8 +477,8 @@ export const ExpensesManagerWidget: React.FC = () => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={
-          <span className="font-display inline-flex items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+          <span className="font-display inline-flex items-center gap-2.5 text-[15px] font-bold text-ink">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-tint text-brand">
               {editingExpense ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             </span>
             {editingExpense ? 'Xarajatni tahrirlash' : 'Yangi xarajat'}
@@ -486,9 +486,9 @@ export const ExpensesManagerWidget: React.FC = () => {
         }
         maxWidth="lg"
       >
-        <form onSubmit={handleAddExpenseSubmit} className="font-display space-y-4 text-[#0F1B3D]">
+        <form onSubmit={handleAddExpenseSubmit} className="font-display space-y-4 text-ink">
           {formError && (
-            <p role="alert" className="rounded-xl bg-[#FCEEF0] px-3.5 py-2.5 text-[13px] font-semibold text-[#9B1C2E] ring-1 ring-inset ring-[#B3263A]/20">
+            <p role="alert" className="rounded-xl bg-danger-tint px-3.5 py-2.5 text-[13px] font-semibold text-danger-strong ring-1 ring-inset ring-danger/20">
               {formError}
             </p>
           )}
@@ -564,13 +564,13 @@ export const ExpensesManagerWidget: React.FC = () => {
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF1F7] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-4">
             {editingExpense && canDelete ? (
               <button
                 type="button"
                 onClick={() => handleDeleteExpense(editingExpense)}
                 disabled={deletingId === editingExpense.id}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-2 text-[14px] font-semibold text-[#B3263A] hover:bg-[#FCEEF0] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#B3263A]/20 disabled:opacity-50"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-2 text-[14px] font-semibold text-danger hover:bg-danger-tint focus:outline-none focus-visible:ring-4 focus-visible:ring-danger/20 disabled:opacity-50"
               >
                 <Trash2 className="h-4 w-4" />
                 {deletingId === editingExpense.id ? 'O‘chirilmoqda…' : 'O‘chirish'}

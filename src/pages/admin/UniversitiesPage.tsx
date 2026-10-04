@@ -81,8 +81,8 @@ export const UniversitiesPage: React.FC = () => {
   const nextNumber = safeUnis.reduce((max, u) => Math.max(max, Number(u?.number) || 0), 0) + 1;
 
   const chip = (active: boolean) =>
-    `inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 active:scale-[0.97] ${
-      active ? 'bg-[#0F1B3D] text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-[#D8E0EF] hover:text-[#0F1B3D] hover:ring-[#1A47B8]'
+    `inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 active:scale-[0.97] ${
+      active ? 'bg-ink text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:text-ink hover:ring-brand'
     }`;
 
   const sel = selectedUni;
@@ -96,7 +96,7 @@ export const UniversitiesPage: React.FC = () => {
         <ul className="space-y-1.5">
           {items.map((it, i) => (
             <li key={i} className="flex items-start gap-2 text-[14px] text-slate-700">
-              <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#1A47B8]" />
+              <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand" />
               <span>{it}</span>
             </li>
           ))}
@@ -145,7 +145,7 @@ export const UniversitiesPage: React.FC = () => {
               <span className={`tabular-nums ${categoryFilter === c ? 'text-white/60' : 'text-slate-400'}`}>{counts[c]}</span>
             </button>
           ))}
-          <span className="mx-1 hidden w-px self-stretch bg-[#E3E8F2] sm:block" aria-hidden="true" />
+          <span className="mx-1 hidden w-px self-stretch bg-line sm:block" aria-hidden="true" />
           <button
             type="button"
             aria-pressed={eVisaOnly}
@@ -173,7 +173,7 @@ export const UniversitiesPage: React.FC = () => {
             return (
               <article key={uni.id} className={`${ui.card} flex flex-col p-5 ${freshUnis.has(uni.id) ? 'de-enter' : ''}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <p className="text-[12px] font-semibold text-[#1A47B8]">
+                  <p className="text-[12px] font-semibold text-brand">
                     <span className="text-slate-400 tabular-nums">#{uni.number}</span> {CATEGORY_LABELS[uni.category] || uni.category}
                   </p>
                   <div className="flex flex-shrink-0 gap-1">
@@ -194,15 +194,15 @@ export const UniversitiesPage: React.FC = () => {
                   </p>
                 )}
 
-                <div className="mt-4 rounded-xl bg-[#F5F7FB] px-4 py-3">
+                <div className="mt-4 rounded-xl bg-canvas px-4 py-3">
                   <p className="text-[12px] text-slate-500">Kontrakt</p>
-                  <p className="mt-0.5 text-[17px] font-extrabold leading-snug text-[#1A47B8] tabular-nums">{uni.tuitionDisplay || '-'}</p>
+                  <p className="mt-0.5 text-[17px] font-extrabold leading-snug text-brand tabular-nums">{uni.tuitionDisplay || '-'}</p>
                 </div>
 
                 {majors.length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-1.5">
                     {majors.slice(0, MAJOR_PREVIEW).map((m, i) => (
-                      <span key={i} className="rounded-lg bg-[#F1F4FA] px-2 py-1 text-[12px] font-medium text-slate-700">
+                      <span key={i} className="rounded-lg bg-mist px-2 py-1 text-[12px] font-medium text-slate-700">
                         {m}
                       </span>
                     ))}
@@ -213,7 +213,7 @@ export const UniversitiesPage: React.FC = () => {
                 )}
 
                 <div className="mt-auto pt-5">
-                  <div className="flex items-center gap-2 border-t border-[#EDF1F7] pt-4">
+                  <div className="flex items-center gap-2 border-t border-line-soft pt-4">
                     <button type="button" onClick={() => setSelectedUni(uni)} className={`${ui.secondaryButton} h-10 flex-1`}>
                       Batafsil
                     </button>
@@ -242,8 +242,8 @@ export const UniversitiesPage: React.FC = () => {
           isOpen={!!sel}
           onClose={() => setSelectedUni(null)}
           title={
-            <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-              <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+            <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
+              <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">
                 <GraduationCap className="h-4 w-4" />
               </span>
               <span className="truncate">{sel.name}</span>
@@ -251,10 +251,10 @@ export const UniversitiesPage: React.FC = () => {
           }
           maxWidth="2xl"
         >
-          <div className="font-display space-y-5 text-[#0F1B3D]">
+          <div className="font-display space-y-5 text-ink">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-[#1A47B8]">
+                <p className="text-[13px] font-semibold text-brand">
                   #{sel.number} {CATEGORY_LABELS[sel.category] || sel.category}
                 </p>
                 {sel.koreanName && <p className="text-[14px] text-slate-500">{sel.koreanName}</p>}
@@ -295,11 +295,11 @@ export const UniversitiesPage: React.FC = () => {
 
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[
-                ['Kontrakt', sel.tuitionDisplay, 'text-[#1A47B8]'],
+                ['Kontrakt', sel.tuitionDisplay, 'text-brand'],
                 ['Hujjat badali', sel.applicationFeeDisplay, ''],
                 ['Yosh chegarasi', sel.ageLimitDisplay, ''],
               ].map(([k, v, tone]) => (
-                <div key={k} className="rounded-xl bg-[#F5F7FB] px-4 py-3">
+                <div key={k} className="rounded-xl bg-canvas px-4 py-3">
                   <dt className="text-[12px] text-slate-500">{k}</dt>
                   <dd className={`mt-0.5 text-[15px] font-bold tabular-nums ${tone}`}>{v || '-'}</dd>
                 </div>
@@ -311,7 +311,7 @@ export const UniversitiesPage: React.FC = () => {
                 <h4 className="mb-2 text-[15px] font-bold">Yo‘nalishlar</h4>
                 <div className="flex flex-wrap gap-1.5">
                   {sel.majors.map((m, i) => (
-                    <span key={i} className="rounded-lg bg-[#EEF2FC] px-2.5 py-1 text-[13px] font-medium text-[#1A47B8]">
+                    <span key={i} className="rounded-lg bg-brand-tint px-2.5 py-1 text-[13px] font-medium text-brand">
                       {m}
                     </span>
                   ))}
@@ -337,12 +337,12 @@ export const UniversitiesPage: React.FC = () => {
               </section>
             )}
 
-            {listSection('Imtiyozlar', <Gift className="h-4 w-4 text-[#1A47B8]" />, sel.perks)}
+            {listSection('Imtiyozlar', <Gift className="h-4 w-4 text-brand" />, sel.perks)}
 
             {sel.dormitoryInfo && sel.dormitoryInfo !== 'Ma’lumot kiritilmagan' && (
               <section>
                 <h4 className="mb-1.5 flex items-center gap-2 text-[15px] font-bold">
-                  <BedDouble className="h-4 w-4 text-[#1A47B8]" />
+                  <BedDouble className="h-4 w-4 text-brand" />
                   Yotoqxona
                 </h4>
                 <p className="text-[14px] leading-relaxed text-slate-700">{sel.dormitoryInfo}</p>

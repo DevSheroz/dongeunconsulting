@@ -21,14 +21,14 @@ export const BusyOverlay: React.FC<{ message: string | null }> = ({ message }) =
 
   return (
     <div
-      className="animate-fade-in fixed inset-0 z-[60] grid place-items-center bg-[#0F1B3D]/35 px-4 backdrop-blur-[2px]"
+      className="animate-fade-in fixed inset-0 z-[60] grid place-items-center bg-ink/35 px-4 backdrop-blur-[2px]"
       role="status"
       aria-live="polite"
     >
-      <div className="animate-scale-up font-display flex items-center gap-3 rounded-2xl bg-white px-5 py-4 shadow-xl ring-1 ring-[#E3E8F2]">
-        <Loader2 className="h-5 w-5 flex-shrink-0 animate-spin text-[#1A47B8]" />
+      <div className="animate-scale-up font-display flex items-center gap-3 rounded-2xl bg-white px-5 py-4 shadow-xl ring-1 ring-line">
+        <Loader2 className="h-5 w-5 flex-shrink-0 animate-spin text-brand" />
         <div>
-          <p className="text-[14px] font-semibold text-[#0F1B3D]">{message}</p>
+          <p className="text-[14px] font-semibold text-ink">{message}</p>
           <p className="text-[12px] text-slate-500">Sahifani yopmang, bir necha soniya.</p>
         </div>
       </div>

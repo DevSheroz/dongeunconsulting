@@ -51,7 +51,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 
   if (inAdmin || shellLook) {
     return (
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1D4FC4] via-[#1A47B8] to-[#143A9A] p-5 font-display text-white shadow-[0_8px_24px_rgba(26,71,184,0.18)] sm:p-6">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1D4FC4] via-brand to-[#143A9A] p-5 dark:from-[#1E4199] dark:via-[#1A3A8A] dark:to-[#132C6E] font-display text-white shadow-[0_8px_24px_rgba(26,71,184,0.18)] sm:p-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 right-0 h-56 w-[28rem] rounded-full bg-white/[0.08] blur-3xl"

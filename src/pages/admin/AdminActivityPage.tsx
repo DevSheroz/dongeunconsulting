@@ -77,7 +77,7 @@ export const AdminActivityPage: React.FC = () => {
     listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const navButton = `${ui.secondaryButton} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#D8E0EF] disabled:hover:text-[#0F1B3D]`;
+  const navButton = `${ui.secondaryButton} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line-strong disabled:hover:text-ink`;
 
   return (
     <div className="space-y-6">
@@ -102,7 +102,7 @@ export const AdminActivityPage: React.FC = () => {
         </div>
 
         {error ? (
-          <p role="alert" className="px-5 py-14 text-center text-[14px] font-semibold text-[#9B1C2E]">
+          <p role="alert" className="px-5 py-14 text-center text-[14px] font-semibold text-danger-strong">
             {error}
           </p>
         ) : loading && rows.length === 0 ? (
@@ -120,10 +120,10 @@ export const AdminActivityPage: React.FC = () => {
         {pageCount > 1 && (
           <nav
             aria-label="Jurnal sahifalari"
-            className="flex flex-col items-center justify-between gap-3 border-t border-[#EDF1F7] px-5 py-4 sm:flex-row"
+            className="flex flex-col items-center justify-between gap-3 border-t border-line-soft px-5 py-4 sm:flex-row"
           >
             <p className="text-[13px] tabular-nums text-slate-500">
-              <span className="font-semibold text-[#0F1B3D]">
+              <span className="font-semibold text-ink">
                 {start + 1}–{start + rows.length}
               </span>{' '}
               / {total} ta yozuv
@@ -150,10 +150,10 @@ export const AdminActivityPage: React.FC = () => {
                     type="button"
                     onClick={() => goTo(p)}
                     aria-current={p === current ? 'page' : undefined}
-                    className={`grid h-9 min-w-9 place-items-center rounded-xl px-2 text-[13px] font-semibold tabular-nums transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1A47B8]/20 cursor-pointer ${
+                    className={`grid h-9 min-w-9 place-items-center rounded-xl px-2 text-[13px] font-semibold tabular-nums transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 cursor-pointer ${
                       p === current
-                        ? 'bg-[#1A47B8] text-white shadow-[0_1px_0_rgba(15,27,61,0.2)]'
-                        : 'text-slate-600 hover:bg-[#F1F4FA] hover:text-[#0F1B3D]'
+                        ? 'bg-brand text-white shadow-[0_1px_0_rgba(15,27,61,0.2)]'
+                        : 'text-slate-600 hover:bg-mist hover:text-ink'
                     }`}
                   >
                     {p}

@@ -20,7 +20,7 @@ interface EditTariffModalProps {
   onSave: (categoryIndex: number, itemIndex: number, updated: { name: string; price: string; badge?: string; includes: string[] }) => void;
 }
 
-const label = 'mb-1.5 block text-[13px] font-semibold text-[#0F1B3D]';
+const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
 
 export const EditTariffModal: React.FC<EditTariffModalProps> = ({
   isOpen,
@@ -94,8 +94,8 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={
-        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-[#0F1B3D]">
-          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-[#EEF2FC] text-[#1A47B8]">
+        <span className="font-display inline-flex min-w-0 items-center gap-2.5 text-[15px] font-bold text-ink">
+          <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">
             <Pencil className="h-4 w-4" />
           </span>
           <span className="truncate">Paketni tahrirlash</span>
@@ -103,9 +103,9 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
       }
       maxWidth="2xl"
     >
-      <form onSubmit={handleSubmit} className="font-display space-y-5 text-[#0F1B3D]">
+      <form onSubmit={handleSubmit} className="font-display space-y-5 text-ink">
         <p className="text-[14px] text-slate-600">
-          <span className="font-semibold text-[#1A47B8]">{tariff.categoryTitle}</span>. O‘zgarish faqat shu bo‘limdagi paketga
+          <span className="font-semibold text-brand">{tariff.categoryTitle}</span>. O‘zgarish faqat shu bo‘limdagi paketga
           ta’sir qiladi va barcha xodimlarda darhol ko‘rinadi.
         </p>
 
@@ -140,7 +140,7 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
           </div>
 
           {includes.length === 0 ? (
-            <p className="rounded-xl bg-[#F5F7FB] px-4 py-3 text-[14px] text-slate-500">Hali xizmat qo‘shilmagan.</p>
+            <p className="rounded-xl bg-canvas px-4 py-3 text-[14px] text-slate-500">Hali xizmat qo‘shilmagan.</p>
           ) : (
             <ul className="space-y-2">
               {includes.map((inc, idx) => (
@@ -172,7 +172,7 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleRemoveInclude(idx)}
-                    className={`${ui.iconButton} h-9 w-9 hover:bg-[#FCEEF0] hover:text-[#B3263A]`}
+                    className={`${ui.iconButton} h-9 w-9 hover:bg-danger-tint hover:text-danger`}
                     aria-label="Xizmatni o‘chirish"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -203,7 +203,7 @@ export const EditTariffModal: React.FC<EditTariffModalProps> = ({
           </div>
         </section>
 
-        <div className="flex justify-end gap-2 border-t border-[#EDF1F7] pt-4">
+        <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
           <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
             Bekor qilish
           </button>
