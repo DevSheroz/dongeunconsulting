@@ -1493,6 +1493,12 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             // Decides who may delete this student, so it has to reach the row.
             consultant_id: updatedStudent.consultant_id || null,
             consultant_name: updatedStudent.consultant_name || null,
+            // These three were never sent, so "Koreyaga ketdi" (contract_status
+            // and notes) and an edited education reverted on the next sync.
+            // Sent only when set, so a partial record cannot blank them.
+            ...(updatedStudent.contract_status ? { contract_status: updatedStudent.contract_status } : {}),
+            ...(updatedStudent.notes !== undefined ? { notes: updatedStudent.notes || null } : {}),
+            ...(updatedStudent.education !== undefined ? { education: updatedStudent.education || null } : {}),
             updated_at: new Date().toISOString(),
           })
           .eq('id', updatedStudent.id);
