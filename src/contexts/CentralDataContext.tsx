@@ -297,6 +297,12 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         console.error('[Sync] Rolni o‘zgartirishda xatolik:', roleResult.error);
         return roleResult;
       }
+      // Becoming a CONSULTANT creates a consultants row server-side; load it
+      // now rather than at the next sync, so they can be assigned students.
+      if (empData.role === 'CONSULTANT' && isSupabaseConfigured() && supabase) {
+        const { data: dbCons } = await supabase.from('consultants').select('*');
+        if (dbCons) setConsultants(dbCons as Consultant[]);
+      }
     }
 
     // Persist the profile fields before touching local state - previously only
@@ -354,15 +360,11 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const oldName = oldEmp ? oldEmp.full_name : '';
     const newName = empData.full_name;
 
-    if (newName && (oldName !== newName || empData.id)) {
+    if (newName && oldName && oldName !== newName) {
       // 1. Update Leads responsible_name
       setLeads((prev) =>
         (Array.isArray(prev) ? prev : []).map((l) => {
-          if (
-            l.responsible_name === oldName ||
-            (oldName && l.responsible_name?.includes(oldName)) ||
-            (empData.role === 'CALL_CENTER' && (l.responsible_name === 'Malika Odilova' || l.responsible_name === 'Operator'))
-          ) {
+          if (l.responsible_name === oldName || l.responsible_name?.includes(oldName)) {
             return { ...l, responsible_name: newName };
           }
           return l;
@@ -372,11 +374,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       // 2. Update Students consultant_name
       setStudents((prev) =>
         (Array.isArray(prev) ? prev : []).map((s) => {
-          if (
-            s.consultant_name === oldName ||
-            (oldName && s.consultant_name?.includes(oldName)) ||
-            (empData.role === 'CONSULTANT' && (s.consultant_name === 'Sardor Rahimov' || s.consultant_name === 'Konsultant'))
-          ) {
+          if (s.consultant_name === oldName || s.consultant_name?.includes(oldName)) {
             return { ...s, consultant_name: newName };
           }
           return s;
@@ -387,9 +385,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       (async () => {
         const dbGroups = await fetchCollection<any>('groups');
         for (const g of dbGroups || []) {
-          const matches =
-            g.consultant_name === oldName ||
-            (oldName && g.consultant_name?.includes(oldName));
+          const matches = g.consultant_name === oldName || g.consultant_name?.includes(oldName);
           if (matches) await upsertRow('groups', { ...g, consultant_name: newName });
         }
       })();
@@ -403,19 +399,17 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           return log;
         })
       );
+    }
 
-      // 5. Update Auth user if logged in user matches this employee
+    // Refresh the cached session only when the signed-in person edited
+    // themselves. This used to match on username, name or merely the role,
+    // so editing another admin rewrote your own session with their details.
+    if (empData.id) {
       try {
         const savedAuth = localStorage.getItem('dongeun_auth_user');
         if (savedAuth && savedAuth !== 'undefined') {
           const parsedAuth = JSON.parse(savedAuth);
-          if (
-            parsedAuth &&
-            (parsedAuth.username === empData.username ||
-              (oldEmp && parsedAuth.username === oldEmp.username) ||
-              (oldName && parsedAuth.full_name === oldName) ||
-              parsedAuth.role === empData.role)
-          ) {
+          if (parsedAuth && parsedAuth.id === empData.id) {
             const updatedAuth = {
               ...parsedAuth,
               full_name: newName,
