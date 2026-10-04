@@ -7,21 +7,33 @@ import { useAvatarUrl } from '../../../hooks/useAvatarUrl';
 import logoShield from '../../../assets/logo-shield.webp';
 
 /**
- * Sections for the ADMIN menu. Purely presentational: the links themselves
- * still come from getNavLinks('ADMIN'), so a link added there shows up here
- * without touching this file - anything not listed lands in "Boshqa".
+ * Menu sections per role. Purely presentational: the links themselves still
+ * come from getNavLinks(role), so a link added there shows up here without
+ * touching this file - anything not listed lands in "Boshqa".
  */
-const SECTIONS: { title: string; paths: string[] }[] = [
-  { title: 'Asosiy', paths: ['/admin', '/profile'] },
-  { title: 'Boshqaruv', paths: ['/admin/employees', '/groups', '/admin/reminders'] },
-  { title: 'Sotuv & Moliya', paths: ['/call-center/crm', '/director/reports', '/admin/tariffs', '/sales-scripts'] },
-  { title: 'Ma’lumotlar', paths: ['/admin/universities', '/kdb-bank'] },
-  { title: 'Tizim', paths: ['/admin/activity', '/admin/settings'] },
-];
+type Section = { title: string; paths: string[] };
+const SECTIONS: Record<string, Section[]> = {
+  ADMIN: [
+    { title: 'Asosiy', paths: ['/admin', '/profile'] },
+    { title: 'Boshqaruv', paths: ['/admin/employees', '/groups', '/admin/reminders'] },
+    { title: 'Sotuv & Moliya', paths: ['/call-center/crm', '/director/reports', '/admin/tariffs', '/sales-scripts'] },
+    { title: 'Ma’lumotlar', paths: ['/admin/universities', '/kdb-bank'] },
+    { title: 'Tizim', paths: ['/admin/activity', '/admin/settings'] },
+  ],
+  CONSULTANT: [
+    // /consultant/students and /consultant/progress render the same page as
+    // /consultant, so the consultant menu carries only the one entry.
+    { title: 'Asosiy', paths: ['/consultant', '/groups', '/profile'] },
+    { title: 'Sotuv', paths: ['/consultant/leads', '/consultant/reminders', '/consultant/tariffs', '/sales-scripts'] },
+    { title: 'Ma’lumotlar', paths: ['/consultant/universities', '/kdb-bank'] },
+  ],
+};
 
-const groupLinks = (links: NavItem[]) => {
+const ROLE_BADGE: Record<string, string> = { ADMIN: 'Admin', CONSULTANT: 'Konsultant' };
+
+const groupLinks = (links: NavItem[], role: string) => {
   const used = new Set<string>();
-  const groups = SECTIONS.map(({ title, paths }) => {
+  const groups = (SECTIONS[role] || SECTIONS.ADMIN).map(({ title, paths }) => {
     const items = paths
       .map((p) => links.find((l) => l.to === p))
       .filter((l): l is NavItem => Boolean(l));
@@ -60,7 +72,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   onOpenProfile,
   onLogout,
 }) => {
-  const groups = groupLinks(links);
+  const groups = groupLinks(links, user.role);
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-[#1D4FC4] via-[#1A47B8] to-[#143A9A] text-white">
@@ -79,7 +91,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           <p className="mt-1.5 leading-none text-[15px] font-medium tracking-[0.08em] text-white/85">CONSULTING</p>
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/[0.12] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-white/90">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-            Admin
+            {ROLE_BADGE[user.role] || user.role}
           </p>
         </div>
       </div>

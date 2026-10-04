@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Kanban, FileText, CreditCard, GraduationCap, Activity, Layers, Award, BookOpen, Building2, DollarSign, Landmark, UserCheck, User as UserIcon, Bell, BrainCircuit, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Users, Kanban, FileText, CreditCard, GraduationCap, Activity, Award, BookOpen, Building2, DollarSign, Landmark, UserCheck, User as UserIcon, Bell, BrainCircuit, ShieldCheck } from 'lucide-react';
 import { UserRole } from '../../types';
 
 /**
@@ -32,17 +32,15 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
         ];
       case 'CONSULTANT':
         return [
-          { to: '/consultant', label: 'Konsultant Paneli', icon: LayoutDashboard },
-          { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
-          { to: '/sales-scripts', label: 'Sotuv Skriptlari & Test', icon: BrainCircuit },
-          { to: '/consultant/students', label: 'Biriktirilgan Talabalar', icon: Users },
-          { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
-          { to: '/consultant/leads', label: 'Lidlar Boshqaruvi (CRM)', icon: Kanban },
-          { to: '/consultant/reminders', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
-          { to: '/consultant/progress', label: '16-Bosqich Yo‘l Xaritasi', icon: Layers },
-          { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },
-          { to: '/consultant/tariffs', label: 'Tariflar Jadvali', icon: Award },
-          { to: '/consultant/universities', label: 'Universitetlar Katalogi', icon: Building2 },
+          { to: '/consultant', label: 'Bosh sahifa', icon: LayoutDashboard },
+          { to: '/profile', label: 'Mening profilim', icon: UserIcon },
+          { to: '/sales-scripts', label: 'Sotuv skriptlari va test', icon: BrainCircuit },
+          { to: '/groups', label: 'Guruhlar', icon: UserCheck },
+          { to: '/consultant/leads', label: 'Lidlar', icon: Kanban },
+          { to: '/consultant/reminders', label: 'Eslatmalar', icon: Bell },
+          { to: '/kdb-bank', label: 'KDB bank depoziti', icon: Landmark },
+          { to: '/consultant/tariffs', label: 'Tariflar', icon: Award },
+          { to: '/consultant/universities', label: 'Universitetlar', icon: Building2 },
         ];
       case 'CALL_CENTER':
         return [

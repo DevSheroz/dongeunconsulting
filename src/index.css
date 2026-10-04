@@ -243,9 +243,15 @@ input, textarea {
 .de-swap { animation: de-fade-in 200ms ease-out both; }
 /* A record that has just been added (see useFreshIds). */
 .de-enter { animation: de-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* The mobile menu drawer sliding in from the left. */
+@keyframes de-slide-in-left { from { transform: translateX(-100%); } to { transform: none; } }
+.de-slide-in { animation: de-slide-in-left 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* A state icon changing (copied, checked off): a small scale-in, keyed to the state. */
+@keyframes de-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+.de-pop { animation: de-pop 180ms cubic-bezier(0.34, 1.4, 0.64, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in, .animate-scale-up, .de-fade-out, .de-pop-out,
-  .de-drop, .de-swap, .de-enter { animation: none !important; }
+  .de-drop, .de-swap, .de-enter, .de-slide-in, .de-pop { animation: none !important; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

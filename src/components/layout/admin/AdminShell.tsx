@@ -10,12 +10,13 @@ import { AdminSidebar } from './AdminSidebar';
 import logoEmblem from '../../../assets/logo-emblem.png';
 
 /**
- * The ADMIN-only frame: sidebar, top bar, mobile drawer. It carries exactly the
+ * The redesigned frame, used by ADMIN and CONSULTANT (see MainLayout): sidebar,
+ * top bar, mobile drawer. It carries exactly the
  * controls MainLayout/Sidebar/Header do - the same menu (getNavLinks), the same
  * notifications and logout - restyled after the login page. One difference:
  * the avatar here and in the sidebar open /profile rather than the photo
  * upload dialog, so the photo has a single home.
- * Every other role still gets MainLayout's original frame.
+ * The other roles still get MainLayout's original frame.
  */
 
 /** `path` is the avatars-bucket path from the profile row. */
@@ -135,7 +136,7 @@ export const AdminShell: React.FC = () => {
   const fullName = user?.full_name || 'Foydalanuvchi';
   const links = getNavLinks(role);
   const current = links.find((l) => l.to === location.pathname);
-  const pageTitle = current?.label || 'Admin Paneli';
+  const pageTitle = current?.label || (role === 'CONSULTANT' ? 'Konsultant paneli' : 'Admin paneli');
 
   // A route change from inside the drawer should close it; so should Escape.
   useEffect(() => setDrawerOpen(false), [location.pathname]);
@@ -182,8 +183,8 @@ export const AdminShell: React.FC = () => {
       {/* Mobile drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-[#0F1B3D]/50 backdrop-blur-[2px]" onClick={() => setDrawerOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[min(20rem,85vw)] shadow-2xl">
+          <div className="animate-fade-in absolute inset-0 bg-[#0F1B3D]/50 backdrop-blur-[2px]" onClick={() => setDrawerOpen(false)} />
+          <aside className="de-slide-in absolute inset-y-0 left-0 w-[min(20rem,85vw)] shadow-2xl">
             <AdminSidebar {...sidebarProps} onNavigate={() => setDrawerOpen(false)} />
             <button
               type="button"

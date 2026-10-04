@@ -25,9 +25,10 @@ export const MainLayout: React.FC = () => {
 
   const navLinks = getNavLinks(role);
 
-  // ADMIN is trialling the redesigned frame (login-page style). Placed after
-  // every hook above so the hook order is the same for all roles.
-  if (role === 'ADMIN') return <AdminShell />;
+  // ADMIN and CONSULTANT use the redesigned frame (login-page style); the
+  // other roles keep this one until they move over. Placed after every hook
+  // above so the hook order is the same for all roles.
+  if (role === 'ADMIN' || role === 'CONSULTANT') return <AdminShell />;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
