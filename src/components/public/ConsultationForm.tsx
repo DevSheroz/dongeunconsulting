@@ -1,12 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarDays, Check, ChevronLeft, Info, Pencil, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, Info, Pencil, RotateCcw } from 'lucide-react';
 import { useCentralData } from '../../hooks/useCentralData';
-import logoShield from '../../assets/logo-shield.webp';
-
-interface ConsultationFormModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
 
 const STEPS = [
   { title: 'Shaxsiy ma’lumotlar', short: 'Shaxsiy', lead: 'Siz bilan qanday bog‘lanishimizni bilib olamiz.' },
@@ -145,7 +139,48 @@ const Choices: React.FC<{
   </fieldset>
 );
 
-export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ isOpen, onClose }) => {
+/** A fresh questionnaire. Option values keep their ASCII apostrophes (see pretty). */
+const INITIAL_FORM = {
+  // 1. SHAXSIY MA'LUMOTLAR
+  fullName: '',
+  birthDate: '',
+  age: '',
+  phone: '',
+  socialHandle: '',
+  address: '',
+
+  // 2. TA'LIM MA'LUMOTLARI
+  educationLevel: 'Maktab o\'quvchisi/bitiruvchisi',
+  gpa: '',
+  topikLevel: 'Yo\'q / Topshirmaganman',
+  englishLevel: 'Yo\'q',
+  englishScore: '',
+
+  // 3. KOREYADAGI TA'LIM REJASI
+  programTarget: 'Til kursi',
+  fieldOfStudy: '',
+  targetUniversity: '',
+  universityPreference: 'Hali tanlamaganman, maslahat kerak',
+  startSemester: 'Kuz semestri',
+  startYear: '2026',
+
+  // 4. MOLIYAVIY MA'LUMOTLAR
+  topOnePercent: 'Bilmayman',
+  parentAnnualIncome: '',
+  bankAccountStatus: 'Yo\'q, hali yo\'q',
+
+  // 5. QO'SHIMCHA MA'LUMOTLAR
+  foreignPassport: 'Yo\'q, hali yo\'q',
+  travelHistory: 'Yo\'q',
+  additionalNotes: ''
+};
+
+/**
+ * The free-consultation questionnaire: six steps, then a lead in the CRM
+ * ("Website", "Yangi Murojaat"). It lives on its own page (ApplyPage, at
+ * /apply and on apply.* hosts); it used to be a dialog inside the login page.
+ */
+export const ConsultationForm: React.FC = () => {
   const { addLead } = useCentralData();
   const [currentStep, setCurrentStep] = useState<number>(1);
   // Set when the visitor jumps back from the summary to fix one step.
@@ -157,63 +192,19 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
   const bodyRef = useRef<HTMLDivElement>(null);
 
   // Form State matching PDF 100% 1-to-1
-  const [formData, setFormData] = useState({
-    // 1. SHAXSIY MA'LUMOTLAR
-    fullName: '',
-    birthDate: '',
-    age: '',
-    phone: '',
-    socialHandle: '',
-    address: '',
+  const [formData, setFormData] = useState(() => ({ ...INITIAL_FORM }));
 
-    // 2. TA'LIM MA'LUMOTLARI
-    educationLevel: 'Maktab o\'quvchisi/bitiruvchisi',
-    gpa: '',
-    topikLevel: 'Yo\'q / Topshirmaganman',
-    englishLevel: 'Yo\'q',
-    englishScore: '',
-
-    // 3. KOREYADAGI TA'LIM REJASI
-    programTarget: 'Til kursi',
-    fieldOfStudy: '',
-    targetUniversity: '',
-    universityPreference: 'Hali tanlamaganman, maslahat kerak',
-    startSemester: 'Kuz semestri',
-    startYear: '2026',
-
-    // 4. MOLIYAVIY MA'LUMOTLAR
-    topOnePercent: 'Bilmayman',
-    parentAnnualIncome: '',
-    bankAccountStatus: 'Yo\'q, hali yo\'q',
-
-    // 5. QO'SHIMCHA MA'LUMOTLAR
-    foreignPassport: 'Yo\'q, hali yo\'q',
-    travelHistory: 'Yo\'q',
-    additionalNotes: ''
-  });
-
-  // Each step starts at the top of the scroll area.
+  // Each step starts at the top of the form: the page scrolls back up to it
+  // if the visitor had scrolled past it.
+  const firstRender = useRef(true);
   useEffect(() => {
-    bodyRef.current?.scrollTo({ top: 0 });
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const top = bodyRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) window.scrollTo({ top: window.scrollY + top - 16, behavior: 'smooth' });
   }, [currentStep, isSubmitted]);
-
-  // Escape closes; the page behind does not scroll while the dialog is open.
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') resetAndClose();
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKey);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const handleChange = (field: string, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -305,52 +296,21 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
     }
   };
 
-  function resetAndClose() {
+  /** After sending: an empty form for the next person (a family member, say). */
+  function startOver() {
+    setFormData({ ...INITIAL_FORM });
     setIsSubmitted(false);
     setCurrentStep(1);
     setEditingFromReview(false);
     setSubmitError('');
     setFieldErrors({});
-    onClose();
   }
 
   const step = STEPS[currentStep - 1];
   const financeRequired = formData.topOnePercent !== 'Ha';
 
   return (
-    <div
-      className="font-display fixed inset-0 z-50 flex justify-center bg-ink/60 backdrop-blur-sm sm:items-center sm:p-6"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) resetAndClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="consult-title"
-        className="de-rise flex h-[100dvh] w-full flex-col overflow-hidden bg-white sm:h-[min(720px,92dvh)] sm:max-w-2xl sm:rounded-3xl sm:shadow-2xl"
-      >
-        {/* Sarlavha */}
-        <header className="relative flex items-center gap-4 bg-brand px-5 py-4 text-white sm:px-8 sm:py-5">
-          <img src={logoShield} alt="" width={171} height={240} className="h-11 w-auto sm:h-12" />
-          <div className="min-w-0 flex-1">
-            <h2 id="consult-title" className="text-lg font-extrabold leading-tight tracking-[-0.01em] text-white">
-              Bepul maslahat
-            </h2>
-            <p className="mt-0.5 text-[13px] font-medium leading-snug text-white/75">
-              {TOTAL} qadam, taxminan 3 daqiqa
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={resetAndClose}
-            aria-label="Yopish"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </header>
-
+    <div className="font-display overflow-clip rounded-3xl border border-line bg-white shadow-[0_1px_2px_rgba(15,27,61,0.04)]">
         {/* Qadamlar */}
         {!isSubmitted && (
           <div className="border-b border-line px-5 pt-4 pb-3 sm:px-8">
@@ -382,7 +342,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
         )}
 
         {/* Tana */}
-        <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain">
+        <div ref={bodyRef} className="scroll-mt-4">
           {isSubmitted ? (
             <div className="de-rise flex flex-col items-center px-6 py-14 text-center sm:px-10 sm:py-16">
               <span className="grid h-16 w-16 place-items-center rounded-full bg-brand text-white">
@@ -394,10 +354,11 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
               </p>
               <button
                 type="button"
-                onClick={resetAndClose}
-                className="mt-8 h-12 rounded-xl bg-brand px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-hover cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
+                onClick={startOver}
+                className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl border border-line-strong bg-white px-6 text-[15px] font-semibold text-ink transition-[color,border-color,transform] duration-150 hover:border-brand hover:text-brand active:scale-[0.97] cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
               >
-                Yopish
+                <RotateCcw className="h-4 w-4" />
+                Yana bir so‘rovnoma
               </button>
             </div>
           ) : (
@@ -803,7 +764,7 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
 
         {/* Tugmalar */}
         {!isSubmitted && (
-          <footer className="border-t border-line bg-white px-5 py-4 sm:px-8">
+          <footer className="sticky bottom-0 z-10 border-t border-line bg-white/95 px-5 py-4 backdrop-blur sm:px-8">
             {submitError && (
               <p role="alert" className="mb-3 rounded-xl border border-danger/25 bg-danger-tint px-4 py-3 text-sm font-semibold text-danger-strong">
                 {submitError}
@@ -832,7 +793,6 @@ export const ConsultationFormModal: React.FC<ConsultationFormModalProps> = ({ is
             </div>
           </footer>
         )}
-      </div>
     </div>
   );
 };

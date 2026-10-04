@@ -23,6 +23,7 @@ import { GroupsPage } from './pages/groups/GroupsPage';
 import { UserProfilePage } from './pages/profile/UserProfilePage';
 import { RemindersPage } from './pages/crm/RemindersPage';
 import { SalesScriptsAndQuizWidget } from './components/crm/SalesScriptsAndQuizWidget';
+import { ApplyPage, isApplyHost } from './pages/public/ApplyPage';
 
 export const App: React.FC = () => {
   return (
@@ -30,9 +31,16 @@ export const App: React.FC = () => {
       <NotificationProvider>
         <CentralDataProvider>
           <BrowserRouter>
+            {isApplyHost() ? (
+              // apply.dongeunconsulting.com: the consultation page at every path.
+              <Routes>
+                <Route path="*" element={<ApplyPage />} />
+              </Routes>
+            ) : (
             <Routes>
-              {/* Public Route */}
+              {/* Public Routes */}
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/apply" element={<ApplyPage />} />
               <Route path="/setup-2fa" element={<SetupTwoFactorPage />} />
 
               {/* Protected Routes wrapped inside MainLayout */}
@@ -123,6 +131,7 @@ export const App: React.FC = () => {
               {/* Default Catch-All Redirection */}
               <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>
+            )}
           </BrowserRouter>
         </CentralDataProvider>
       </NotificationProvider>

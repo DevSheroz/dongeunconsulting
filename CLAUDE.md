@@ -34,7 +34,7 @@ Key invariants:
 
 - Role checks go through `SECURITY DEFINER` helpers - `auth_role()`, `is_staff()`, `is_manager()`, `is_admin()`, `can_see_student(uuid)`. Use these in new policies rather than re-querying `public.users`, or you get infinite policy recursion.
 - A user's role lives in `public.users.role`, keyed by the same UUID as their `auth.users` row. **No profile row means `auth_role()` returns NULL and the user can see nothing** - this is the first thing to check when a logged-in user gets empty screens.
-- `anon` holds exactly one privilege: `INSERT` on `leads`, for the public consultation form on `/login`. It has no `SELECT` anywhere. Don't widen this.
+- `anon` holds exactly one privilege: `INSERT` on `leads`, for the public consultation form (`/apply`, also served at every path of `apply.*` hosts). It has no `SELECT` anywhere. Don't widen this.
 - `activity_logs` is append-only by design: insert for all authenticated (`user_id` defaults to and must equal `auth.uid()`), select for ADMIN, no update/delete privilege at all. The only deletion is the nightly `prune-activity-logs` pg_cron job (`retention.sql`), which drops rows older than 6 months. The client syncs just the newest 50 rows plus a count; `/admin/activity` pages the rest server-side.
 - `public.users` has no INSERT/DELETE for `authenticated`, and `role`/`id`/`created_at` are not in its column-level UPDATE grant. Accounts and roles change only through the Edge Functions.
 - A STUDENT may update their own `students` row, but the `students_guard_self_update` trigger rejects any change other than `avatar_url`.

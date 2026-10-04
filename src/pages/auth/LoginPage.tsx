@@ -1,15 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { Eye, EyeOff, Phone, ShieldCheck, Send, Instagram } from 'lucide-react';
-import { ConsultationFormModal } from '../../components/public/ConsultationFormModal';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Contacts } from '../../components/public/Contacts';
 import { Turnstile, TurnstileHandle, TURNSTILE_SITE_KEY } from '../../components/auth/Turnstile';
 import logoShield from '../../assets/logo-shield.webp';
-
-const PHONES = [
-  { href: 'tel:+998871051770', label: '+998 87 105-17-70' },
-  { href: 'tel:+998953771770', label: '+998 95 377-17-70' },
-];
 
 /* ─── Toshkent → Seul yo‘nalishi (sahifa ochilganda bir marta chiziladi) ─── */
 const ROUTE = 'M36 132 Q 210 -18 384 70';
@@ -47,34 +42,6 @@ const RouteArc = () => (
   </svg>
 );
 
-/* ─── Aloqa: telefonlar va ijtimoiy tarmoqlar ─── */
-const Contacts = ({ onBrand }: { onBrand: boolean }) => {
-  const link = onBrand
-    ? 'text-white/85 hover:text-white'
-    : 'text-ink hover:text-brand';
-  const ring = onBrand ? 'focus-visible:ring-white/60' : 'focus-visible:ring-brand/40';
-  const item = `inline-flex items-center gap-2 rounded-md text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 ${ring} ${link}`;
-
-  return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-      {PHONES.map((p) => (
-        <a key={p.href} href={p.href} className={`${item} tabular-nums`}>
-          <Phone className="w-4 h-4 opacity-70" />
-          {p.label}
-        </a>
-      ))}
-      <a href="https://t.me/DongEunConsulting_Fergana" target="_blank" rel="noopener noreferrer" className={item}>
-        <Send className="w-4 h-4 opacity-70" />
-        Telegram
-      </a>
-      <a href="https://instagram.com/dongeunconsulting" target="_blank" rel="noopener noreferrer" className={item}>
-        <Instagram className="w-4 h-4 opacity-70" />
-        Instagram
-      </a>
-    </div>
-  );
-};
-
 const inputClass =
   'w-full h-12 rounded-xl border border-line-strong bg-white px-4 text-[15px] font-medium text-ink placeholder:text-slate-400 transition-colors focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10';
 
@@ -110,7 +77,6 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const { login, verifyMfa, loginWithBackupCode, cancelMfa, mfaPending, getRolePath, loading } = useAuth();
   const navigate = useNavigate();
@@ -417,13 +383,12 @@ export const LoginPage: React.FC = () => {
             <p className="mt-1 text-sm leading-relaxed text-slate-600">
               3 daqiqalik so‘rovnomani to‘ldiring - mutaxassisimiz siz bilan bog‘lanadi.
             </p>
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(true)}
-              className="mt-4 w-full h-12 rounded-xl border-2 border-brand bg-transparent text-[15px] font-bold text-brand transition-colors hover:bg-brand hover:text-white cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/25"
+            <Link
+              to="/apply"
+              className="mt-4 inline-flex w-full h-12 items-center justify-center rounded-xl border-2 border-brand bg-transparent text-[15px] font-bold text-brand transition-colors hover:bg-brand hover:text-white cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/25"
             >
               Bepul maslahat olish
-            </button>
+            </Link>
           </div>
 
           <div className="mt-10 lg:hidden">
@@ -431,8 +396,6 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
       </main>
-
-      <ConsultationFormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </div>
   );
 };
