@@ -9,6 +9,7 @@ import { useTheme } from '../../../lib/theme';
 import { cleanNotificationTitle, notificationLook, timeAgo } from '../../../utils/notifications';
 import { AdminShellContext, initials } from './adminUi';
 import { AdminSidebar } from './AdminSidebar';
+import { MaintenanceBanner, MaintenanceStrip, MaintenanceToggle, useMaintenanceNotice } from './MaintenanceNotice';
 import logoEmblem from '../../../assets/logo-emblem.png';
 import logoShield from '../../../assets/logo-shield.webp';
 
@@ -169,6 +170,9 @@ export const AdminShell: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Students never see the fee reminder; it is the agency's bill, not theirs.
+  const notice = useMaintenanceNotice();
+  const showNotice = notice.visible && (role !== 'STUDENT' || notice.isOwner);
 
   const fullName = user?.full_name || 'Foydalanuvchi';
   const links = getNavLinks(role);
@@ -238,6 +242,7 @@ export const AdminShell: React.FC = () => {
       <div className={`flex min-h-[100dvh] min-w-0 flex-col ${SLIDE} transition-[padding-left] ${collapsed ? 'lg:pl-20' : 'lg:pl-72'}`}>
         {/* Top bar (desktop and mobile) */}
         <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md">
+          {showNotice && <MaintenanceBanner dueLabel={notice.dueLabel} daysLeft={notice.daysLeft} />}
           <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
@@ -259,6 +264,14 @@ export const AdminShell: React.FC = () => {
               <h1 className="truncate text-[17px] font-extrabold tracking-[-0.01em] text-ink sm:text-[18px]">{pageTitle}</h1>
             </div>
 
+            {notice.isOwner && (
+              <MaintenanceToggle
+                visible={notice.visible}
+                busy={notice.busy}
+                needsMfa={!notice.canToggle}
+                onToggle={notice.toggle}
+              />
+            )}
             <ThemeToggle />
             <Notifications />
 
@@ -290,6 +303,8 @@ export const AdminShell: React.FC = () => {
             <Outlet />
           </AdminShellContext.Provider>
         </main>
+
+        {showNotice && <MaintenanceStrip deadline={notice.deadline} />}
       </div>
 
     </div>
