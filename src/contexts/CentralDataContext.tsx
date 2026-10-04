@@ -165,6 +165,27 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const [documents, setDocuments] = useState<Record<string, DocumentItem[]>>({});
 
+  /**
+   * Removes a student and everything the database deletes with it (contracts,
+   * payments, roadmap, documents - all ON DELETE CASCADE) from local state.
+   * Used by this device's own delete and by the realtime DELETE from others.
+   */
+  const dropStudentLocally = useCallback((studentId: string) => {
+    setStudents((prev) => (Array.isArray(prev) ? prev : []).filter((s) => s.id !== studentId));
+    setContracts((prev) => (Array.isArray(prev) ? prev : []).filter((c) => c.student_id !== studentId));
+    setPayments((prev) => (Array.isArray(prev) ? prev : []).filter((p) => p.student_id !== studentId));
+    setRoadmaps((prev) => {
+      if (!(studentId in prev)) return prev;
+      const { [studentId]: _gone, ...rest } = prev;
+      return rest;
+    });
+    setDocuments((prev) => {
+      if (!(studentId in prev)) return prev;
+      const { [studentId]: _gone, ...rest } = prev;
+      return rest;
+    });
+  }, []);
+
   const [universities, setUniversities] = useState<University[]>([]);
   const { user } = useAuth();
   const [consultants, setConsultants] = useState<Consultant[]>([]);
@@ -828,6 +849,13 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         } else if (payload.eventType === 'UPDATE') {
           const updatedStudent = payload.new as Student;
           setStudents((prev) => (Array.isArray(prev) ? prev : []).map((s) => (s.id === updatedStudent.id ? updatedStudent : s)));
+        } else if (payload.eventType === 'DELETE') {
+          // Without this a student deleted on one device stayed on every other
+          // until the next full sync, so each person seemed to have to delete
+          // it themselves. The row's contracts, payments, roadmap and documents
+          // go with it (ON DELETE CASCADE), so they leave local state too.
+          const delId = (payload.old as Student)?.id;
+          if (delId) dropStudentLocally(delId);
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'contracts' }, (payload: RealtimePostgresChangesPayload<Contract>) => {
@@ -837,6 +865,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         } else if (payload.eventType === 'UPDATE') {
           const updatedContract = payload.new as Contract;
           setContracts((prev) => (Array.isArray(prev) ? prev : []).map((c) => (c.id === updatedContract.id ? updatedContract : c)));
+        } else if (payload.eventType === 'DELETE') {
+          const delId = (payload.old as Contract)?.id;
+          if (delId) setContracts((prev) => (Array.isArray(prev) ? prev : []).filter((c) => c.id !== delId));
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, (payload: RealtimePostgresChangesPayload<Payment>) => {
@@ -846,6 +877,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         } else if (payload.eventType === 'UPDATE') {
           const updatedPayment = payload.new as Payment;
           setPayments((prev) => (Array.isArray(prev) ? prev : []).map((p) => (p.id === updatedPayment.id ? updatedPayment : p)));
+        } else if (payload.eventType === 'DELETE') {
+          const delId = (payload.old as Payment)?.id;
+          if (delId) setPayments((prev) => (Array.isArray(prev) ? prev : []).filter((p) => p.id !== delId));
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'follow_ups' }, (payload: RealtimePostgresChangesPayload<FollowUp>) => {
@@ -1412,18 +1446,26 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         console.error('[Sync] Talabani o‘chirishda xatolik:', error);
         return { success: false, error: error.message };
       }
-      // Nothing deleted means RLS filtered the row out rather than failing.
+      // Nothing deleted means either RLS refused, or someone else deleted the
+      // student first and this screen had not caught up. Only the first is a
+      // failure; the second used to show the "faqat ADMIN" message for a row
+      // that no longer existed.
       if (!data || data.length === 0) {
-        return {
-          success: false,
-          error:
-            'Bu talabani o‘chira olmaysiz - u boshqa konsultantga biriktirilgan yoki to‘lov qilgan. ' +
-            'Bunday talabani faqat ADMIN yoki DIRECTOR o‘chira oladi.',
-        };
+        const { data: still } = await supabase.from('students').select('id').eq('id', studentId).maybeSingle();
+        if (still) {
+          return {
+            success: false,
+            error:
+              'Bu talabani o‘chira olmaysiz - u boshqa konsultantga biriktirilgan yoki to‘lov qilgan. ' +
+              'Bunday talabani faqat ADMIN yoki DIRECTOR o‘chira oladi.',
+          };
+        }
+        dropStudentLocally(studentId);
+        return { success: true };
       }
     }
 
-    setStudents((prev) => (Array.isArray(prev) ? prev : []).filter((s) => s.id !== studentId));
+    dropStudentLocally(studentId);
     logActivity(actorName, `Talaba o‘chirildi: ${target.full_name}`, 'Students', studentId, target, null);
     return { success: true };
   };
