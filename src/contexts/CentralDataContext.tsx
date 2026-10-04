@@ -544,9 +544,27 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
 
     setEmployees((prev) => (Array.isArray(prev) ? prev : []).filter((e) => e.id !== id));
+    // Mirror what the database cascades: the consultants row goes with the
+    // user, and their students' consultant_id is SET NULL.
+    const goneConsultantIds = new Set(
+      (Array.isArray(consultants) ? consultants : []).filter((c) => c.user_id === id).map((c) => c.id)
+    );
+    if (goneConsultantIds.size > 0) {
+      setConsultants((prev) => (Array.isArray(prev) ? prev : []).filter((c) => !goneConsultantIds.has(c.id)));
+      setStudents((prev) =>
+        (Array.isArray(prev) ? prev : []).map((s) =>
+          s.consultant_id && goneConsultantIds.has(s.consultant_id)
+            ? { ...s, consultant_id: undefined, consultant_name: undefined }
+            : s
+        )
+      );
+    }
     if (emp) {
       logActivity('Admin', `Xodim O'chirildi: ${emp.full_name}`, 'Employees', id, emp, null);
     }
+    // Re-read the list so it matches the server even if this browser's copy
+    // had drifted.
+    await refreshEmployees();
     return result;
   };
 

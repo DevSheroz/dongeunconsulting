@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { EditEmployeeModal, EmployeeRecord } from '../../components/admin/EditEmployeeModal';
 import { Edit3, Plus, Search, Trash2, Users } from 'lucide-react';
 import { Button } from '../../components/common/Button';
+import { BusyOverlay } from '../../components/common/BusyOverlay';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StaffTable } from '../../components/admin/StaffTable';
 import { ui, useInAdminShell } from '../../components/layout/admin/adminUi';
@@ -40,7 +41,17 @@ export const EmployeesPage: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRecord | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  // What the page is waiting on, shown over it; null when idle.
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const whileBusy = async <T,>(message: string, work: () => Promise<T>): Promise<T> => {
+    setBusy(message);
+    try {
+      return await work();
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const safeEmployees = Array.isArray(employees) ? employees : [];
 
@@ -65,7 +76,7 @@ export const EmployeesPage: React.FC = () => {
     // typed, has to go through the Edge Function because only service_role
     // may write to auth.users.
     if (data.id) {
-      const saved = await saveEmployee?.(data);
+      const saved = await whileBusy('Ma’lumotlar saqlanmoqda…', async () => saveEmployee?.(data));
       if (saved && !saved.success) {
         alert(`Xodim ma’lumotlari saqlanmadi:\n\n${saved.error}`);
         return;
@@ -73,9 +84,8 @@ export const EmployeesPage: React.FC = () => {
 
       const newPassword = (data.password || '').trim();
       if (newPassword) {
-        setIsSaving(true);
-        const result = await resetPassword?.(data.id, newPassword);
-        setIsSaving(false);
+        const id = data.id;
+        const result = await whileBusy('Parol almashtirilmoqda…', async () => resetPassword?.(id, newPassword));
         if (result && !result.success) {
           alert(`Parol almashtirilmadi:\n\n${result.error}`);
           return;
@@ -108,8 +118,7 @@ export const EmployeesPage: React.FC = () => {
       return;
     }
 
-    setIsSaving(true);
-    const result = await createUser({
+    const result = await whileBusy('Xodim yaratilmoqda…', () => createUser({
       email: data.email,
       full_name: data.full_name,
       role: data.role as ProvisionableRole,
@@ -117,8 +126,7 @@ export const EmployeesPage: React.FC = () => {
       phone: data.phone,
       specialization: data.specialization,
       password: data.password,
-    });
-    setIsSaving(false);
+    }));
 
     if (!result.success) {
       alert(`Xodim yaratilmadi:\n\n${result.error}`);
@@ -144,7 +152,7 @@ export const EmployeesPage: React.FC = () => {
     ) {
       return;
     }
-    const result = await deleteEmployee?.(id);
+    const result = await whileBusy('Xodim o‘chirilmoqda…', async () => deleteEmployee?.(id));
     if (result && !result.success) {
       alert(`O‘chirilmadi:
 
@@ -303,8 +311,10 @@ ${result.error}`);
         onClose={() => setIsModalOpen(false)}
         employee={selectedEmployee}
         onSave={handleSaveEmployee}
-        isSaving={isSaving}
+        isSaving={busy !== null}
       />
+
+      <BusyOverlay message={busy} />
     </div>
   );
 };
