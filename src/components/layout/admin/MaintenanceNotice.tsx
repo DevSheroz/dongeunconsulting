@@ -8,8 +8,8 @@ const REFRESH_MS = 5 * 60 * 1000;
 /**
  * State for the maintenance fee banner. The row is not on realtime (it has no
  * API access), so it is re-read on focus, when the tab becomes visible and
- * every 5 minutes while visible; the clock ticks each minute so the banner
- * appears and disappears on its own at midnight.
+ * every 5 minutes while visible; the clock ticks each minute so the wording
+ * and days left roll over at the deadline.
  */
 export const useMaintenanceNotice = () => {
   const [state, setState] = useState<NoticeState | null>(null);
@@ -134,8 +134,8 @@ const Countdown: React.FC<{ next: boolean }> = ({ next }) => {
  * The same reminder as a long bar floating at the bottom of the content
  * column, with a live countdown. Sticky rather than fixed, so it stays clear
  * of the sidebar and takes its own space below the page instead of covering
- * the last rows. It has no close button: it goes away only when the
- * developer marks the month paid.
+ * the last rows. It has no close button: only the developer's switch
+ * turns it off.
  */
 export const MaintenanceStrip: React.FC<{ missedMonth: string | null }> = ({ missedMonth }) => {
   const Icon = missedMonth ? ShieldAlert : Clock;
@@ -183,8 +183,8 @@ export const MaintenanceToggle: React.FC<{
   const label = needsMfa
     ? 'To‘lov bannerini boshqarish uchun 2FA bilan qayta kiring'
     : visible
-      ? 'To‘lov bannerini olib tashlash'
-      : 'To‘lov bannerini qaytarish';
+      ? 'To‘lov bannerini o‘chirish'
+      : 'To‘lov bannerini yoqish';
   return (
     <button
       type="button"

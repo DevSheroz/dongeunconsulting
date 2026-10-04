@@ -1,13 +1,10 @@
 -- =====================================================================
 -- MAINTENANCE FEE NOTICE
 --
--- The top-bar banner reminding staff that the monthly maintenance fee is
--- due by the 7th, 24:00 (Asia/Tashkent). From the 5th the client shows it
--- and keeps showing it - past the deadline, into the next month - until the
--- developer marks the month paid. This row records:
---
---   paid_period  the latest 'YYYY-MM' marked paid
---   force_show   show the banner even when paid up
+-- The top banner and bottom bar reminding staff that the monthly
+-- maintenance fee is due by the 7th, 24:00 (Asia/Tashkent). They are fully
+-- manual: they show while `enabled` is true and never switch on or off by
+-- date. The client only works out the wording and the countdown.
 --
 -- Only the developer's account may change it (with 2FA once enrolled). Like
 -- security_settings, the table has no API access at all; it is read and
@@ -18,11 +15,23 @@
 -- =====================================================================
 
 create table if not exists public.maintenance_notice (
-  id          boolean primary key default true check (id),
-  paid_period text check (paid_period ~ '^\d{4}-\d{2}$'),
-  force_show  boolean not null default false,
-  updated_at  timestamptz not null default now()
+  id         boolean primary key default true check (id),
+  enabled    boolean not null default false,
+  updated_at timestamptz not null default now()
 );
+
+-- Earlier versions switched it on by date: force_show was the manual switch
+-- and paid_period the last month marked paid.
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'maintenance_notice'
+                and column_name = 'force_show') then
+    alter table public.maintenance_notice rename column force_show to enabled;
+  end if;
+end $$;
+alter table public.maintenance_notice drop column if exists paid_period;
+
 insert into public.maintenance_notice (id) values (true) on conflict (id) do nothing;
 alter table public.maintenance_notice enable row level security;
 revoke all on public.maintenance_notice from anon, authenticated;
@@ -55,24 +64,19 @@ returns boolean language sql stable security definer set search_path = '' as $fn
                and f.factor_type = 'totp' and f.status = 'verified'))
 $fn$;
 
--- Return type changed (can_toggle added); OR REPLACE cannot change it.
+-- Return type changed over versions; OR REPLACE cannot change it.
 drop function if exists public.maintenance_notice_state();
 create function public.maintenance_notice_state()
-returns table (paid_period text, force_show boolean, is_owner boolean, can_toggle boolean)
+returns table (enabled boolean, is_owner boolean, can_toggle boolean)
 language sql stable security definer set search_path = '' as $fn$
-  select n.paid_period, n.force_show, public.is_billing_owner(), public.billing_owner_can_toggle()
+  select n.enabled, public.is_billing_owner(), public.billing_owner_can_toggle()
     from public.maintenance_notice n
    where n.id
 $fn$;
 
--- show = false: mark the due month paid and hide the banner. The due month
---                is this one from the 5th, else the previous one (so paying
---                on the 2nd clears last month's overdue banner). The 5th is
---                START_DAY in src/lib/maintenanceNotice.ts.
--- show = true:   bring it back now, even when paid up.
--- Requires billing_owner_can_toggle(). Every attempt, allowed or refused,
--- goes to auth_security_events; a refusal returns false instead of raising,
--- so its log row is not rolled back.
+-- Switch the notice on or off. Requires billing_owner_can_toggle(). Every
+-- attempt, allowed or refused, goes to auth_security_events; a refusal
+-- returns false instead of raising, so its log row is not rolled back.
 drop function if exists public.set_maintenance_notice(boolean);
 create function public.set_maintenance_notice(show boolean)
 returns boolean language plpgsql security definer set search_path = '' as $fn$
@@ -80,8 +84,6 @@ declare
   allowed boolean := public.billing_owner_can_toggle();
   ip text := split_part(
     coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1);
-  t timestamp := now() at time zone 'Asia/Tashkent';
-  due text := to_char(case when extract(day from t) >= 5 then t else t - interval '1 month' end, 'YYYY-MM');
 begin
   insert into public.auth_security_events (user_id, event, success, ip, detail)
   values ((select auth.uid()), 'maintenance_notice', allowed, nullif(trim(ip), ''),
@@ -92,10 +94,7 @@ begin
   end if;
 
   update public.maintenance_notice
-     set paid_period = case when show then paid_period
-                            else greatest(coalesce(paid_period, ''), due) end,
-         force_show  = show,
-         updated_at  = now()
+     set enabled = show, updated_at = now()
    where id;
   return true;
 end
