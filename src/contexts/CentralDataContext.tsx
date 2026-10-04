@@ -43,6 +43,23 @@ const FALLBACK_SYNC_MS = 5 * 60 * 1000;
 /** Focus/visibility events closer together than this share one sync. */
 const MIN_RESYNC_GAP_MS = 10 * 1000;
 
+/** Set only by convertLeadToStudent; see updateLeadStatus. */
+const CONVERTED_STATUS: LeadStatus = 'Talabaga Aylantirildi';
+
+/**
+ * What a lead conversion produced. The window that started it shows the
+ * outcome, so the operator only hands out credentials that actually work.
+ */
+export interface ConvertLeadResult {
+  student: Student | null;
+  /** True only when a new login account was created for the student. */
+  accountCreated: boolean;
+  /** Why no account was created, when one was expected. */
+  accountError?: string;
+  /** The lead matched a student who already existed; nothing new was made. */
+  existing?: boolean;
+}
+
 export interface EmployeeRecord {
   id: string;
   full_name: string;
@@ -111,7 +128,7 @@ interface CentralDataContextType {
     customContractAmount?: number,
     customEmail?: string,
     customTariffName?: string
-  ) => Promise<Student | null>;
+  ) => Promise<ConvertLeadResult>;
   getStudentRoadmap: (studentId: string) => RoadmapStage[];
   updateRoadmapStage: (studentId: string, stageNumber: number, newStatus: RoadmapStage['status'], percentage: number, actorName?: string) => void;
   getStudentDocuments: (studentId: string) => DocumentItem[];
@@ -1009,7 +1026,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       desired_university_ids: leadData.desired_university_ids || [],
       desired_major: leadData.desired_major || null,
       lead_source: sanitizedLeadSource,
-      status: leadData.status || 'Yangi Murojaat',
+      // A new lead cannot start out converted (see updateLeadStatus).
+      status: leadData.status && leadData.status !== CONVERTED_STATUS ? leadData.status : 'Yangi Murojaat',
       responsible_name: leadData.responsible_name || actorName,
       notes: leadData.notes || null,
       call_attempts: Array.isArray(leadData.call_attempts) ? leadData.call_attempts : [],
@@ -1050,7 +1068,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
       if (dbInsertError) {
         console.error('[Supabase Sync ERROR] Failed to insert lead into public.leads:', dbInsertError);
-        throw new Error(dbInsertError.message || dbInsertError.details || 'Supabase lead insert failed');
+        throw new Error(dbInsertError.message || dbInsertError.details || 'Lid saqlanmadi');
       }
     }
 
@@ -1077,6 +1095,15 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const target = safeLeads.find((l) => l.id === leadId);
     if (!target) return;
 
+    // Only convertLeadToStudent may set this status - it is what creates the
+    // student, contract and login. The database refuses it too.
+    if (newStatus === CONVERTED_STATUS && target.status !== CONVERTED_STATUS) {
+      alert(
+        'Lid faqat "Shartnoma Tuzildi" bosqichidan, kartadagi "Talabaga aylantirish" tugmasi orqali talabaga aylantiriladi.'
+      );
+      return;
+    }
+
     const updated = { ...target, status: newStatus, updated_at: new Date().toISOString() };
     setLeads((prev) => (Array.isArray(prev) ? prev : []).map((l) => (l.id === leadId ? updated : l)));
     logActivity(actorName, 'Status O‘zgartirildi', 'Leads', leadId, target.status, newStatus);
@@ -1088,7 +1115,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         .eq('id', leadId);
       if (error) {
         console.error('[Supabase Sync ERROR] Failed to update lead status:', error);
-        alert(`Supabase status yangilashda xatolik: ${error.message}`);
+        alert(`Status saqlanmadi: ${error.message}`);
       }
     }
   };
@@ -1099,6 +1126,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!target) return;
 
     const updated = { ...target, ...updatedData, updated_at: new Date().toISOString() };
+    // Editing details never converts a lead (see updateLeadStatus).
+    if (updated.status === CONVERTED_STATUS && target.status !== CONVERTED_STATUS) updated.status = target.status;
     setLeads((prev) => (Array.isArray(prev) ? prev : []).map((l) => (l.id === leadId ? updated : l)));
     logActivity(actorName, `Lid Ma'lumotlari Tahrirlandi: ${updated.first_name} ${updated.last_name}`, 'Leads', leadId, target, updated);
 
@@ -1189,12 +1218,12 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     customContractAmount?: number,
     customEmail?: string,
     customTariffName?: string
-  ) => {
+  ): Promise<ConvertLeadResult> => {
     const safeLeads = Array.isArray(leads) ? leads : [];
     const safeStudents = Array.isArray(students) ? students : [];
 
     const lead = safeLeads.find((l) => l.id === leadId);
-    if (!lead) return null;
+    if (!lead) return { student: null, accountCreated: false, accountError: 'Lid topilmadi.' };
 
     // A consultant converting a lead keeps the student. Anyone else (call
     // centre, director) leaves them unassigned for a manager to hand out -
@@ -1237,17 +1266,16 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
 
       // This branch only relinks an existing student; it never touches their
-      // credential, so it must not claim the password changed.
-      alert(
-        `Ushbu klient allaqachon talabalar bazasida mavjud (ID: ${existing.student_code}).\n\n` +
-          `Login "${username}" ga yangilandi. Parol o‘zgarmadi.`
-      );
-      return updatedExisting;
+      // credential, so the window must not hand out the new password.
+      return { student: updatedExisting, accountCreated: false, existing: true };
     }
 
     const studentCode = `DE-2026-${String(safeStudents.length + 1).padStart(3, '0')}`;
     const username = customUsername || `${lead.first_name.toLowerCase()}_${lead.last_name.toLowerCase()}`;
     const password = customPassword || generateTempPassword();
+
+    let accountCreated = false;
+    let accountError: string | undefined;
 
     let newStudent: Student = {
       id: 's_' + Date.now(),
@@ -1273,16 +1301,10 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
 
     if (isSupabaseConfigured()) {
-      // 1. Update lead status in Supabase
-      const { error: leadErr } = await supabase
-        .from('leads')
-        .update({ status: 'Talabaga Aylantirildi', updated_at: new Date().toISOString() })
-        .eq('id', leadId);
-      if (leadErr) console.error('[Supabase Sync ERROR] Lead status update failed:', leadErr);
-
-      // 2. Insert student in Supabase
+      // 1. Insert student in Supabase
       const studentPayload: any = {
         student_code: studentCode,
+        lead_id: lead.id,
         full_name: `${lead.first_name} ${lead.last_name}`,
         phone: lead.phone,
         telegram: lead.telegram || null,
@@ -1301,10 +1323,24 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       };
 
       const { data: stData, error: stErr } = await supabase.from('students').insert([studentPayload]).select();
-      if (stErr) {
+      if (stErr || !stData || stData.length === 0) {
+        // Nothing was made, so the lead keeps its status and the operator can
+        // retry. It used to be marked converted first and then carry on with a
+        // browser-only student whose contract could never save.
         console.error('[Supabase Sync ERROR] Failed to insert student into public.students:', stErr);
-        alert(`Supabase talaba saqlashda xatolik: ${stErr.message}`);
-      } else if (stData && stData.length > 0) {
+        return {
+          student: null,
+          accountCreated: false,
+          accountError: `Talaba saqlanmadi: ${stErr?.message || 'ruxsat yo‘q'}`,
+        };
+      } else {
+        // 2. Only now is the lead converted.
+        const { error: leadErr } = await supabase
+          .from('leads')
+          .update({ status: 'Talabaga Aylantirildi', updated_at: new Date().toISOString() })
+          .eq('id', leadId);
+        if (leadErr) console.error('[Supabase Sync ERROR] Lead status update failed:', leadErr);
+
         newStudent = stData[0] as Student;
 
         /**
@@ -1323,18 +1359,14 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             password,
             student_id: newStudent.id,
           });
-          if (!created.success) {
+          if (created.success) {
+            accountCreated = true;
+          } else {
             console.error('[convertLeadToStudent] Hisob yaratilmadi:', created.error);
-            alert(
-              `Talaba saqlandi, lekin kirish hisobi yaratilmadi:\n\n${created.error}\n\n` +
-                'Administrator hisobni qo‘lda yaratishi kerak.'
-            );
+            accountError = created.error || 'Kirish hisobini yaratib bo‘lmadi.';
           }
         } else {
-          alert(
-            `${newStudent.full_name} saqlandi, lekin email manzili yo‘q - ` +
-              'kirish hisobi yaratilmadi. Email qo‘shib, hisobni Xodimlar bo‘limidan yarating.'
-          );
+          accountError = 'Email kiritilmagan, shuning uchun kirish hisobi yaratilmadi.';
         }
       }
     }
@@ -1423,7 +1455,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       type: 'success',
     });
 
-    return newStudent;
+    return { student: newStudent, accountCreated, accountError };
   };
 
   /**

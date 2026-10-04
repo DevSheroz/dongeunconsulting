@@ -214,6 +214,31 @@ create policy leads_anon_insert on public.leads
   for insert to anon
   with check (status = 'Yangi Murojaat' and responsible_id is null and call_attempts = '[]'::jsonb);
 
+-- "Talabaga Aylantirildi" is reached only by converting a lead whose contract
+-- is signed ("Shartnoma Tuzildi"); the conversion creates the student, the
+-- contract and the login. Setting the status by hand used to leave a lead
+-- marked converted with none of the three.
+create or replace function public.leads_guard_converted_status()
+returns trigger language plpgsql security definer set search_path = '' as $fn$
+begin
+  if new.status = 'Talabaga Aylantirildi'
+     and (tg_op = 'INSERT' or old.status is distinct from new.status)
+     and (tg_op = 'INSERT' or old.status is distinct from 'Shartnoma Tuzildi') then
+    raise exception 'Lid faqat "Shartnoma Tuzildi" bosqichidan talabaga aylantiriladi'
+      using errcode = '23514';
+  end if;
+  return new;
+end
+$fn$;
+
+-- Trigger-only; not callable through /rest/v1/rpc.
+revoke execute on function public.leads_guard_converted_status() from public, anon, authenticated;
+
+drop trigger if exists leads_guard_converted_status on public.leads;
+create trigger leads_guard_converted_status
+  before insert or update of status on public.leads
+  for each row execute function public.leads_guard_converted_status();
+
 -- ---------------------------------------------------------------------
 -- 5. STUDENTS
 -- ---------------------------------------------------------------------

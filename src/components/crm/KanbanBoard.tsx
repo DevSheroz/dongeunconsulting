@@ -21,6 +21,7 @@ import { ConvertLeadModal } from './ConvertLeadModal';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { initials, ui } from '../layout/admin/adminUi';
 import { useFreshIds } from '../../hooks/useFreshIds';
+import { ConvertLeadResult } from '../../contexts/CentralDataContext';
 
 interface KanbanBoardProps {
   leads?: Lead[];
@@ -32,7 +33,7 @@ interface KanbanBoardProps {
     customContractAmount?: number,
     email?: string,
     tariffName?: string
-  ) => void;
+  ) => Promise<ConvertLeadResult | undefined> | undefined;
   onOpenLeadModal: (lead?: Lead) => void;
   onDeleteLead?: (lead: Lead) => void;
 }
@@ -249,6 +250,12 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       alert(`"${trimmedNewName}" ustuni allaqachon mavjud.`);
       return;
     }
+    // Renaming moves the column's leads, which would convert them without
+    // creating a student.
+    if (trimmedNewName === 'Talabaga Aylantirildi') {
+      alert('Lidlar bu bosqichga faqat "Talabaga aylantirish" orqali o‘tadi, shuning uchun ustunni bu nomga o‘zgartirib bo‘lmaydi.');
+      return;
+    }
     commitOrder(columns.map((col) => (col === oldName ? trimmedNewName : col)));
 
     safeLeads.forEach((lead) => {
@@ -293,24 +300,23 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     commitOrder(next);
   };
 
-  const handleConfirmConvert = (
+  const handleConfirmConvert = async (
     customUsername: string,
     customPassword: string,
     customContractAmount: number | undefined,
     email: string,
     tariffName: string
-  ) => {
-    if (selectedLeadForConvert) {
-      onConvertToStudent(
-        selectedLeadForConvert.id,
-        customUsername,
-        customPassword,
-        customContractAmount,
-        email,
-        tariffName
-      );
-      setSelectedLeadForConvert(null);
-    }
+  ): Promise<ConvertLeadResult | undefined> => {
+    if (!selectedLeadForConvert) return undefined;
+    // The window stays open on its result step; it closes itself.
+    return await onConvertToStudent(
+      selectedLeadForConvert.id,
+      customUsername,
+      customPassword,
+      customContractAmount,
+      email,
+      tariffName
+    );
   };
 
   /**
@@ -633,14 +639,28 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                               <span className="sr-only">Bosqichni o‘zgartirish</span>
                               <select
                                 value={lead.status}
-                                onChange={(e) => onUpdateStatus(lead.id, e.target.value as LeadStatus)}
+                                onChange={(e) => {
+                                  const next = e.target.value as LeadStatus;
+                                  // Converting goes through the window that
+                                  // creates the student; it is never a bare
+                                  // status change.
+                                  if (next === 'Talabaga Aylantirildi') {
+                                    if (contractReady) setSelectedLeadForConvert(lead);
+                                    return;
+                                  }
+                                  onUpdateStatus(lead.id, next);
+                                }}
                                 className="h-8 w-full cursor-pointer truncate rounded-lg border border-[#D8E0EF] bg-[#F5F7FB] px-2 text-[12px] font-semibold text-[#0F1B3D] focus:border-[#1A47B8] focus:outline-none focus:ring-2 focus:ring-[#1A47B8]/15"
                               >
-                                {columns.map((st) => (
-                                  <option key={st} value={st}>
-                                    {st}
-                                  </option>
-                                ))}
+                                {columns.map((st) => {
+                                  const locked =
+                                    st === 'Talabaga Aylantirildi' && lead.status !== st && !contractReady;
+                                  return (
+                                    <option key={st} value={st} disabled={locked}>
+                                      {locked ? `${st} (shartnomadan keyin)` : st}
+                                    </option>
+                                  );
+                                })}
                               </select>
                             </label>
                             <button
