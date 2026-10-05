@@ -22,7 +22,10 @@ export const AdminDashboard: React.FC = () => {
   const centralData = useCentralData();
 
   const logs = Array.isArray(centralData?.logs) ? centralData.logs : [];
-  const employees = Array.isArray(centralData?.employees) ? centralData.employees : [];
+  // Staff only: `employees` also carries every student's account.
+  const employees = (Array.isArray(centralData?.employees) ? centralData.employees : []).filter(
+    (e) => e.role !== 'STUDENT'
+  );
   const tariffRequests = Array.isArray(centralData?.tariffRequests) ? centralData.tariffRequests : [];
   const pendingRequests = tariffRequests.filter((r) => r && r.status === 'PENDING').length;
 

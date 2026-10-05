@@ -42,7 +42,9 @@ export const EmployeesPage: React.FC = () => {
     }
   };
 
-  const safeEmployees = Array.isArray(employees) ? employees : [];
+  // `employees` is every public.users row, students included; their accounts
+  // belong to the student pages, not to the staff list.
+  const safeEmployees = (Array.isArray(employees) ? employees : []).filter((e) => e.role !== 'STUDENT');
 
   const handleOpenModal = (emp?: EmployeeRecord) => {
     setSelectedEmployee(emp || null);

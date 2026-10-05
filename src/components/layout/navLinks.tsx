@@ -80,6 +80,7 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
           { to: '/profile', label: 'Mening Profilim', icon: UserIcon },
           { to: '/sales-scripts', label: 'Sotuv Skriptlari & Test', icon: BrainCircuit },
           { to: '/admin/employees', label: 'Xodimlar va rollar', icon: Users },
+          { to: '/consultant/students', label: 'Talabalar boshqaruvi', icon: GraduationCap },
           { to: '/groups', label: 'Guruhlar (Talaba Batches)', icon: UserCheck },
           { to: '/admin/reminders', label: 'Eslatmalar (Qo‘ng‘iroqlar)', icon: Bell },
           { to: '/kdb-bank', label: 'KDB Bank Sho‘t Ma’lumotlari', icon: Landmark },

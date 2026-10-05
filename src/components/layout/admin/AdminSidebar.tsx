@@ -15,7 +15,7 @@ type Section = { title: string; paths: string[] };
 const SECTIONS: Record<string, Section[]> = {
   ADMIN: [
     { title: 'Asosiy', paths: ['/admin', '/profile'] },
-    { title: 'Boshqaruv', paths: ['/admin/employees', '/groups', '/admin/reminders'] },
+    { title: 'Boshqaruv', paths: ['/admin/employees', '/consultant/students', '/groups', '/admin/reminders'] },
     { title: 'Sotuv & Moliya', paths: ['/call-center/crm', '/director/reports', '/admin/tariffs', '/sales-scripts'] },
     { title: 'Ma’lumotlar', paths: ['/admin/universities', '/kdb-bank'] },
     { title: 'Tizim', paths: ['/admin/activity', '/admin/settings'] },
