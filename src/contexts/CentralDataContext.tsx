@@ -1270,7 +1270,18 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       return { student: updatedExisting, accountCreated: false, existing: true };
     }
 
-    const studentCode = `DE-2026-${String(safeStudents.length + 1).padStart(3, '0')}`;
+    // Eng katta mavjud raqamdan keyingisi. Ilgari `talabalar soni + 1` edi:
+    // bitta talaba o‘chirilgach son kamayib, band kod qayta chiqardi va
+    // students_student_code_key buzilardi.
+    const codePrefix = `DE-${new Date().getFullYear()}-`;
+    let codeSeq =
+      safeStudents.reduce((max, s) => {
+        const code = s.student_code || '';
+        if (!code.startsWith(codePrefix)) return max;
+        const n = parseInt(code.slice(codePrefix.length), 10);
+        return Number.isFinite(n) && n > max ? n : max;
+      }, 0) + 1;
+    let studentCode = `${codePrefix}${String(codeSeq).padStart(3, '0')}`;
     const username = customUsername || `${lead.first_name.toLowerCase()}_${lead.last_name.toLowerCase()}`;
     const password = customPassword || generateTempPassword();
 
@@ -1322,7 +1333,15 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         notes: `Login: ${username}`,
       };
 
-      const { data: stData, error: stErr } = await supabase.from('students').insert([studentPayload]).select();
+      // Mahalliy ro‘yxat eskirgan bo‘lishi mumkin (boshqa xodim shu payt
+      // talaba qo‘shgan) - kod band bo‘lsa keyingisi bilan qayta urinamiz.
+      let { data: stData, error: stErr } = await supabase.from('students').insert([studentPayload]).select();
+      for (let attempt = 0; attempt < 20 && stErr?.code === '23505' && stErr.message?.includes('student_code'); attempt++) {
+        codeSeq += 1;
+        studentCode = `${codePrefix}${String(codeSeq).padStart(3, '0')}`;
+        studentPayload.student_code = studentCode;
+        ({ data: stData, error: stErr } = await supabase.from('students').insert([studentPayload]).select());
+      }
       if (stErr || !stData || stData.length === 0) {
         // Nothing was made, so the lead keeps its status and the operator can
         // retry. It used to be marked converted first and then carry on with a

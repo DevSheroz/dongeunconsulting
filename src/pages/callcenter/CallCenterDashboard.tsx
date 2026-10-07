@@ -33,7 +33,7 @@ export const CallCenterDashboard: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleSaveLead = (leadData: any) => {
+  const handleSaveLead = async (leadData: any) => {
     if (editingLead && centralData?.updateLead) {
       centralData.updateLead(editingLead.id, leadData, user?.full_name);
       alert('Lid ma’lumotlari muvaffaqiyatli saqlandi va yangilandi!');
@@ -41,8 +41,13 @@ export const CallCenterDashboard: React.FC = () => {
       updateLeadStatus(editingLead.id, leadData.status, user?.full_name);
       alert('Lid statusi muvaffaqiyatli yangilandi!');
     } else if (addLead) {
-      addLead(leadData, user?.full_name);
-      alert('Yangi murojaat muvaffaqiyatli qo‘shildi!');
+
+      try {
+        await addLead(leadData, user?.full_name);
+        alert('Yangi murojaat muvaffaqiyatli qo‘shildi!');
+      } catch (err: any) {
+        alert(`Lid saqlanmadi:\n\n${err?.message || err}`);
+      }
     }
   };
 
