@@ -30,10 +30,10 @@ interface TariffDetailModalProps {
  * marker now selects an icon and is stripped from the rendered text instead of
  * being shown as an emoji.
  */
-const LINE_KINDS = [
-  { marker: '⚠️', Icon: AlertTriangle, tone: 'bg-amber-50 text-amber-900 ring-amber-600/20', icon: 'text-amber-600' },
-  { marker: '🔒', Icon: ShieldCheck, tone: 'bg-emerald-50 text-emerald-900 ring-emerald-600/20', icon: 'text-emerald-600' },
-  { marker: '💳', Icon: CreditCard, tone: 'bg-brand-tint text-ink ring-brand/20', icon: 'text-brand' },
+export const LINE_KINDS = [
+  { marker: '⚠️', label: 'Ogohlantirish', Icon: AlertTriangle, tone: 'bg-amber-50 text-amber-900 ring-amber-600/20', icon: 'text-amber-600' },
+  { marker: '🔒', label: 'Kafolat', Icon: ShieldCheck, tone: 'bg-emerald-50 text-emerald-900 ring-emerald-600/20', icon: 'text-emerald-600' },
+  { marker: '💳', label: 'To‘lov sharti', Icon: CreditCard, tone: 'bg-brand-tint text-ink ring-brand/20', icon: 'text-brand' },
 ] as const;
 
 /** Splits a stored line into its kind (if marked) and the text to show. */

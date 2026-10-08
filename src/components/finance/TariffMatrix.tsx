@@ -1,12 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Award, Pencil } from 'lucide-react';
+import { Award, Pencil, Plus } from 'lucide-react';
 import { TariffDetailModal, TariffItemDetail, TariffLine } from './TariffDetailModal';
 import { EditTariffModal, EditableTariff } from './EditTariffModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageHeader } from '../common/PageHeader';
 import { ui } from '../layout/admin/adminUi';
 
-import { TariffCategory, fetchTariffs, saveTariffPackage } from '../../lib/tariffs';
+import {
+  TariffCategory,
+  TariffPackage,
+  createTariffPackage,
+  deleteTariffPackage,
+  fetchTariffs,
+  saveTariffPackage,
+} from '../../lib/tariffs';
 
 // How many service lines a card shows before "Yana N ta".
 const PREVIEW_LINES = 5;
@@ -47,6 +54,7 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
 
   const [selectedTariff, setSelectedTariff] = useState<TariffItemDetail | null>(null);
   const [editingTariff, setEditingTariff] = useState<EditableTariff | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
 
   const safeTariffs = Array.isArray(tariffs) ? tariffs : [];
 
@@ -99,6 +107,32 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
     }
   };
 
+  const handleDeleteTariff = async (catIdx: number, itemIdx: number) => {
+    const category = tariffs[catIdx];
+    const target = category?.items?.[itemIdx];
+    if (!category || !target) return false;
+
+    const ok = await deleteTariffPackage(category.title, target.name);
+    if (!ok) {
+      alert('Paket o‘chirilmadi. Sahifani yangilab, qaytadan urinib ko‘ring.');
+      return false;
+    }
+    // A category left with no packages disappears with its last one.
+    setTariffs((prev) =>
+      prev
+        .map((cat, cIdx) => (cIdx === catIdx ? { ...cat, items: cat.items.filter((_, iIdx) => iIdx !== itemIdx) } : cat))
+        .filter((cat) => cat.items.length > 0)
+    );
+    return true;
+  };
+
+  const handleCreateTariff = async (category: { title: string; subtitle: string }, pkg: TariffPackage) => {
+    const error = await createTariffPackage(category, pkg);
+    // Refetch rather than splice in locally: the table decides the order.
+    if (!error) setTariffs(await fetchTariffs());
+    return error;
+  };
+
   // Jumps to a programme section, scrolling the page only (never sideways).
   const jumpTo = (catIdx: number) => {
     const el = document.getElementById(`tariff-cat-${catIdx}`);
@@ -114,29 +148,45 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
         icon={<Award className="h-4 w-4" />}
         eyebrow="Sotuv"
         title="Tariflar"
+        actionsBesideTitle
+        actions={
+          isEmployee ? (
+            <button type="button" onClick={() => setIsCreating(true)} className={ui.bannerButton}>
+              <Plus className="h-4 w-4" />
+              Yangi tarif
+            </button>
+          ) : undefined
+        }
         description={
           isEmployee
             ? 'Rasmiy narxlar. Mijozga aytishdan oldin shu yerdan tekshiring, paketni ochib ma’lumotni nusxalang yoki yuboring.'
             : 'Rasmiy narxlar va har bir paketga nimalar kirishi.'
         }
         footer={
-          safeTariffs.length > 1 ? (
-            <nav aria-label="Dasturlar" className="flex flex-wrap gap-1.5">
-              {safeTariffs.map((cat, catIdx) => {
-                const { num, title } = splitTitle(cat.title);
-                return (
-                  <button
-                    key={cat.title}
-                    type="button"
-                    onClick={() => jumpTo(catIdx)}
-                    className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl px-3 text-[13px] font-semibold text-white/90 ring-1 ring-inset ring-white/25 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
-                  >
-                    {num && <span className="text-white/55 tabular-nums">{num}</span>}
-                    {title}
-                  </button>
-                );
-              })}
-            </nav>
+          packageCount > 0 ? (
+            <div className="flex flex-col gap-3 border-t border-white/15 pt-4 lg:flex-row lg:items-center lg:justify-between">
+              {safeTariffs.length > 1 && (
+                <nav aria-label="Dasturlar" className="flex flex-wrap gap-1.5">
+                  {safeTariffs.map((cat, catIdx) => {
+                    const { num, title } = splitTitle(cat.title);
+                    return (
+                      <button
+                        key={cat.title}
+                        type="button"
+                        onClick={() => jumpTo(catIdx)}
+                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl px-3 text-[13px] font-semibold text-white/90 ring-1 ring-inset ring-white/25 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
+                      >
+                        {num && <span className="text-white/55 tabular-nums">{num}</span>}
+                        {title}
+                      </button>
+                    );
+                  })}
+                </nav>
+              )}
+              <p className="flex-shrink-0 text-[13px] text-white/70 tabular-nums">
+                {safeTariffs.length} ta dastur, {packageCount} ta paket
+              </p>
+            </div>
           ) : undefined
         }
       />
@@ -152,12 +202,6 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
           <p className="text-[15px] font-bold">Tariflar topilmadi</p>
           <p className="mt-1 text-[14px] text-slate-500">Ma’lumotlar bazasida faol tarif yo‘q. Administratorga murojaat qiling.</p>
         </div>
-      )}
-
-      {!isLoadingTariffs && packageCount > 0 && (
-        <p className="text-[13px] text-slate-500">
-          {safeTariffs.length} ta dastur, {packageCount} ta paket
-        </p>
       )}
 
       {safeTariffs.map((cat, catIdx) => {
@@ -260,6 +304,17 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
           onClose={() => setEditingTariff(null)}
           tariff={editingTariff}
           onSave={handleSaveTariff}
+          onDelete={handleDeleteTariff}
+        />
+      )}
+
+      {/* New Tariff Modal (Employees ONLY) */}
+      {isEmployee && (
+        <EditTariffModal
+          isOpen={isCreating}
+          onClose={() => setIsCreating(false)}
+          categories={safeTariffs}
+          onCreate={handleCreateTariff}
         />
       )}
     </div>

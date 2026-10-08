@@ -30,6 +30,12 @@ interface PageHeaderProps {
   titleClassName?: string;
   /** Use the shell's look for every role, not only below AdminShell. */
   shellLook?: boolean;
+  /**
+   * Pin `actions` to the title row instead of centring them against the whole
+   * heading. Suits a single button beside a long description, which otherwise
+   * floats mid-height on desktop and drops under the text on phones.
+   */
+  actionsBesideTitle?: boolean;
 }
 
 const ROW = 'flex flex-col md:flex-row md:items-center justify-between gap-4';
@@ -46,10 +52,30 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   className,
   titleClassName,
   shellLook,
+  actionsBesideTitle,
 }) => {
   const inAdmin = useInAdminShell();
 
   if (inAdmin || shellLook) {
+    const shellHeading = (
+      <div className="min-w-0">
+        <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/75">
+          {icon}
+          <span>{eyebrow}</span>
+        </p>
+        <h2
+          className={`mt-1.5 text-[1.375rem] font-extrabold leading-tight tracking-[-0.02em] text-white sm:text-[1.5rem] ${
+            iconTitle ? 'flex items-center gap-2' : ''
+          }`}
+        >
+          {title}
+        </h2>
+      </div>
+    );
+    const shellDescription = description && (
+      <p className="mt-1.5 max-w-3xl text-[14px] leading-relaxed text-white/80">{description}</p>
+    );
+
     return (
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1D4FC4] via-brand to-[#143A9A] p-5 dark:from-[#1E4199] dark:via-[#1A3A8A] dark:to-[#132C6E] font-display text-white shadow-[0_8px_24px_rgba(26,71,184,0.18)] sm:p-6">
         <div
@@ -57,25 +83,23 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
           className="pointer-events-none absolute -top-24 right-0 h-56 w-[28rem] rounded-full bg-white/[0.08] blur-3xl"
         />
         <div className={`relative ${footer ? 'space-y-4' : ''}`}>
-          <div className={ROW}>
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/75">
-                {icon}
-                <span>{eyebrow}</span>
-              </p>
-              <h2
-                className={`mt-1.5 text-[1.375rem] font-extrabold leading-tight tracking-[-0.02em] text-white sm:text-[1.5rem] ${
-                  iconTitle ? 'flex items-center gap-2' : ''
-                }`}
-              >
-                {title}
-              </h2>
-              {description && (
-                <p className="mt-1.5 max-w-3xl text-[14px] leading-relaxed text-white/80">{description}</p>
-              )}
+          {actionsBesideTitle ? (
+            <div>
+              <div className="flex items-start justify-between gap-4">
+                {shellHeading}
+                {actions && <div className="flex-shrink-0">{actions}</div>}
+              </div>
+              {shellDescription}
             </div>
-            {actions}
-          </div>
+          ) : (
+            <div className={ROW}>
+              <div className="min-w-0">
+                {shellHeading}
+                {shellDescription}
+              </div>
+              {actions}
+            </div>
+          )}
           {footer}
         </div>
       </div>
