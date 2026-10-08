@@ -43,6 +43,28 @@ const FALLBACK_SYNC_MS = 5 * 60 * 1000;
 /** Focus/visibility events closer together than this share one sync. */
 const MIN_RESYNC_GAP_MS = 10 * 1000;
 
+/**
+ * A student's 16 stages from whatever consulting_progress rows exist. A stage
+ * with no row is 'Boshlanmagan' - the only default the table can back up. The
+ * screen used to invent its own (stage 1 'Jarayonda', or stages derived from
+ * "N-bosqich" in notes) that were never written, so they "reset" on reload.
+ */
+const fullRoadmap = (studentId: string, rows: RoadmapStage[] = []): RoadmapStage[] =>
+  OFFICIAL_ROADMAP_STAGES.map((stageName, idx) => {
+    const stageNum = idx + 1;
+    const match = rows.find((st) => st && st.stage_number === stageNum);
+    if (match) return match;
+    return {
+      id: `rm_${studentId}_${stageNum}`,
+      student_id: studentId,
+      stage_number: stageNum,
+      stage_name: stageName,
+      status: 'Boshlanmagan' as StageStatus,
+      percentage: 0,
+      updated_at: new Date().toISOString(),
+    };
+  });
+
 /** Set only by convertLeadToStudent; see updateLeadStatus. */
 const CONVERTED_STATUS: LeadStatus = 'Talabaga Aylantirildi';
 
@@ -254,8 +276,10 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, []);
 
   const logActivity = async (userName: string, action: string, entity: string, entityId?: string, prev?: any, next?: any) => {
-    let newLog: ActivityLog = {
-      id: 'log_' + Date.now(),
+    // The id is minted here so this local copy and the realtime echo an ADMIN
+    // receives are the same row, now that the insert no longer reads it back.
+    const newLog: ActivityLog = {
+      id: crypto.randomUUID(),
       user_name: userName,
       action,
       entity,
@@ -268,6 +292,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (isSupabaseConfigured() && supabase) {
       try {
         const dbPayload: any = {
+          id: newLog.id,
           user_name: userName,
           action,
           entity,
@@ -275,12 +300,10 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           prev_value: prev ? prev : null,
           new_value: next ? next : null,
         };
-        const { data, error } = await supabase.from('activity_logs').insert([dbPayload]).select();
-        if (error) {
-          console.error('[Supabase ERROR] Activity log insert failed:', error);
-        } else if (data && data.length > 0) {
-          newLog = data[0] as ActivityLog;
-        }
+        // No .select(): only ADMIN may read activity_logs, so asking for the
+        // row back made the whole insert fail (403) for every other role.
+        const { error } = await supabase.from('activity_logs').insert([dbPayload]);
+        if (error) console.error('[Supabase ERROR] Activity log insert failed:', error);
       } catch (err) {
         console.error('[Supabase Exception] Activity log insert exception:', err);
       }
@@ -293,6 +316,30 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       seenLogIds.current.add(newLog.id);
       setLogsTotal((n) => n + 1);
     }
+  };
+
+  /** When the last "session expired" alert was shown, so a burst of refused writes alerts once. */
+  const lastSessionAlert = useRef(0);
+
+  /**
+   * A write was refused. It used to be logged to the console only, while the
+   * screen kept showing the change - so it looked saved until the next reload.
+   * A 401 means this tab is sending requests with no session (it was signed out
+   * elsewhere, or its refresh token was revoked): nothing it sends will be
+   * saved, so sign it out locally and let the login page take over.
+   */
+  const reportSaveFailure = (what: string, error: any, status?: number) => {
+    console.error(`[Supabase ERROR] ${what} failed:`, error);
+    const text = `${error?.code || ''} ${error?.message || ''}`;
+    if (status === 401 || /PGRST30[123]|JWT/i.test(text)) {
+      if (Date.now() - lastSessionAlert.current > 5000) {
+        lastSessionAlert.current = Date.now();
+        alert('Sessiya tugagan - o‘zgarish saqlanmadi. Iltimos, tizimga qayta kiring.');
+      }
+      supabase?.auth.signOut({ scope: 'local' });
+      return;
+    }
+    alert(`${what} saqlanmadi: ${error?.message || 'server bilan aloqa yo‘q'}. Qayta urinib ko‘ring.`);
   };
 
   // Save Employee with Automatic Cascading Updates Across All CRM Modules
@@ -742,24 +789,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           setRoadmaps((prev) => {
             const next = { ...prev };
             Object.keys(grouped).forEach((sId) => {
-              const stages = grouped[sId];
-              stages.sort((a, b) => a.stage_number - b.stage_number);
-
-              const full16 = OFFICIAL_ROADMAP_STAGES.map((stageName, idx) => {
-                const stageNum = idx + 1;
-                const match = stages.find((st) => st.stage_number === stageNum);
-                if (match) return match;
-                return {
-                  id: `rm_${sId}_${stageNum}`,
-                  student_id: sId,
-                  stage_number: stageNum,
-                  stage_name: stageName,
-                  status: 'Boshlanmagan' as StageStatus,
-                  percentage: 0,
-                  updated_at: new Date().toISOString(),
-                };
-              });
-              next[sId] = full16;
+              next[sId] = fullRoadmap(sId, grouped[sId]);
             });
             return next;
           });
@@ -929,10 +959,12 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           const sId = row.student_id;
           const stageNum = Number(row.stage_number);
           setRoadmaps((prev) => {
-            const current = prev[sId] || [];
+            // Built out to 16 first: a student with no rows yet has no entry,
+            // and mapping over nothing dropped the change.
+            const current = fullRoadmap(sId, prev[sId]);
             const updated = current.map((st) =>
               st.stage_number === stageNum
-                ? { ...st, status: row.status, percentage: Number(row.percentage || 0), updated_at: row.updated_at }
+                ? { ...st, id: row.id || st.id, status: row.status, percentage: Number(row.percentage || 0), updated_at: row.updated_at }
                 : st
             );
             return { ...prev, [sId]: updated };
@@ -1534,12 +1566,18 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const updateStudent = async (updatedStudent: Student, actorName: string = 'Xodim') => {
+    const previous = (Array.isArray(students) ? students : []).find((s) => s.id === updatedStudent.id);
     setStudents((prev) => (Array.isArray(prev) ? prev : []).map((s) => (s.id === updatedStudent.id ? updatedStudent : s)));
-    logActivity(actorName, `Talaba Ma'lumotlari Yangilandi: ${updatedStudent.full_name}`, 'Students', updatedStudent.id, null, updatedStudent);
+    // Put the old record back if the write is refused, rather than leave an
+    // edit on screen that the next reload will undo.
+    const rollback = () => {
+      if (!previous) return;
+      setStudents((prev) => (Array.isArray(prev) ? prev : []).map((s) => (s === updatedStudent ? previous : s)));
+    };
 
     if (isSupabaseConfigured() && supabase) {
       try {
-        const { error } = await supabase
+        const { error, status } = await supabase
           .from('students')
           .update({
             full_name: updatedStudent.full_name,
@@ -1565,11 +1603,19 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             updated_at: new Date().toISOString(),
           })
           .eq('id', updatedStudent.id);
-        if (error) console.error('[Supabase Sync ERROR] Student update failed:', error);
+        if (error) {
+          rollback();
+          reportSaveFailure('Talaba ma’lumotlari', error, status);
+          return;
+        }
       } catch (err) {
-        console.error('Student update exception:', err);
+        rollback();
+        reportSaveFailure('Talaba ma’lumotlari', err);
+        return;
       }
     }
+
+    logActivity(actorName, `Talaba Ma'lumotlari Yangilandi: ${updatedStudent.full_name}`, 'Students', updatedStudent.id, null, updatedStudent);
   };
 
   const getStudentRoadmap = (studentId: string): RoadmapStage[] => {
@@ -1589,44 +1635,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }));
     }
 
-    if (roadmaps[studentId] && Array.isArray(roadmaps[studentId]) && roadmaps[studentId].length > 0) {
-      return roadmaps[studentId];
-    }
-
-    let targetStageNumber = 1;
-    if (targetStudent && targetStudent.notes) {
-      const match = targetStudent.notes.match(/(\d+)-bosqich/);
-      if (match) {
-        targetStageNumber = parseInt(match[1], 10);
-      }
-    }
-
-    const initialStages: RoadmapStage[] = OFFICIAL_ROADMAP_STAGES.map((stageName, index) => {
-      const stageNum = index + 1;
-      let status: StageStatus = 'Boshlanmagan';
-      let pct = 0;
-
-      if (stageNum < targetStageNumber) {
-        status = 'Tugallangan';
-        pct = 100;
-      } else if (stageNum === targetStageNumber) {
-        status = targetStageNumber === 16 ? 'Tugallangan' : 'Jarayonda';
-        pct = targetStageNumber === 16 ? 100 : 50;
-      }
-
-      return {
-        id: `rm_${studentId}_${stageNum}`,
-        student_id: studentId,
-        stage_number: stageNum,
-        stage_name: stageName,
-        status,
-        percentage: pct,
-        updated_at: new Date().toISOString(),
-      };
-    });
-
-    setRoadmaps((prev) => ({ ...prev, [studentId]: initialStages }));
-    return initialStages;
+    // Only what the table holds; see fullRoadmap. This used to store an
+    // invented default into state from inside render.
+    return fullRoadmap(studentId, roadmaps[studentId]);
   };
 
   const updateRoadmapStage = async (
@@ -1637,17 +1648,29 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     actorName: string = 'Konsultant'
   ) => {
     const stageName = OFFICIAL_ROADMAP_STAGES[stageNumber - 1] || `Bosqich ${stageNumber}`;
+    const previous = fullRoadmap(studentId, roadmaps[studentId]).find((st) => st.stage_number === stageNumber);
+    const changedAt = new Date().toISOString();
+
     setRoadmaps((prev) => {
-      const current = prev[studentId] || getStudentRoadmap(studentId);
-      const updated = (Array.isArray(current) ? current : []).map((st) =>
-        st.stage_number === stageNumber ? { ...st, status: newStatus, percentage, updated_at: new Date().toISOString() } : st
+      const updated = fullRoadmap(studentId, prev[studentId]).map((st) =>
+        st.stage_number === stageNumber ? { ...st, status: newStatus, percentage, updated_at: changedAt } : st
       );
       return { ...prev, [studentId]: updated };
     });
 
+    // Undo this change only - if a later click or a realtime update has
+    // already replaced the stage, that newer value stays.
+    const rollback = () =>
+      setRoadmaps((prev) => {
+        const updated = fullRoadmap(studentId, prev[studentId]).map((st) =>
+          st.stage_number === stageNumber && st.updated_at === changedAt && previous ? previous : st
+        );
+        return { ...prev, [studentId]: updated };
+      });
+
     if (isSupabaseConfigured() && supabase) {
       try {
-        const { error } = await supabase
+        const { error, status } = await supabase
           .from('consulting_progress')
           .upsert({
             student_id: studentId,
@@ -1655,14 +1678,21 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             stage_name: stageName,
             status: newStatus,
             percentage,
-            updated_at: new Date().toISOString(),
+            updated_at: changedAt,
           }, { onConflict: 'student_id,stage_number' });
-        if (error) console.error('[Supabase ERROR] Consulting progress update failed:', error);
+        if (error) {
+          rollback();
+          reportSaveFailure('Yo‘l xaritasi bosqichi', error, status);
+          return;
+        }
       } catch (err) {
-        console.error('[Supabase Exception] Consulting progress exception:', err);
+        rollback();
+        reportSaveFailure('Yo‘l xaritasi bosqichi', err);
+        return;
       }
     }
 
+    // Only once saved: the student was told about changes that never happened.
     logActivity(actorName, `Yo‘l xaritasi ${stageNumber}-bosqich yangilandi`, 'ConsultingRoadmap', studentId, null, { stageNumber, newStatus, percentage });
 
     addNotification({
@@ -1678,9 +1708,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const docNameKey = (name?: string) =>
     (name || '').toLowerCase().replace(/[‘’ʻʼ`']/g, "'").replace(/\s+/g, ' ').trim();
 
-  const getStudentDocuments = (studentId: string): DocumentItem[] => {
-    const existing = documents[studentId] || [];
-
+  /** All 14 documents for a student, from whatever rows `existing` holds. */
+  const buildDocuments = (studentId: string, existing: DocumentItem[] = []): DocumentItem[] => {
     const targetStudent = (Array.isArray(students) ? students : []).find((s) => s.id === studentId);
     const isCompletedStudent = targetStudent?.contract_status === 'Completed' || targetStudent?.notes?.includes('Koreyaga ketgan');
 
@@ -1718,6 +1747,8 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   };
 
+  const getStudentDocuments = (studentId: string): DocumentItem[] => buildDocuments(studentId, documents[studentId]);
+
   const updateDocumentStatus = async (
     studentId: string,
     docType: string,
@@ -1726,28 +1757,41 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     actorName: string = 'Konsultant',
     fileName?: string
   ) => {
+    const previous = buildDocuments(studentId, documents[studentId]).find((d) => d.doc_type === docType);
+    const changedAt = new Date().toISOString();
+
+    // Built out to all 14 first. After a sync the map holds only the rows the
+    // table has, so ticking a document with no row yet changed nothing on
+    // screen until the realtime echo arrived.
     setDocuments((prev) => {
-      const current = prev[studentId] || getStudentDocuments(studentId);
-      const updated = (Array.isArray(current) ? current : []).map((d) =>
+      const updated = buildDocuments(studentId, prev[studentId]).map((d) =>
         d.doc_type === docType
           ? {
               ...d,
               status: newStatus,
               notes,
               file_name: fileName || d.file_name || `${docType.toLowerCase().replace(/\s+/g, '_')}_file.pdf`,
-              updated_at: new Date().toISOString(),
+              updated_at: changedAt,
             }
           : d
       );
       return { ...prev, [studentId]: updated };
     });
 
+    const rollback = () =>
+      setDocuments((prev) => {
+        const updated = buildDocuments(studentId, prev[studentId]).map((d) =>
+          d.doc_type === docType && d.updated_at === changedAt && previous ? previous : d
+        );
+        return { ...prev, [studentId]: updated };
+      });
+
     if (isSupabaseConfigured() && supabase) {
       try {
         // file_url only when a file came with this change. A consultant ticking
         // a status passes none, and writing null here erased the file the
         // student had attached.
-        const { error } = await supabase
+        const { error, status } = await supabase
           .from('documents')
           .upsert({
             student_id: studentId,
@@ -1755,11 +1799,17 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             status: newStatus,
             notes: notes || null,
             ...(fileName ? { file_url: fileName } : {}),
-            updated_at: new Date().toISOString(),
+            updated_at: changedAt,
           }, { onConflict: 'student_id,doc_type' });
-        if (error) console.error('[Supabase ERROR] Document status update failed:', error);
+        if (error) {
+          rollback();
+          reportSaveFailure('Hujjat holati', error, status);
+          return;
+        }
       } catch (err) {
-        console.error('[Supabase Exception] Document status exception:', err);
+        rollback();
+        reportSaveFailure('Hujjat holati', err);
+        return;
       }
     }
 

@@ -131,9 +131,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   };
 
   const addNotification = async (item: Omit<NotificationItem, 'id' | 'created_at' | 'read'>) => {
-    let newNotif: NotificationItem = {
+    // Minted here so the local copy and the realtime echo are the same row.
+    const newNotif: NotificationItem = {
       ...item,
-      id: 'n_' + Date.now(),
+      id: crypto.randomUUID(),
       read: false,
       created_at: new Date().toISOString(),
     };
@@ -141,6 +142,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     if (isSupabaseConfigured() && supabase) {
       try {
         const dbPayload: any = {
+          id: newNotif.id,
           title: item.title,
           message: item.message,
           type: item.type || 'info',
@@ -151,12 +153,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           read: false,
         };
 
-        const { data, error } = await supabase.from('notifications').insert([dbPayload]).select();
-        if (error) {
-          console.error('[Supabase ERROR] Insert notification failed:', error);
-        } else if (data && data.length > 0) {
-          newNotif = data[0] as NotificationItem;
-        }
+        // No .select(): staff addressing a student cannot read that row back
+        // under notifications_select, and asking for it failed the insert (403).
+        const { error } = await supabase.from('notifications').insert([dbPayload]);
+        if (error) console.error('[Supabase ERROR] Insert notification failed:', error);
       } catch (err) {
         console.error('[Supabase Exception] Insert notification exception:', err);
       }

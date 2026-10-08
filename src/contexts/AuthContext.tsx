@@ -171,7 +171,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const profile = await loadProfile(session.user.id, session.user.email || '');
       if (cancelled) return;
       if (!profile) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         persist(null);
         return;
       }
@@ -180,7 +180,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const aal = await getAssuranceLevel();
       if (cancelled) return;
       if (aal.next === 'aal2' && aal.current !== 'aal2') {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         persist(null);
         return;
       }
@@ -193,6 +193,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     // Runs once on mount; `user` is intentionally not a dependency, since
     // persist() would otherwise retrigger it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /**
+   * Follow supabase-js when it drops the session - a logout elsewhere, a
+   * revoked or reused refresh token, a failed refresh. Without this the cached
+   * profile kept the user "signed in" with no token: every write went out as
+   * anon, was refused with 401, and the edit vanished on the next reload.
+   * Only SIGNED_OUT is handled; sign-in is driven by login() and verifyMfa().
+   * The callback must not call supabase.auth itself (it would deadlock).
+   */
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((event: string) => {
+      if (event !== 'SIGNED_OUT') return;
+      pendingProfile.current = null;
+      setMfaFactorId(null);
+      setMfaSetupRequired(false);
+      persist(null);
+    });
+    return () => data?.subscription?.unsubscribe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -249,7 +270,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!profile) {
         // Credential without a profile: sign back out so they are not left in
         // a half-authenticated state that shows empty screens.
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         return {
           success: false,
           error: 'Hisobingiz uchun profil topilmadi. Administratorga murojaat qiling.',
@@ -302,7 +323,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const cancelMfa = () => {
     pendingProfile.current = null;
     setMfaFactorId(null);
-    if (isSupabaseConfigured() && supabase) supabase.auth.signOut();
+    if (isSupabaseConfigured() && supabase) supabase.auth.signOut({ scope: 'local' });
   };
 
   const refreshMfaState = async () => {
@@ -312,7 +333,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
-    if (isSupabaseConfigured() && supabase) supabase.auth.signOut();
+    if (isSupabaseConfigured() && supabase) supabase.auth.signOut({ scope: 'local' });
     pendingProfile.current = null;
     setMfaFactorId(null);
     setMfaSetupRequired(false);
