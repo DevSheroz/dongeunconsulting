@@ -23,6 +23,39 @@ export const isSupabaseConfigured = (): boolean => {
 const rawUrl = getSupabaseUrl();
 const rawKey = getSupabaseAnonKey();
 
+/**
+ * Makes the session immune to a wrong computer clock.
+ *
+ * Auth responses carry `expires_at`, an absolute time on the server's clock,
+ * and supabase-js compares it with Date.now(). On a PC whose clock ran about an
+ * hour ahead (a wrong Windows time zone with the time set by hand), every new
+ * token looked expired the moment it arrived: the browser renewed it hundreds
+ * of times an hour, hit the auth rate limit (429), and supabase-js then dropped
+ * the session - logging the user out mid-task.
+ *
+ * Without `expires_at`, supabase-js computes it as Date.now() + expires_in
+ * (auth-js lib/fetch.js), so the expiry is measured on the same clock it is
+ * later checked against, however wrong that clock is. The server still
+ * enforces the real expiry; only the browser's renewal timing changes.
+ */
+const skewSafeFetch: typeof fetch = async (input, init) => {
+  const res = await fetch(input, init);
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (!res.ok || !url.includes('/auth/v1/')) return res;
+  if (!(res.headers.get('content-type') || '').includes('application/json')) return res;
+
+  const body = await res.clone().json().catch(() => null);
+  if (!body || typeof body !== 'object' || typeof body.expires_in !== 'number' || !('expires_at' in body)) {
+    return res;
+  }
+  delete body.expires_at;
+
+  const headers = new Headers(res.headers);
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  return new Response(JSON.stringify(body), { status: res.status, statusText: res.statusText, headers });
+};
+
 // Initialize client with configured URL and Key directly
 let client;
 if (rawUrl && rawKey) {
@@ -34,6 +67,7 @@ if (rawUrl && rawKey) {
         detectSessionInUrl: true,
         storageKey: 'dongeun_supabase_auth_token',
       },
+      global: { fetch: skewSafeFetch },
     });
   } catch (e) {
     console.warn('Supabase client initialization warning:', e);
