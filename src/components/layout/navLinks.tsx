@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Kanban, FileText, CreditCard, GraduationCap, Activity, Award, BookOpen, Building2, DollarSign, Landmark, UserCheck, User as UserIcon, Bell, BrainCircuit, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Users, Kanban, FileText, CreditCard, GraduationCap, Activity, Award, BookOpen, Building2, DollarSign, Landmark, UserCheck, User as UserIcon, Bell, BrainCircuit, ShieldCheck, LifeBuoy } from 'lucide-react';
 import { UserRole } from '../../types';
 
 /**
@@ -89,6 +89,7 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
           { to: '/director/reports', label: 'Moliya & Tushumlar', icon: DollarSign },
           { to: '/admin/tariffs', label: 'Tariflar', icon: Award },
           { to: '/admin/activity', label: 'Faoliyat jurnali', icon: Activity },
+          { to: '/admin/requests', label: 'Murojaatlar', icon: LifeBuoy },
           { to: '/admin/settings', label: 'Xavfsizlik', icon: ShieldCheck },
         ];
       default:

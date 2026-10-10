@@ -60,6 +60,7 @@ begin
      where schemaname = 'public'
         or (schemaname = 'storage' and tablename = 'objects'
             and (policyname like 'documents\_%' or policyname like 'avatars\_%'
+                 or policyname like 'support\_%'
                  or policyname like 'Public %'))
   loop
     execute format('drop policy if exists %I on %I.%I', p.policyname, p.schemaname, p.tablename);
@@ -168,7 +169,7 @@ begin
     'consulting_progress','documents','follow_ups','notifications',
     'activity_logs','universities','tariffs','tariff_packages','sales_scripts',
     'university_flashcards','quiz_questions','quiz_progress','kanban_columns',
-    'tariff_requests','groups','expenses'
+    'tariff_requests','groups','expenses','support_requests'
   ] loop
     execute format('alter table public.%I enable row level security', t);
   end loop;
@@ -548,6 +549,36 @@ create policy avatars_storage_delete on storage.objects
   );
 
 -- ---------------------------------------------------------------------
+-- 11b. HELP DESK - only ADMIN reads and closes reports. Nobody inserts
+-- through the API: the help-desk Edge Function writes each row with the
+-- sender taken from the JWT, then posts it to Telegram.
+-- ---------------------------------------------------------------------
+create policy support_requests_admin_select on public.support_requests
+  for select to authenticated using (public.is_admin());
+create policy support_requests_admin_update on public.support_requests
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Screenshots attached to a report: anyone signed in uploads into their own
+-- "<user_id>/" folder; only ADMIN reads them. No update or delete - a report's
+-- picture is evidence, like the report itself.
+update storage.buckets
+   set public = false,
+       file_size_limit = 5242880,
+       allowed_mime_types = array['image/jpeg','image/png','image/webp']
+ where id = 'support';
+
+create policy support_storage_insert on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'support'
+    and public.auth_role() is not null
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+create policy support_storage_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'support' and public.is_admin());
+
+-- ---------------------------------------------------------------------
 -- 12. GRANTS
 --
 -- RLS filters rows; grants decide whether a role may reach the table at all.
@@ -566,6 +597,11 @@ grant update (username, email, full_name, phone, avatar_url, specialization, upd
 
 -- Audit log: insert and read only.
 revoke update, delete on public.activity_logs from authenticated;
+
+-- Help desk: read, and mark resolved. No insert or delete (see 11b).
+revoke insert, update, delete on public.support_requests from authenticated;
+grant select on public.support_requests to authenticated;
+grant update (status, resolved_at) on public.support_requests to authenticated;
 
 -- rls_auto_enable() is a dashboard-created event-trigger helper. It was
 -- callable by anyone via /rest/v1/rpc/rls_auto_enable.

@@ -9,6 +9,11 @@ interface ModalProps {
   title: React.ReactNode;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | '5xl' | '1028px';
+  /**
+   * False while something must finish (a request in flight): the X is
+   * disabled, and Escape and backdrop clicks are ignored.
+   */
+  dismissible?: boolean;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -17,10 +22,15 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   children,
   maxWidth = 'lg',
+  dismissible = true,
 }) => {
+  const requestClose = () => {
+    if (dismissible) onClose();
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && dismissible) onClose();
     };
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -30,7 +40,7 @@ export const Modal: React.FC<ModalProps> = ({
       document.body.style.overflow = 'unset';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, dismissible]);
 
   // Stays mounted for the length of the exit animation after isOpen turns
   // false, so closing fades out instead of vanishing. Callers that unmount the
@@ -76,7 +86,7 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Backdrop */}
       <div
         className={`fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[99998] ${leaving ? 'de-fade-out' : 'animate-fade-in'}`}
-        onClick={onClose}
+        onClick={requestClose}
       />
 
       <div className="flex min-h-full items-center justify-center p-3 sm:p-6 py-6 z-[99999] relative">
@@ -91,9 +101,11 @@ export const Modal: React.FC<ModalProps> = ({
               </h3>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
+                disabled={!dismissible}
                 aria-label="Yopish"
-                className="rounded-xl p-2 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 transition-colors active:scale-95"
+                title={dismissible ? undefined : 'Yuborish tugashini kuting'}
+                className="rounded-xl p-2 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 transition-[color,background-color,opacity] active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -101,7 +113,8 @@ export const Modal: React.FC<ModalProps> = ({
           ) : (
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
+              disabled={!dismissible}
               className="absolute top-4 right-4 z-20 rounded-full p-2 bg-black/30 text-white/80 hover:bg-black/60 hover:text-white transition-all backdrop-blur-xs shadow-lg"
               title="Yopish"
             >

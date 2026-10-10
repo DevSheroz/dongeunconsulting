@@ -593,3 +593,54 @@ END $$;
 -- form recorded them from the start, but there was no column, so addLead and
 -- updateLead dropped them and they vanished on the next sync.
 ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS call_attempts JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+-- Help desk ("Yordam" in the top bar): a signed-in user reports a problem and
+-- the admins are told on Telegram. Rows are written only by the help-desk
+-- Edge Function, which stamps the sender from the JWT; the API has no insert
+-- path, so a report cannot be filed under someone else's name.
+CREATE TABLE IF NOT EXISTS public.support_requests (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
+    user_name TEXT,
+    user_role TEXT,
+    area TEXT NOT NULL CHECK (area IN ('students','roadmap','documents','payments','leads','tariffs','profile','login','other')),
+    message TEXT NOT NULL CHECK (char_length(message) BETWEEN 1 AND 500),
+    page TEXT CHECK (char_length(page) <= 300),
+    user_agent TEXT CHECK (char_length(user_agent) <= 500),
+    status TEXT NOT NULL DEFAULT 'Yangi' CHECK (status IN ('Yangi', 'Hal qilindi')),
+    telegram_sent_at TIMESTAMPTZ,
+    resolved_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_support_requests_created ON public.support_requests(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_support_requests_user ON public.support_requests(user_id, created_at DESC);
+ALTER TABLE public.support_requests ENABLE ROW LEVEL SECURITY;
+-- Live list on /admin/requests. Added here, not in the realtime loop above,
+-- because that loop runs before this table exists on a fresh install.
+DO $$
+BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.support_requests;
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END $$;
+
+-- Help desk screenshot: an optional image attached to a report. The file lives
+-- in the private "support" bucket under "<user_id>/<file>"; the row keeps the
+-- path only, never the image.
+ALTER TABLE public.support_requests ADD COLUMN IF NOT EXISTS screenshot_path TEXT;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_requests_screenshot_not_inline') THEN
+        ALTER TABLE public.support_requests ADD CONSTRAINT support_requests_screenshot_not_inline
+            CHECK (screenshot_path IS NULL OR screenshot_path !~* '^(data|blob):');
+    END IF;
+END $$;
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('support', 'support', false, 5242880, ARRAY['image/jpeg','image/png','image/webp'])
+ON CONFLICT (id) DO NOTHING;
+
+-- The 10-character minimum on a report was dropped (2026-10-10): a short note
+-- plus a screenshot is often enough. Still not empty, still at most 500.
+ALTER TABLE public.support_requests DROP CONSTRAINT IF EXISTS support_requests_message_check;
+ALTER TABLE public.support_requests ADD CONSTRAINT support_requests_message_check
+    CHECK (char_length(message) BETWEEN 1 AND 500);

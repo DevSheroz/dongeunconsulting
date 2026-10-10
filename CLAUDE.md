@@ -113,7 +113,9 @@ may write to `auth.users` and it must never reach a browser:
   password field only rewrites a local record while the real credential stays
   as it was.
 
-All three verify the caller is an ADMIN. `ALLOWED_ROLES` in
+All three verify the caller is an ADMIN.
+
+The help desk ("Yordam" in the top bar, `src/components/layout/admin/HelpDesk.tsx`) goes through `help-desk`: it saves a `support_requests` row stamped with the caller from the JWT (the API has no insert path; ADMIN reads and resolves) and posts it to Telegram. Secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_IDS` (comma-separated; each recipient must have pressed Start on the bot). A Telegram failure still saves the row. An optional screenshot is uploaded by the browser to the private `support` bucket under `<user_id>/` (only ADMIN reads it); the function checks the path is the caller's own, stores it in `screenshot_path`, and sends it to Telegram as a reply photo. Admins handle reports on `/admin/requests` (Murojaatlar). `ALLOWED_ROLES` in
 `create-staff-user` and the `users_role_check` constraint both exclude
 `BOSH_RAHBAR` and `RAHBAR`, so those two roles cannot be provisioned even
 though `UserRole` carries them; `PROVISIONABLE_ROLES` in `src/lib/supabase.ts`

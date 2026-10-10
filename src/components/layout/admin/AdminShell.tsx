@@ -9,6 +9,7 @@ import { useTheme } from '../../../lib/theme';
 import { cleanNotificationTitle, notificationLook, timeAgo } from '../../../utils/notifications';
 import { AdminShellContext, initials } from './adminUi';
 import { AdminSidebar } from './AdminSidebar';
+import { HelpDeskButton } from './HelpDesk';
 import { MaintenanceBanner, MaintenanceStrip, MaintenanceToggle, useMaintenanceNotice } from './MaintenanceNotice';
 import logoEmblem from '../../../assets/logo-emblem.png';
 import logoShield from '../../../assets/logo-shield.webp';
@@ -272,6 +273,7 @@ export const AdminShell: React.FC = () => {
                 onToggle={notice.toggle}
               />
             )}
+            <HelpDeskButton />
             <ThemeToggle />
             <Notifications />
 

@@ -16,6 +16,7 @@ import { UniversitiesPage } from './pages/admin/UniversitiesPage';
 import { EmployeesPage } from './pages/admin/EmployeesPage';
 import { AdminTariffsPage } from './pages/admin/AdminTariffsPage';
 import { AdminActivityPage } from './pages/admin/AdminActivityPage';
+import { AdminRequestsPage } from './pages/admin/AdminRequestsPage';
 import { AdminSecurityPage } from './pages/admin/AdminSecurityPage';
 import { TariffMatrix } from './components/finance/TariffMatrix';
 import { KdbBankInfoPage } from './pages/kdb/KdbBankInfoPage';
@@ -124,6 +125,7 @@ export const App: React.FC = () => {
                 <Route path="/admin/users" element={<Navigate to="/admin/employees" replace />} />
                 <Route path="/admin/tariffs" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminTariffsPage /></ProtectedRoute>} />
                 <Route path="/admin/activity" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminActivityPage /></ProtectedRoute>} />
+                <Route path="/admin/requests" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminRequestsPage /></ProtectedRoute>} />
                 <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminSecurityPage /></ProtectedRoute>} />
                 <Route path="/admin/universities" element={<ProtectedRoute allowedRoles={['ADMIN']}><UniversitiesPage /></ProtectedRoute>} />
               </Route>
