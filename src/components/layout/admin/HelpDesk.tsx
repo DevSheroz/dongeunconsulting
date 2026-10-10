@@ -14,6 +14,7 @@ import {
   submitHelpRequest,
 } from '../../../lib/helpDesk';
 import { roleBadgeClass, ui } from './adminUi';
+import { OPEN_HELP_DESK_EVENT } from '../../../lib/announcements';
 
 /**
  * "Yordam" in the top bar. Opens a short report to the admins: where the
@@ -22,6 +23,14 @@ import { roleBadgeClass, ui } from './adminUi';
  */
 export const HelpDeskButton: React.FC = () => {
   const [open, setOpen] = useState(false);
+
+  // Opened from elsewhere too - the announcement card's "Sinab ko‘rish".
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_HELP_DESK_EVENT, show);
+    return () => window.removeEventListener(OPEN_HELP_DESK_EVENT, show);
+  }, []);
+
   return (
     <>
       <button

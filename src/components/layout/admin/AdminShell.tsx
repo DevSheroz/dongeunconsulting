@@ -10,6 +10,7 @@ import { cleanNotificationTitle, notificationLook, timeAgo } from '../../../util
 import { AdminShellContext, initials } from './adminUi';
 import { AdminSidebar } from './AdminSidebar';
 import { HelpDeskButton } from './HelpDesk';
+import { AnnouncementCard } from './AnnouncementCard';
 import { MaintenanceBanner, MaintenanceStrip, MaintenanceToggle, useMaintenanceNotice } from './MaintenanceNotice';
 import logoEmblem from '../../../assets/logo-emblem.png';
 import logoShield from '../../../assets/logo-shield.webp';
@@ -308,6 +309,8 @@ export const AdminShell: React.FC = () => {
 
         {showNotice && <MaintenanceStrip missedMonth={notice.missedMonth} />}
       </div>
+
+      <AnnouncementCard raised={showNotice} />
 
     </div>
   );

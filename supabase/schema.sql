@@ -644,3 +644,15 @@ ON CONFLICT (id) DO NOTHING;
 ALTER TABLE public.support_requests DROP CONSTRAINT IF EXISTS support_requests_message_check;
 ALTER TABLE public.support_requests ADD CONSTRAINT support_requests_message_check
     CHECK (char_length(message) BETWEEN 1 AND 500);
+
+-- One-time announcement cards (bottom-left, src/lib/announcements.ts). The
+-- cards themselves live in code; a row here means "this user closed this
+-- card", so it never shows again on any device. Kept out of localStorage per
+-- CLAUDE.md: a browser-held flag would reappear on every other device.
+CREATE TABLE IF NOT EXISTS public.announcement_dismissals (
+    user_id UUID NOT NULL DEFAULT auth.uid() REFERENCES public.users(id) ON DELETE CASCADE,
+    announcement_id TEXT NOT NULL CHECK (char_length(announcement_id) BETWEEN 1 AND 100),
+    dismissed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, announcement_id)
+);
+ALTER TABLE public.announcement_dismissals ENABLE ROW LEVEL SECURITY;

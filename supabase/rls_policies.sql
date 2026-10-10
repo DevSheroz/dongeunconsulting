@@ -169,7 +169,7 @@ begin
     'consulting_progress','documents','follow_ups','notifications',
     'activity_logs','universities','tariffs','tariff_packages','sales_scripts',
     'university_flashcards','quiz_questions','quiz_progress','kanban_columns',
-    'tariff_requests','groups','expenses','support_requests'
+    'tariff_requests','groups','expenses','support_requests','announcement_dismissals'
   ] loop
     execute format('alter table public.%I enable row level security', t);
   end loop;
@@ -579,6 +579,15 @@ create policy support_storage_select on storage.objects
   using (bucket_id = 'support' and public.is_admin());
 
 -- ---------------------------------------------------------------------
+-- 11c. ANNOUNCEMENT CARDS - each user reads and records only their own
+-- "closed" marks. No update or delete: a closed card stays closed.
+-- ---------------------------------------------------------------------
+create policy announcement_dismissals_own_select on public.announcement_dismissals
+  for select to authenticated using (user_id = (select auth.uid()));
+create policy announcement_dismissals_own_insert on public.announcement_dismissals
+  for insert to authenticated with check (user_id = (select auth.uid()));
+
+-- ---------------------------------------------------------------------
 -- 12. GRANTS
 --
 -- RLS filters rows; grants decide whether a role may reach the table at all.
@@ -602,6 +611,10 @@ revoke update, delete on public.activity_logs from authenticated;
 revoke insert, update, delete on public.support_requests from authenticated;
 grant select on public.support_requests to authenticated;
 grant update (status, resolved_at) on public.support_requests to authenticated;
+
+-- Announcement cards: see and add your own marks only (see 11c).
+revoke update, delete on public.announcement_dismissals from authenticated;
+grant select, insert on public.announcement_dismissals to authenticated;
 
 -- rls_auto_enable() is a dashboard-created event-trigger helper. It was
 -- callable by anyone via /rest/v1/rpc/rls_auto_enable.
