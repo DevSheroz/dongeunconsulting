@@ -147,6 +147,11 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         ...editForm,
         updated_at: new Date().toISOString(),
       } as Student;
+      // A retyped university name no longer matches the ids chosen on the
+      // lead; drop them so the student cabinet goes by the new name.
+      if ((editForm.desired_university || '') !== (student.desired_university || '')) {
+        updatedStudentRecord.desired_university_ids = [];
+      }
 
       if (updateStudent) {
         await updateStudent(updatedStudentRecord, user?.full_name || 'Xodim');

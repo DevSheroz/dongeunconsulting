@@ -217,6 +217,12 @@ export interface Student {
   ielts_score: string;
   education?: string;
   desired_university?: string;
+  /**
+   * Every chosen university as a catalogue id, copied from the lead at
+   * conversion. Emptied when staff retype desired_university, so the two never
+   * disagree; the student cabinet then falls back to matching the name.
+   */
+  desired_university_ids?: string[];
   desired_major?: string;
   program: string;
   consultant_id?: string;

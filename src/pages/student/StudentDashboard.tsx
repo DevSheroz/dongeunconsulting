@@ -10,7 +10,10 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { initials, ui } from '../../components/layout/admin/adminUi';
 import {
   ArrowRight,
+  BedDouble,
+  Building2,
   Camera,
+  Check,
   CircleDashed,
   Clock,
   CreditCard,
@@ -19,13 +22,15 @@ import {
   GraduationCap,
   Layers,
   Loader2,
+  MapPin,
   Receipt,
   RefreshCw,
   UserRound,
 } from 'lucide-react';
 import { formatCurrency, formatDate, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
 import { uploadAvatarFile, getSignedAvatarUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
-import { Contract, DocumentItem, Payment, RoadmapStage, Student } from '../../types';
+import { fetchUniversities } from '../../lib/universities';
+import { Contract, DocumentItem, Payment, RoadmapStage, Student, UniversityItem } from '../../types';
 
 const VISA_PORTAL_URL = 'https://www.visa.go.kr/openPage.do?MENU_ID=10301';
 
@@ -244,6 +249,8 @@ export const StudentDashboard: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-5">
+          <UniversityCard student={currentStudent} />
+
           {/* Where they are now */}
           <section className={ui.card}>
             <div className={ui.cardHeader}>
@@ -458,6 +465,245 @@ const ProfileCard: React.FC<{ student: Student; displayName: string }> = ({ stud
           </div>
         )}
       </dl>
+    </section>
+  );
+};
+
+const CATEGORY_LABELS: Record<UniversityItem['category'], string> = {
+  BAKALAVRIAT: 'Bakalavriat',
+  KOLLEJ: 'Kollej',
+  MAGISTRATURA: 'Magistratura',
+};
+
+const REQUIREMENT_PREVIEW = 5;
+
+/** The catalogue level a programme name points at, e.g. "KASBIY TA’LIM - TOPIK 2" -> KOLLEJ. */
+const categoryForProgram = (program?: string): UniversityItem['category'] | null => {
+  const p = (program || '').toUpperCase();
+  if (p.includes('MAGISTR')) return 'MAGISTRATURA';
+  if (p.includes('KASBIY') || p.includes('KOLLEJ')) return 'KOLLEJ';
+  if (p.includes('BAKALAVR')) return 'BAKALAVRIAT';
+  return null;
+};
+
+/**
+ * The student's chosen universities, resolved against the catalogue. Ids come
+ * from the lead; students converted before they were copied, or whose
+ * university staff retyped, have only a name, which is matched instead - by
+ * programme level where the same name is listed twice.
+ */
+const resolveUniversities = (student: Student, catalogue: UniversityItem[]): UniversityItem[] => {
+  const ids = Array.isArray(student.desired_university_ids) ? student.desired_university_ids : [];
+  const byId = ids
+    .map((id) => catalogue.find((u) => u.id === id))
+    .filter((u): u is UniversityItem => !!u);
+  if (byId.length > 0) return byId;
+
+  const name = (student.desired_university || '').trim().toUpperCase();
+  if (!name) return [];
+  const matches = catalogue.filter((u) => (u.name || '').trim().toUpperCase() === name);
+  const level = categoryForProgram(student.program);
+  return [matches.find((u) => u.category === level) || matches[0]].filter((u): u is UniversityItem => !!u);
+};
+
+/** Where they are applying: the catalogue details of each chosen university. */
+const UniversityCard: React.FC<{ student: Student }> = ({ student }) => {
+  const [catalogue, setCatalogue] = useState<UniversityItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [showAllRequirements, setShowAllRequirements] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchUniversities().then((rows) => {
+      if (cancelled) return;
+      setCatalogue(rows);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const chosen = resolveUniversities(student, catalogue);
+  const active = chosen.find((u) => u.id === activeId) || chosen[0] || null;
+  const major = (student.desired_major || '').trim().toLowerCase();
+
+  const header = (
+    <div className={ui.cardHeader}>
+      <div>
+        <h3 className={ui.cardTitle}>Universitetim</h3>
+        <p className={ui.cardSubtitle}>
+          {chosen.length > 1 ? `${chosen.length} ta universitetga hujjat topshirilmoqda` : 'Siz tanlagan universitet'}
+        </p>
+      </div>
+      <Link to="/student/universities" className={`${ui.secondaryButton} group`}>
+        Barcha universitetlar
+        <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+      </Link>
+    </div>
+  );
+
+  if (loading) {
+    return (
+      <section className={ui.card}>
+        {header}
+        <div className="flex items-center gap-2 px-5 py-6 text-[13px] text-slate-500">
+          <Loader2 className="h-4 w-4 animate-spin text-brand" />
+          Yuklanmoqda…
+        </div>
+      </section>
+    );
+  }
+
+  // Chosen by name, but no longer (or never) in the catalogue: show the name.
+  if (!active) {
+    return (
+      <section className={ui.card}>
+        {header}
+        <div className="flex items-start gap-4 p-5">
+          <span className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-2xl bg-brand-tint text-brand">
+            <Building2 className="h-6 w-6" />
+          </span>
+          {student.desired_university ? (
+            <div className="min-w-0">
+              <p className="text-[17px] font-bold leading-snug">{student.desired_university}</p>
+              <p className="mt-0.5 text-[13px] text-slate-500">Batafsil ma’lumot uchun konsultantingizga murojaat qiling.</p>
+            </div>
+          ) : (
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold">Universitet hali tanlanmagan</p>
+              <p className="mt-0.5 text-[13px] text-slate-500">Konsultantingiz bilan birga tanlaysiz; tanlangach shu yerda ko‘rinadi.</p>
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  const majors = Array.isArray(active.majors) ? active.majors : [];
+  const requirements = Array.isArray(active.requirements) ? active.requirements : [];
+
+  return (
+    <section className={ui.card}>
+      {header}
+
+      {chosen.length > 1 && (
+        <div className="flex flex-wrap gap-1.5 border-b border-line-soft px-5 py-3" role="tablist" aria-label="Tanlangan universitetlar">
+          {chosen.map((u, i) => {
+            const isActive = u.id === active.id;
+            return (
+              <button
+                key={u.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => {
+                  setActiveId(u.id);
+                  setShowAllRequirements(false);
+                }}
+                className={`inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.97] focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 ${
+                  isActive ? 'bg-brand text-white' : 'bg-mist text-slate-700 hover:bg-line-soft'
+                }`}
+              >
+                <span className={`tabular-nums ${isActive ? 'text-white/70' : 'text-slate-400'}`}>{i + 1}</span>
+                <span className="truncate">{u.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div key={active.id} className="de-swap space-y-5 p-5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[12px] font-semibold text-brand">{CATEGORY_LABELS[active.category] || active.category}</span>
+            {active.eVisaAvailable && (
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">E-VISA</span>
+            )}
+            {active.telexVisaAvailable && (
+              <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-600/20">Telex</span>
+            )}
+          </div>
+          <p className="mt-1 text-[17px] font-bold leading-snug">{active.name}</p>
+          {active.koreanName && <p className="text-[13px] text-slate-500">{active.koreanName}</p>}
+          {active.location && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-slate-600">
+              <MapPin className="h-4 w-4 flex-shrink-0 text-slate-400" />
+              {active.location}
+            </p>
+          )}
+        </div>
+
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[
+            ['Kontrakt', active.tuitionDisplay, 'text-brand'],
+            ['Hujjat badali', active.applicationFeeDisplay, ''],
+            ['Yosh chegarasi', active.ageLimitDisplay, ''],
+          ].map(([k, v, tone]) => (
+            <div key={k} className="rounded-xl bg-canvas px-4 py-3">
+              <dt className="text-[12px] text-slate-500">{k}</dt>
+              <dd className={`mt-0.5 text-[15px] font-bold tabular-nums ${tone}`}>{v || '-'}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {majors.length > 0 && (
+          <div>
+            <h4 className="mb-2 text-[13px] font-bold">Yo‘nalishlar</h4>
+            <div className="flex flex-wrap gap-1.5">
+              {majors.map((m, i) => {
+                const mine = !!major && m.toLowerCase().includes(major);
+                return (
+                  <span
+                    key={i}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium ${
+                      mine ? 'bg-brand text-white' : 'bg-mist text-slate-700'
+                    }`}
+                  >
+                    {mine && <Check className="h-3.5 w-3.5" />}
+                    {m}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {requirements.length > 0 && (
+          <div>
+            <h4 className="mb-2 text-[13px] font-bold">Kirish uchun hujjatlar</h4>
+            <ul className="space-y-1.5">
+              {(showAllRequirements ? requirements : requirements.slice(0, REQUIREMENT_PREVIEW)).map((r, i) => (
+                <li key={i} className={`flex items-start gap-2 text-[13px] text-slate-700 ${i >= REQUIREMENT_PREVIEW ? 'de-enter' : ''}`}>
+                  <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600" />
+                  <span className="min-w-0">{r}</span>
+                </li>
+              ))}
+            </ul>
+            {requirements.length > REQUIREMENT_PREVIEW && (
+              <button
+                type="button"
+                onClick={() => setShowAllRequirements((v) => !v)}
+                aria-expanded={showAllRequirements}
+                className="mt-2 cursor-pointer text-[13px] font-semibold text-brand hover:underline focus:outline-none focus-visible:underline"
+              >
+                {showAllRequirements ? 'Qisqartirish' : `va yana ${requirements.length - REQUIREMENT_PREVIEW} ta`}
+              </button>
+            )}
+          </div>
+        )}
+
+        {active.dormitoryInfo && active.dormitoryInfo !== 'Ma’lumot kiritilmagan' && (
+          <p className="flex items-start gap-2 rounded-xl bg-canvas px-4 py-3 text-[13px] leading-relaxed text-slate-700">
+            <BedDouble className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand" />
+            <span className="min-w-0">
+              <span className="font-semibold text-ink">Yotoqxona: </span>
+              {active.dormitoryInfo}
+            </span>
+          </p>
+        )}
+      </div>
     </section>
   );
 };

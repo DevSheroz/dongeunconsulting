@@ -656,3 +656,18 @@ CREATE TABLE IF NOT EXISTS public.announcement_dismissals (
     PRIMARY KEY (user_id, announcement_id)
 );
 ALTER TABLE public.announcement_dismissals ENABLE ROW LEVEL SECURITY;
+
+-- A student's chosen universities as catalogue ids (universities.id), copied
+-- from the lead at conversion (2026-10-24) so the student cabinet can show
+-- them. desired_university keeps the first choice's name, but a name alone is
+-- ambiguous: three are listed twice, once per programme level.
+ALTER TABLE public.students ADD COLUMN IF NOT EXISTS desired_university_ids JSONB NOT NULL DEFAULT '[]'::jsonb;
+-- Backfill students converted before the column existed. Only empty rows are
+-- touched, so re-running this is harmless.
+UPDATE public.students s
+SET desired_university_ids = l.desired_university_ids
+FROM public.leads l
+WHERE l.id = s.lead_id
+  AND s.desired_university_ids = '[]'::jsonb
+  AND jsonb_typeof(l.desired_university_ids) = 'array'
+  AND l.desired_university_ids <> '[]'::jsonb;

@@ -1189,10 +1189,48 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           })
           .eq('id', leadId);
         if (error) console.error('[Supabase Sync ERROR] Failed to update lead:', error);
+        else await syncChoicesToStudent(target, updated);
       } catch (err) {
         console.error('Lead update exception:', err);
       }
     }
+  };
+
+  /**
+   * The student row takes a copy of the lead's university and major choices
+   * at conversion, and the student cabinet reads that copy (a student cannot
+   * read leads). A later edit of the lead never reached it, so universities
+   * added afterwards were missing there. Only fields this edit changed are
+   * passed on, so a change staff made on the student itself is not undone by
+   * an unrelated lead edit.
+   */
+  const syncChoicesToStudent = async (before: Lead, after: Lead) => {
+    if (!supabase) return;
+    const sameIds = JSON.stringify(before.desired_university_ids || []) === JSON.stringify(after.desired_university_ids || []);
+    const row: Record<string, unknown> = {};
+    if (!sameIds || (before.desired_university || '') !== (after.desired_university || '')) {
+      row.desired_university = after.desired_university || null;
+      row.desired_university_ids = after.desired_university_ids || [];
+    }
+    if ((before.desired_major || '') !== (after.desired_major || '')) {
+      row.desired_major = after.desired_major || null;
+    }
+    if (Object.keys(row).length === 0) return;
+    // Local state keeps undefined where the row has null.
+    const patch = Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v ?? undefined])) as Partial<Student>;
+
+    const { data, error } = await supabase
+      .from('students')
+      .update({ ...row, updated_at: new Date().toISOString() })
+      .eq('lead_id', after.id)
+      .select('id');
+    if (error) {
+      console.error('[Supabase Sync ERROR] Talabaga universitetlar o‘tkazilmadi:', error);
+      return;
+    }
+    const ids = new Set((data || []).map((r: { id: string }) => r.id));
+    if (ids.size === 0) return;
+    setStudents((prev) => (Array.isArray(prev) ? prev : []).map((s) => (ids.has(s.id) ? { ...s, ...patch } : s)));
   };
 
   const deleteLead = async (leadId: string, actorName: string = 'Xodim') => {
@@ -1344,8 +1382,43 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
 
     if (isSupabaseConfigured()) {
-      // 1. Insert student in Supabase
+      /**
+       * 1. The login comes first. A taken email or username stops the
+       * conversion here, before any row is written - it used to save the
+       * student and contract anyway and leave a student with no way to sign
+       * in. The order matters: CALL_CENTER may not delete students, so a
+       * student saved first could not be rolled back, while a STUDENT
+       * account can be (delete-staff-user).
+       */
+      let createdUserId: string | null = null;
+      if (customEmail) {
+        const created = await createStaffUser({
+          email: customEmail,
+          full_name: `${lead.first_name} ${lead.last_name}`,
+          role: 'STUDENT',
+          username,
+          phone: lead.phone,
+          password,
+        });
+        if (!created.success || !created.user) {
+          console.error('[convertLeadToStudent] Hisob yaratilmadi:', created.error);
+          const raw = created.error || '';
+          const reason = raw.includes('users_username_key')
+            ? `"${username}" logini band - boshqa login kiriting.`
+            : /already been registered|users_email_key|email_exists/i.test(raw)
+            ? `${customEmail} bilan hisob allaqachon mavjud - boshqa email kiriting.`
+            : `Kirish hisobi yaratilmadi: ${raw || 'noma’lum xatolik'}.`;
+          return { student: null, accountCreated: false, accountError: reason };
+        }
+        createdUserId = created.user.id;
+        accountCreated = true;
+      } else {
+        accountError = 'Email kiritilmagan, shuning uchun kirish hisobi yaratilmadi.';
+      }
+
+      // 2. Insert student in Supabase, linked to that login
       const studentPayload: any = {
+        user_id: createdUserId,
         student_code: studentCode,
         lead_id: lead.id,
         full_name: `${lead.first_name} ${lead.last_name}`,
@@ -1356,6 +1429,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         ska_level: lead.ska_level || 'Yo‘q',
         ielts_score: lead.ielts_score || 'Yo‘q',
         desired_university: lead.desired_university || null,
+        desired_university_ids: Array.isArray(lead.desired_university_ids) ? lead.desired_university_ids : [],
         desired_major: lead.desired_major || null,
         program: lead.interested_program,
         consultant_id: actingConsultant?.id || null,
@@ -1379,13 +1453,15 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         // retry. It used to be marked converted first and then carry on with a
         // browser-only student whose contract could never save.
         console.error('[Supabase Sync ERROR] Failed to insert student into public.students:', stErr);
+        // Don't leave a login behind for a student who was never saved.
+        if (createdUserId) await deleteStaffUser(createdUserId);
         return {
           student: null,
           accountCreated: false,
           accountError: `Talaba saqlanmadi: ${stErr?.message || 'ruxsat yo‘q'}`,
         };
       } else {
-        // 2. Only now is the lead converted.
+        // 3. Only now is the lead converted.
         const { error: leadErr } = await supabase
           .from('leads')
           .update({ status: 'Talabaga Aylantirildi', updated_at: new Date().toISOString() })
@@ -1393,32 +1469,6 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         if (leadErr) console.error('[Supabase Sync ERROR] Lead status update failed:', leadErr);
 
         newStudent = stData[0] as Student;
-
-        /**
-         * A student needs a real credential, not a "Parol:" line in a notes
-         * field. createStaffUser creates the auth.users row and the
-         * public.users profile, and links this students row to it - without
-         * which the student can log in but RLS shows them nothing.
-         */
-        if (customEmail) {
-          const created = await createStaffUser({
-            email: customEmail,
-            full_name: newStudent.full_name,
-            role: 'STUDENT',
-            username,
-            phone: lead.phone,
-            password,
-            student_id: newStudent.id,
-          });
-          if (created.success) {
-            accountCreated = true;
-          } else {
-            console.error('[convertLeadToStudent] Hisob yaratilmadi:', created.error);
-            accountError = created.error || 'Kirish hisobini yaratib bo‘lmadi.';
-          }
-        } else {
-          accountError = 'Email kiritilmagan, shuning uchun kirish hisobi yaratilmadi.';
-        }
       }
     }
 
@@ -1589,6 +1639,11 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             ska_level: updatedStudent.ska_level || 'Yo‘q',
             ielts_score: updatedStudent.ielts_score,
             desired_university: updatedStudent.desired_university || null,
+            // Only sent when the caller set it, so an older record cannot
+            // wipe the student's choices.
+            ...(Array.isArray(updatedStudent.desired_university_ids)
+              ? { desired_university_ids: updatedStudent.desired_university_ids }
+              : {}),
             desired_major: updatedStudent.desired_major || null,
             program: updatedStudent.program,
             // Decides who may delete this student, so it has to reach the row.
