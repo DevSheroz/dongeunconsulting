@@ -39,6 +39,14 @@ export const ANNOUNCEMENTS: Announcement[] = [
     action: () => window.dispatchEvent(new Event(OPEN_HELP_DESK_EVENT)),
     roles: STAFF,
   },
+  {
+    id: 'lead-student-sync-2026-10',
+    title: 'Yangi: talaba universitetlari',
+    text: 'Endi talaba kabinetida o‘zi tanlagan universitetlar ham ko‘rinadi.',
+    actionLabel: 'Tushunarli',
+    action: () => {},
+    roles: STAFF,
+  },
 ];
 
 /** Ids this user has closed, or null when they could not be read. */
