@@ -5,6 +5,7 @@ import { roleBadgeClass, ui } from '../../components/layout/admin/adminUi';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { describeUserAgent, helpAreaOption } from '../../lib/helpDesk';
 import { timeAgo } from '../../utils/notifications';
+import { formatDate } from '../../utils/formatters';
 import { useFreshIds } from '../../hooks/useFreshIds';
 
 /** A support_requests row. Only ADMIN can read these (RLS). */
@@ -75,8 +76,7 @@ const TABS: { id: Tab; label: string }[] = [
 /** Plenty for years of reports; the list is read whole and filtered here. */
 const LIMIT = 500;
 
-const fullDate = (iso: string) =>
-  new Date(iso).toLocaleString('uz-UZ', { dateStyle: 'medium', timeStyle: 'short' });
+const fullDate = (iso: string) => formatDate(iso);
 
 /**
  * /admin/requests - the help desk reports sent from "Yordam" in the top bar.

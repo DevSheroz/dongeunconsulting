@@ -8,20 +8,26 @@ export const formatCurrency = (amount: number, currency: string = 'USD'): string
   }).format(amount);
 };
 
+export const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentyabr', 'oktabr', 'noyabr', 'dekabr'];
+
+/**
+ * "4-noyabr 2026, 21:58", or "4-noyabr 2026" for a date with no time, such as a
+ * birthday. Built by hand because browsers have no Uzbek month names and
+ * Intl's 'uz-UZ' printed "2026 M11 4". A bare date is read as a local one:
+ * new Date('2000-01-01') means midnight UTC, which adds a time that was never
+ * entered and can land on the wrong day.
+ */
 export const formatDate = (dateString?: string): string => {
   if (!dateString) return 'Kiritilmagan';
-  try {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat('uz-UZ', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(date);
-  } catch {
-    return dateString;
-  }
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+  const date = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(dateString);
+  if (Number.isNaN(date.getTime())) return dateString;
+  const day = `${date.getDate()}-${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  if (dateOnly) return day;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${day}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
 export const getLeadStatusBadgeColor = (status: LeadStatus): string => {
