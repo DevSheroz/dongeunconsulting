@@ -47,6 +47,14 @@ export const ANNOUNCEMENTS: Announcement[] = [
     action: () => {},
     roles: STAFF,
   },
+  {
+    id: 'lead-card-dates-2026-11',
+    title: 'Yangi: lid kartalarida sana',
+    text: 'Endi har bir lid kartasida qo‘shilgan va oxirgi yangilangan vaqti ko‘rinadi.',
+    actionLabel: 'Tushunarli',
+    action: () => {},
+    roles: STAFF,
+  },
 ];
 
 /** Ids this user has closed, or null when they could not be read. */

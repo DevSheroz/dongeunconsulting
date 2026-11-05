@@ -5,6 +5,7 @@ import { migrateLocalStores, fetchKanbanColumns, saveKanbanColumns } from '../..
 import {
   ArrowLeft,
   ArrowRight,
+  Clock,
   Columns3,
   GraduationCap,
   GripVertical,
@@ -16,6 +17,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import { MONTHS } from '../common/DateTimePicker';
 import { DynamicColumnModal } from './DynamicColumnModal';
 import { ConvertLeadModal } from './ConvertLeadModal';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
@@ -58,6 +60,91 @@ const stageDot = (status: string) => {
 // bg-blue-500 bg-indigo-500 bg-sky-500 bg-amber-500 bg-purple-500 bg-teal-500
 // bg-cyan-500 bg-emerald-500 bg-red-500 bg-orange-500 bg-slate-400
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Days without an update before an open lead's card turns red. */
+const STALE_AFTER_DAYS = 3;
+/** Finished leads need no follow-up, so they never read as neglected. */
+const CLOSED_STATUSES = ['Talabaga Aylantirildi', 'Rad Etildi'];
+/** Insert and first save can differ by moments; that is not an update. */
+const SAME_MOMENT_MS = 60 * 1000;
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const startOfDay = (t: number) => {
+  const d = new Date(t);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+};
+
+/** "Bugun, 14:20", "Kecha, 09:05", "3-noyabr, 14:20", "3-noyabr 2025". */
+const formatLeadDate = (t: number, now: number) => {
+  const d = new Date(t);
+  const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const dayDiff = Math.round((startOfDay(now) - startOfDay(t)) / DAY_MS);
+  if (dayDiff === 0) return `Bugun, ${time}`;
+  if (dayDiff === 1) return `Kecha, ${time}`;
+  const date = `${d.getDate()}-${MONTHS[d.getMonth()]}`;
+  return d.getFullYear() === new Date(now).getFullYear() ? `${date}, ${time}` : `${date} ${d.getFullYear()}`;
+};
+
+/** Full date for the tooltip, whatever the card itself shows. */
+const formatFullDate = (t: number) => {
+  const d = new Date(t);
+  return `${d.getDate()}-${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+/** "hozirgina", "5 daqiqa oldin", "3 soat oldin", "12 kun oldin". */
+const formatAgo = (t: number, now: number) => {
+  const mins = Math.max(0, Math.floor((now - t) / 60000));
+  if (mins < 1) return 'hozirgina';
+  if (mins < 60) return `${mins} daqiqa oldin`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} soat oldin`;
+  return `${Math.floor(hours / 24)} kun oldin`;
+};
+
+/**
+ * When the lead arrived and when anyone last touched it. The second line turns
+ * red once an open lead has gone untouched for STALE_AFTER_DAYS, so a neglected
+ * one stands out while scanning a column.
+ */
+const LeadDates: React.FC<{ lead: Lead; now: number }> = ({ lead, now }) => {
+  const created = new Date(lead.created_at).getTime();
+  const updated = new Date(lead.updated_at).getTime();
+  const hasCreated = !Number.isNaN(created);
+  const hasUpdated = !Number.isNaN(updated);
+  if (!hasCreated && !hasUpdated) return null;
+
+  const touched = hasUpdated && (!hasCreated || updated - created > SAME_MOMENT_MS);
+  const lastActivity = touched ? updated : created;
+  const idleDays = (now - lastActivity) / DAY_MS;
+  const isOpen = !CLOSED_STATUSES.includes(lead.status);
+  const needsAttention = isOpen && idleDays >= STALE_AFTER_DAYS;
+  const tone = needsAttention ? 'font-semibold text-danger' : 'text-slate-500';
+  // A brand-new lead has nothing to report yet; say so only once it matters.
+  const showUpdateRow = touched || needsAttention;
+
+  return (
+    <dl className="mt-3 space-y-1 text-[12px]">
+      {hasCreated && (
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-slate-400">Qo‘shildi</dt>
+          <dd className="text-slate-500 tabular-nums" title={formatFullDate(created)}>
+            <time dateTime={lead.created_at}>{formatLeadDate(created, now)}</time>
+          </dd>
+        </div>
+      )}
+      {showUpdateRow && (
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-slate-400">Yangilandi</dt>
+          <dd className={`inline-flex items-center gap-1 tabular-nums ${tone}`} title={formatFullDate(lastActivity)}>
+            {needsAttention && <Clock className="h-3 w-3 flex-shrink-0 self-center" aria-hidden="true" />}
+            {touched ? <time dateTime={lead.updated_at}>{formatAgo(updated, now)}</time> : 'hali yo‘q'}
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+};
+
 /** A lead belongs to a column by its status, matched loosely as it always was. */
 const inColumn = (lead: Lead, column: string) => {
   if (!lead || !lead.status) return false;
@@ -83,6 +170,13 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const [columnsLoaded, setColumnsLoaded] = useState(false);
 
   const safeLeads = Array.isArray(leads) ? leads : [];
+
+  // One clock for every card, so "5 daqiqa oldin" keeps moving on an open board.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60 * 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Surfaces a lead whose status has no column yet, so it cannot become
   // invisible. Deliberately gated on columnsLoaded: before the real set
@@ -622,6 +716,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                               {lead.responsible_name}
                             </p>
                           )}
+
+                          <LeadDates lead={lead} now={now} />
 
                           {contractReady && (
                             <button

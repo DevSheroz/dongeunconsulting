@@ -671,3 +671,56 @@ WHERE l.id = s.lead_id
   AND s.desired_university_ids = '[]'::jsonb
   AND jsonb_typeof(l.desired_university_ids) = 'array'
   AND l.desired_university_ids <> '[]'::jsonb;
+
+-- "Yangilandi" on a lead card (2026-11-05). The database owns leads.updated_at:
+-- browsers used to send their own clock's time, so a wrong PC clock recorded a
+-- wrong time, and saving the form with no changes made a lead look worked on.
+-- A value sent by a client is now ignored.
+--
+-- pg_trigger_depth() > 1 means the update came from another trigger, namely
+-- follow_ups_touch_lead below, which changes nothing but updated_at. Without
+-- this check the comparison would see no change and cancel its update.
+CREATE OR REPLACE FUNCTION public.leads_stamp_updated_at()
+RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $fn$
+BEGIN
+    IF pg_trigger_depth() > 1
+       OR (to_jsonb(NEW) - 'updated_at') IS DISTINCT FROM (to_jsonb(OLD) - 'updated_at') THEN
+        NEW.updated_at := now();
+    ELSE
+        NEW.updated_at := OLD.updated_at;
+    END IF;
+    RETURN NEW;
+END
+$fn$;
+
+DROP TRIGGER IF EXISTS leads_stamp_updated_at ON public.leads;
+CREATE TRIGGER leads_stamp_updated_at
+    BEFORE UPDATE ON public.leads
+    FOR EACH ROW EXECUTE FUNCTION public.leads_stamp_updated_at();
+
+-- Adding a reminder or completing one is work on the lead, so it counts as an
+-- update. Runs as the caller: follow_ups and leads are writable by the same
+-- staff roles, so no extra privilege is needed.
+CREATE OR REPLACE FUNCTION public.follow_ups_touch_lead()
+RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $fn$
+BEGIN
+    UPDATE public.leads SET updated_at = now() WHERE id = NEW.lead_id;
+    RETURN NULL;
+END
+$fn$;
+
+DROP TRIGGER IF EXISTS follow_ups_touch_lead_insert ON public.follow_ups;
+CREATE TRIGGER follow_ups_touch_lead_insert
+    AFTER INSERT ON public.follow_ups
+    FOR EACH ROW WHEN (NEW.lead_id IS NOT NULL)
+    EXECUTE FUNCTION public.follow_ups_touch_lead();
+
+DROP TRIGGER IF EXISTS follow_ups_touch_lead_complete ON public.follow_ups;
+CREATE TRIGGER follow_ups_touch_lead_complete
+    AFTER UPDATE OF completed ON public.follow_ups
+    FOR EACH ROW WHEN (NEW.lead_id IS NOT NULL AND OLD.completed IS DISTINCT FROM NEW.completed)
+    EXECUTE FUNCTION public.follow_ups_touch_lead();
+
+-- Trigger-only; not callable through /rest/v1/rpc.
+REVOKE EXECUTE ON FUNCTION public.leads_stamp_updated_at(), public.follow_ups_touch_lead()
+    FROM PUBLIC, anon, authenticated;
