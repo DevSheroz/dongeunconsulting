@@ -145,45 +145,61 @@ export const fetchKanbanColumns = async (): Promise<string[] | null> => {
   }
 };
 
-export const saveKanbanColumns = async (columns: string[]): Promise<boolean> => {
-  if (!isSupabaseConfigured() || !supabase) return false;
-  try {
-    const rows = columns.map((name, index) => ({ id: name, name, position: index }));
-    const { error: upsertErr } = await supabase
-      .from('kanban_columns')
-      .upsert(rows, { onConflict: 'id' });
-    if (upsertErr) {
-      console.error('[CloudSync] kanban_columns yozishda xatolik:', upsertErr.message);
-      return false;
-    }
-    // Drop columns the user removed.
-    //
-    // The ids to remove are worked out here and deleted by explicit id, rather
-    // than with a negated "not in" filter built by string concatenation. Column
-    // names contain slashes and typographic apostrophes ("Uchrashuv /
-    // Konsultatsiyada", "Taklif Berildi"); if such a filter failed to parse, this
-    // delete carries no other constraint and would empty the table.
-    const { data: existing, error: readErr } = await supabase
-      .from('kanban_columns')
-      .select('id');
-    if (readErr) {
-      // The upsert already succeeded, so leaving stale columns behind is the
-      // safe failure here.
-      console.error('[CloudSync] kanban_columns tozalashda xatolik:', readErr.message);
-      return true;
-    }
+/**
+ * Column changes are separate operations rather than "write the whole set".
+ * leads.status references kanban_columns.name, so a whole-set write from a
+ * browser holding a stale copy would re-create old names and try to delete
+ * live ones. Each call returns null on success or an Uzbek error message.
+ */
+type ColumnResult = string | null;
 
-    const keep = new Set(columns);
-    const stale = (existing || []).map((r: any) => r.id).filter((id: string) => !keep.has(id));
-    if (stale.length > 0) {
-      const { error: delErr } = await supabase.from('kanban_columns').delete().in('id', stale);
-      if (delErr) console.error('[CloudSync] eski ustunlarni o‘chirishda xatolik:', delErr.message);
-    }
-    return true;
-  } catch (err) {
-    console.error('[CloudSync] kanban_columns istisnosi:', err);
-    return false;
+const columnError = (err: { code?: string; message?: string } | null): ColumnResult => {
+  if (!err) return null;
+  if (err.code === '23505') return 'Bu nomdagi ustun allaqachon mavjud.';
+  if (err.code === '23503') return 'Ustunda hali lidlar bor. Avval ularni boshqa ustunga ko‘chiring.';
+  if (err.code === '23514') return err.message?.includes('tizim bosqichi') ? err.message : 'Ustun nomi 1-40 belgidan iborat bo‘lishi kerak.';
+  return err.message || 'Noma’lum xatolik.';
+};
+
+export const addKanbanColumn = async (name: string, position: number): Promise<ColumnResult> => {
+  if (!isSupabaseConfigured() || !supabase) return 'Supabase ulanmagan.';
+  const { error } = await supabase.from('kanban_columns').insert({ name, position });
+  if (error) console.error('[CloudSync] ustun qo‘shishda xatolik:', error.message);
+  return columnError(error);
+};
+
+/** The database moves the column's leads with it (ON UPDATE CASCADE). */
+export const renameKanbanColumn = async (oldName: string, newName: string): Promise<ColumnResult> => {
+  if (!isSupabaseConfigured() || !supabase) return 'Supabase ulanmagan.';
+  const { data, error } = await supabase
+    .from('kanban_columns')
+    .update({ name: newName })
+    .eq('name', oldName)
+    .select('name');
+  if (error) {
+    console.error('[CloudSync] ustun nomini o‘zgartirishda xatolik:', error.message);
+    return columnError(error);
   }
+  return data && data.length > 0 ? null : 'Ustun topilmadi - sahifani yangilang.';
+};
+
+/** Refused by the database while the column still holds leads. */
+export const deleteKanbanColumn = async (name: string): Promise<ColumnResult> => {
+  if (!isSupabaseConfigured() || !supabase) return 'Supabase ulanmagan.';
+  const { error } = await supabase.from('kanban_columns').delete().eq('name', name);
+  if (error) console.error('[CloudSync] ustunni o‘chirishda xatolik:', error.message);
+  return columnError(error);
+};
+
+/** Only positions change; a name missing from the table is skipped, never re-created. */
+export const saveKanbanColumnOrder = async (columns: string[]): Promise<ColumnResult> => {
+  if (!isSupabaseConfigured() || !supabase) return 'Supabase ulanmagan.';
+  const results = await Promise.all(
+    columns.map((name, position) => supabase!.from('kanban_columns').update({ position }).eq('name', name))
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) console.error('[CloudSync] ustunlar tartibini saqlashda xatolik:', failed.error.message);
+  return columnError(failed?.error ?? null);
 };
 
 /**
@@ -260,11 +276,9 @@ export const migrateLocalStores = async (): Promise<void> => {
       console.info(`[CloudSync] ${table}: ${payload.length} ta yozuv ko‘chirildi.`);
     }
 
-    const localColumns = readLocalArray('dongeun_kanban_columns');
-    if (localColumns.length > 0) {
-      const ok = await saveKanbanColumns(localColumns.filter((c) => typeof c === 'string'));
-      if (!ok) return;
-    }
+    // A browser's old column list is not uploaded any more: the shared set has
+    // lived in kanban_columns since the first migration, and replaying a stale
+    // copy would re-create retired columns. The key is still cleared below.
 
     localStorage.setItem(MIGRATION_FLAG, new Date().toISOString());
     console.info('[CloudSync] Lokal ma’lumotlar Supabase’ga ko‘chirildi.');

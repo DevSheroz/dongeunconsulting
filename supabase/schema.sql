@@ -53,9 +53,8 @@ CREATE TABLE IF NOT EXISTS public.leads (
         'Instagram', 'Telegram', 'Website', 'Referral', 'Friend',
         'Acquaintance', 'Banner', 'Call Center', 'Other', 'Unknown'
     )),
-    -- Must stay in step with LeadStatus in src/types/index.ts and with the
-    -- rows in kanban_columns: a status matching no column makes its leads
-    -- vanish from the board.
+    -- The CHECK below is dropped further down (2026-11-11): status now
+    -- references kanban_columns.name, so staff can add and rename columns.
     status TEXT NOT NULL DEFAULT 'Yangi Murojaat' CHECK (status IN (
         'Yangi Murojaat', 'Aloqaga Chiqildi', 'Qayta Bog‘lanish',
         'Qiziqish Bildirdi', 'Konsultatsiyaga Yozildi', 'Konsultatsiyada',
@@ -677,13 +676,21 @@ WHERE l.id = s.lead_id
 -- wrong time, and saving the form with no changes made a lead look worked on.
 -- A value sent by a client is now ignored.
 --
--- pg_trigger_depth() > 1 means the update came from another trigger, namely
--- follow_ups_touch_lead below, which changes nothing but updated_at. Without
--- this check the comparison would see no change and cancel its update.
+-- pg_trigger_depth() > 1 means the update came from another trigger:
+--   * follow_ups_touch_lead below, which changes nothing but updated_at.
+--     Without this check the comparison would see no change and cancel it.
+--   * Renaming a pipeline column (2026-11-11): leads_status_fkey is ON UPDATE
+--     CASCADE, so the rename rewrites status on every lead in the column. That
+--     is not work on the lead, so it keeps its updated_at; a person changing a
+--     lead's status runs at depth 1 and still counts.
 CREATE OR REPLACE FUNCTION public.leads_stamp_updated_at()
 RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $fn$
 BEGIN
     IF pg_trigger_depth() > 1
+       AND NEW.status IS DISTINCT FROM OLD.status
+       AND (to_jsonb(NEW) - 'updated_at' - 'status') IS NOT DISTINCT FROM (to_jsonb(OLD) - 'updated_at' - 'status') THEN
+        NEW.updated_at := OLD.updated_at;
+    ELSIF pg_trigger_depth() > 1
        OR (to_jsonb(NEW) - 'updated_at') IS DISTINCT FROM (to_jsonb(OLD) - 'updated_at') THEN
         NEW.updated_at := now();
     ELSE
@@ -724,3 +731,78 @@ CREATE TRIGGER follow_ups_touch_lead_complete
 -- Trigger-only; not callable through /rest/v1/rpc.
 REVOKE EXECUTE ON FUNCTION public.leads_stamp_updated_at(), public.follow_ups_touch_lead()
     FROM PUBLIC, anon, authenticated;
+
+-- Custom pipeline columns (2026-11-11). leads.status used to be a fixed list
+-- of ten (leads_status_check), so once all ten had a column nothing could be
+-- added or renamed. The column set is now the list: leads.status references
+-- kanban_columns.name.
+--   * ON UPDATE CASCADE: renaming a column moves its leads in the same
+--     statement, so no lead is left on a name that no longer exists.
+--   * ON DELETE RESTRICT: a column that still holds leads cannot be deleted.
+-- Three names are hardcoded elsewhere and may not be renamed or deleted:
+-- 'Yangi Murojaat' (column default, the anon insert policy), 'Shartnoma
+-- Tuzildi' and 'Talabaga Aylantirildi' (conversion, leads_guard_converted_status).
+-- Mirrored by SYSTEM_LEAD_STATUSES in src/types/index.ts.
+ALTER TABLE public.leads DROP CONSTRAINT IF EXISTS leads_status_check;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'kanban_columns_name_check') THEN
+        ALTER TABLE public.kanban_columns ADD CONSTRAINT kanban_columns_name_check
+            CHECK (name = btrim(name) AND char_length(name) BETWEEN 1 AND 40);
+    END IF;
+END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS kanban_columns_name_ci ON public.kanban_columns (lower(name));
+
+-- A fresh install starts with the ten agreed stages; an existing board only
+-- gets back the three system columns if they are somehow missing.
+INSERT INTO public.kanban_columns (id, name, position)
+SELECT s.name, s.name, s.pos
+FROM (VALUES
+    ('Yangi Murojaat', 0), ('Aloqaga Chiqildi', 1), ('Qayta Bog‘lanish', 2),
+    ('Qiziqish Bildirdi', 3), ('Konsultatsiyaga Yozildi', 4), ('Konsultatsiyada', 5),
+    ('Taklif Berildi', 6), ('Shartnoma Tuzildi', 7), ('Talabaga Aylantirildi', 8),
+    ('Rad Etildi', 9)
+) AS s(name, pos)
+WHERE NOT EXISTS (SELECT 1 FROM public.kanban_columns)
+   OR s.name IN ('Yangi Murojaat', 'Shartnoma Tuzildi', 'Talabaga Aylantirildi')
+ON CONFLICT DO NOTHING;
+-- Any status a lead already carries gets a column, so the foreign key below
+-- can be added and no lead is hidden.
+INSERT INTO public.kanban_columns (id, name, position)
+SELECT DISTINCT l.status, l.status, 1000
+FROM public.leads l
+WHERE NOT EXISTS (SELECT 1 FROM public.kanban_columns k WHERE k.name = l.status)
+ON CONFLICT DO NOTHING;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leads_status_fkey') THEN
+        ALTER TABLE public.leads ADD CONSTRAINT leads_status_fkey
+            FOREIGN KEY (status) REFERENCES public.kanban_columns(name)
+            ON UPDATE CASCADE ON DELETE RESTRICT;
+    END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS idx_leads_status ON public.leads(status);
+
+CREATE OR REPLACE FUNCTION public.kanban_columns_guard_system()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+begin
+  if old.name in ('Yangi Murojaat', 'Shartnoma Tuzildi', 'Talabaga Aylantirildi')
+     and (tg_op = 'DELETE' or new.name is distinct from old.name) then
+    raise exception '"%" tizim bosqichi: uni o‘chirib yoki nomini o‘zgartirib bo‘lmaydi', old.name
+      using errcode = '23514';
+  end if;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end
+$$;
+DROP TRIGGER IF EXISTS kanban_columns_guard_system ON public.kanban_columns;
+CREATE TRIGGER kanban_columns_guard_system
+    BEFORE UPDATE OF name OR DELETE ON public.kanban_columns
+    FOR EACH ROW EXECUTE FUNCTION public.kanban_columns_guard_system();

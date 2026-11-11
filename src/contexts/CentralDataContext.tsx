@@ -138,6 +138,8 @@ interface CentralDataContextType {
   refreshEmployees: () => Promise<void>;
   addLead: (leadData: Omit<Lead, 'id' | 'created_at' | 'updated_at'>, actorName?: string) => Promise<Lead>;
   updateLeadStatus: (leadId: string, newStatus: LeadStatus, actorName?: string) => Promise<void>;
+  /** Local mirror of a column rename; the database already moved the leads (ON UPDATE CASCADE). */
+  applyLeadStatusRename: (oldName: string, newName: string) => void;
   // Both are provided by the context but were never declared here, so every
   // consumer of them failed to typecheck.
   updateLead: (leadId: string, updatedData: Partial<Lead>, actorName?: string) => Promise<void>;
@@ -1150,6 +1152,10 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         alert(`Status saqlanmadi: ${error.message}`);
       }
     }
+  };
+
+  const applyLeadStatusRename = (oldName: string, newName: string) => {
+    setLeads((prev) => (Array.isArray(prev) ? prev : []).map((l) => (l.status === oldName ? { ...l, status: newName } : l)));
   };
 
   const updateLead = async (leadId: string, updatedData: Partial<Lead>, actorName: string = 'Xodim') => {
@@ -2409,6 +2415,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         refreshEmployees,
         addLead,
         updateLeadStatus,
+        applyLeadStatusRename,
         updateLead,
         deleteLead,
         convertLeadToStudent,

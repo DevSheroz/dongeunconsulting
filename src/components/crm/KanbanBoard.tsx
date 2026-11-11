@@ -1,7 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Lead, LeadStatus, LEAD_STATUSES } from '../../types';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Lead, LeadStatus, SYSTEM_LEAD_STATUSES } from '../../types';
 import { getLeadStatusBadgeColor } from '../../utils/formatters';
-import { migrateLocalStores, fetchKanbanColumns, saveKanbanColumns } from '../../lib/cloudSync';
+import {
+  migrateLocalStores,
+  fetchKanbanColumns,
+  addKanbanColumn,
+  renameKanbanColumn,
+  deleteKanbanColumn,
+  saveKanbanColumnOrder,
+} from '../../lib/cloudSync';
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,7 +30,8 @@ import { ConvertLeadModal } from './ConvertLeadModal';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { initials, ui } from '../layout/admin/adminUi';
 import { useFreshIds } from '../../hooks/useFreshIds';
-import { ConvertLeadResult } from '../../contexts/CentralDataContext';
+import { ConvertLeadResult, useCentralDataContext } from '../../contexts/CentralDataContext';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface KanbanBoardProps {
   leads?: Lead[];
@@ -145,16 +153,16 @@ const LeadDates: React.FC<{ lead: Lead; now: number }> = ({ lead, now }) => {
   );
 };
 
-/** A lead belongs to a column by its status, matched loosely as it always was. */
-const inColumn = (lead: Lead, column: string) => {
-  if (!lead || !lead.status) return false;
-  const leadSt = String(lead.status).trim();
-  const colSt = String(column).trim();
-  if (leadSt === colSt) return true;
-  if (leadSt.toLowerCase() === colSt.toLowerCase()) return true;
-  if (colSt.toLowerCase().includes('yangi') && leadSt.toLowerCase().includes('yangi')) return true;
-  return false;
-};
+/**
+ * A lead belongs to the column whose name is exactly its status. The database
+ * guarantees an exact match (leads.status references kanban_columns.name); the
+ * old loose match would also have put "Yangi Murojaat" leads into any custom
+ * column whose name contains "yangi".
+ */
+const inColumn = (lead: Lead, column: string) => !!lead && lead.status === column;
+
+const MAX_COLUMN_NAME = 40;
+const isSystemColumn = (name: string) => SYSTEM_LEAD_STATUSES.includes(name);
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   leads = [],
@@ -165,9 +173,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('ALL');
-  const [columns, setColumns] = useState<string[]>([]);
-  // Nothing may write the column set back until it has been read once.
+  const [dbColumns, setColumns] = useState<string[]>([]);
   const [columnsLoaded, setColumnsLoaded] = useState(false);
+  const { applyLeadStatusRename, logActivity } = useCentralDataContext();
+  const { user } = useAuth();
+  const actor = user?.full_name || 'Xodim';
 
   const safeLeads = Array.isArray(leads) ? leads : [];
 
@@ -178,34 +188,36 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     return () => window.clearInterval(id);
   }, []);
 
-  // Surfaces a lead whose status has no column yet, so it cannot become
-  // invisible. Deliberately gated on columnsLoaded: before the real set
-  // arrives, `columns` is empty and this would otherwise reduce it to just the
-  // statuses present in the data.
-  useEffect(() => {
-    if (!columnsLoaded) return;
-    if (!safeLeads || safeLeads.length === 0) return;
-    setColumns((prev) => {
-      const existingSet = new Set(prev);
-      let changed = false;
-      safeLeads.forEach((l) => {
-        if (l && l.status && !existingSet.has(l.status)) {
-          existingSet.add(l.status);
-          changed = true;
-        }
-      });
-      return changed ? Array.from(existingSet) : prev;
+  // A lead whose status has no column (only possible for a moment, while a
+  // rename from another device is still arriving) gets a column of its own so
+  // it never goes invisible. Derived, not stored: once the leads catch up the
+  // extra column disappears by itself.
+  const columns = useMemo(() => {
+    if (!columnsLoaded) return dbColumns;
+    const known = new Set(dbColumns);
+    const orphans: string[] = [];
+    safeLeads.forEach((l) => {
+      if (l?.status && !known.has(l.status)) {
+        known.add(l.status);
+        orphans.push(l.status);
+      }
     });
-  }, [safeLeads, columnsLoaded]);
+    return orphans.length ? [...dbColumns, ...orphans] : dbColumns;
+  }, [dbColumns, safeLeads, columnsLoaded]);
+
+  const reloadColumns = async () => {
+    const fresh = await fetchKanbanColumns();
+    if (fresh) setColumns(fresh);
+  };
 
   // Load the shared column set once this browser's own copy has been uploaded.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       await migrateLocalStores();
-      const dbColumns = await fetchKanbanColumns();
+      const fresh = await fetchKanbanColumns();
       if (cancelled) return;
-      if (dbColumns?.length) setColumns(dbColumns);
+      if (fresh?.length) setColumns(fresh);
       setColumnsLoaded(true);
     })();
     return () => {
@@ -213,35 +225,25 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     };
   }, []);
 
-  // Live column changes from other devices. The storage-event listener that
-  // used to sit alongside this is gone: the column set is a table now, so
-  // cross-tab sync comes from the same broadcast every other client receives.
+  // Live column changes from every device, this one included, straight from
+  // the table. A reorder writes one row per column, so the refetch is
+  // debounced into one read.
   useEffect(() => {
     if (!isSupabaseConfigured() || !supabase) return;
-
-    const channel = supabase.channel('global-kanban-columns-channel');
-    channel
-      .on('broadcast', { event: 'COLUMN_SYNC' }, (payload: any) => {
-        if (payload?.payload && Array.isArray(payload.payload) && payload.payload.length > 0) {
-          setColumns(payload.payload);
-        }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const channel = supabase
+      .channel('kanban-columns-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'kanban_columns' }, () => {
+        clearTimeout(timer);
+        timer = setTimeout(reloadColumns, 300);
       })
       .subscribe();
 
     return () => {
+      clearTimeout(timer);
       supabase.removeChannel(channel);
     };
   }, []);
-
-  const broadcastColumns = (newCols: string[]) => {
-    if (isSupabaseConfigured() && supabase) {
-      supabase.channel('global-kanban-columns-channel').send({
-        type: 'broadcast',
-        event: 'COLUMN_SYNC',
-        payload: newCols,
-      });
-    }
-  };
 
   const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
   const [renamingColumn, setRenamingColumn] = useState<string | null>(null);
@@ -276,27 +278,24 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     return matchesSearch && matchesSource;
   });
 
-  /**
-   * leads.status is constrained to LEAD_STATUSES, so a column with any other
-   * name can be created but never receive a lead - the drop would be rejected
-   * by the database. Refuse it up front instead of letting someone build a
-   * column that silently does nothing.
-   */
-  const isUsableColumnName = (name: string) =>
-    (LEAD_STATUSES as readonly string[]).includes(name);
+  /** Returns an error message, or null when the name can be used. */
+  const validateColumnName = (name: string, except?: string): string | null => {
+    if (!name) return 'Ustun nomini kiriting.';
+    if (name.length > MAX_COLUMN_NAME) return `Ustun nomi ${MAX_COLUMN_NAME} belgidan oshmasin.`;
+    const lower = name.toLowerCase();
+    if (columns.some((c) => c !== except && c.toLowerCase() === lower)) return `"${name}" ustuni allaqachon mavjud.`;
+    return null;
+  };
 
-  const handleAddCustomColumn = (colName: string) => {
+  const handleAddCustomColumn = async (colName: string): Promise<string | null> => {
     const trimmed = colName.trim();
-    if (!trimmed || columns.includes(trimmed)) return;
-    if (!isUsableColumnName(trimmed)) {
-      alert(
-        `"${trimmed}" nomi bilan ustun qo‘shib bo‘lmaydi.\n\n` +
-          'Lid holatlari quyidagi ro‘yxat bilan cheklangan:\n\n' +
-          LEAD_STATUSES.join('\n')
-      );
-      return;
-    }
-    commitOrder([...columns, trimmed]);
+    const invalid = validateColumnName(trimmed);
+    if (invalid) return invalid;
+    const err = await addKanbanColumn(trimmed, columns.length);
+    if (err) return err;
+    setColumns((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+    logActivity(actor, `Ustun qo‘shildi: ${trimmed}`, 'Kanban', trimmed, null, trimmed);
+    return null;
   };
 
   /**
@@ -310,7 +309,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
    * Auto-discovery re-creates a column for any status found in the data, so a
    * column cannot be deleted out from under a lead even by another device.
    */
-  const handleDeleteColumn = (colName: string) => {
+  const handleDeleteColumn = async (colName: string) => {
+    if (isSystemColumn(colName)) {
+      alert(`"${colName}" tizim bosqichi: uni o‘chirib bo‘lmaydi.`);
+      return;
+    }
     const held = safeLeads.filter((l) => l && l.status === colName).length;
     if (held > 0) {
       alert(
@@ -324,54 +327,53 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       return;
     }
     if (!confirm(`"${colName}" ustuni o‘chirilsinmi?`)) return;
-    commitOrder(columns.filter((c) => c !== colName));
+    const err = await deleteKanbanColumn(colName);
+    if (err) {
+      alert(err);
+      reloadColumns();
+      return;
+    }
+    setColumns((prev) => prev.filter((c) => c !== colName));
+    logActivity(actor, `Ustun o‘chirildi: ${colName}`, 'Kanban', colName, colName, null);
   };
 
-  // Renaming a column moves its leads to the new status with it.
-  const handleRenameColumn = (oldName: string, newName: string) => {
-    const trimmedNewName = newName.trim();
-    if (!trimmedNewName || trimmedNewName === oldName) return;
-
-    if (!isUsableColumnName(trimmedNewName)) {
-      alert(
-        `"${trimmedNewName}" nomi bilan ustun bo‘lishi mumkin emas.\n\n` +
-          'Lid holatlari quyidagi ro‘yxat bilan cheklangan:\n\n' +
-          LEAD_STATUSES.join('\n')
-      );
-      return;
-    }
-    if (columns.includes(trimmedNewName)) {
-      alert(`"${trimmedNewName}" ustuni allaqachon mavjud.`);
-      return;
-    }
-    // Renaming moves the column's leads, which would convert them without
-    // creating a student.
-    if (trimmedNewName === 'Talabaga Aylantirildi') {
-      alert('Lidlar bu bosqichga faqat "Talabaga aylantirish" orqali o‘tadi, shuning uchun ustunni bu nomga o‘zgartirib bo‘lmaydi.');
-      return;
-    }
-    commitOrder(columns.map((col) => (col === oldName ? trimmedNewName : col)));
-
-    safeLeads.forEach((lead) => {
-      if (lead && lead.status === oldName) {
-        onUpdateStatus(lead.id, trimmedNewName as LeadStatus);
-      }
-    });
+  /**
+   * Renaming a column moves its leads with it. That happens in the database
+   * (ON UPDATE CASCADE on leads.status) in the same statement, so no lead is
+   * ever left on a name that no longer exists; here only the local copies
+   * are brought in line.
+   */
+  const handleRenameColumn = async (oldName: string, newName: string): Promise<string | null> => {
+    const trimmed = newName.trim();
+    if (trimmed === oldName) return null;
+    if (isSystemColumn(oldName)) return `"${oldName}" tizim bosqichi: uning nomini o‘zgartirib bo‘lmaydi.`;
+    const invalid = validateColumnName(trimmed, oldName);
+    if (invalid) return invalid;
+    const err = await renameKanbanColumn(oldName, trimmed);
+    if (err) return err;
+    setColumns((prev) => prev.map((c) => (c === oldName ? trimmed : c)));
+    applyLeadStatusRename(oldName, trimmed);
+    const moved = safeLeads.filter((l) => l?.status === oldName).length;
+    logActivity(actor, `Ustun nomi o‘zgartirildi: ${oldName} → ${trimmed} (${moved} ta lid)`, 'Kanban', trimmed, oldName, trimmed);
+    return null;
   };
 
   /**
    * Column reordering. Only the order changes: names stay as they are, so the
    * status each lead matches on is untouched and no lead data moves.
-   * The new order is written to kanban_columns and broadcast, so it persists
-   * across reloads and reaches every other device.
+   * The new order is written to kanban_columns, and realtime carries it to
+   * every other device.
    */
   const [draggedCol, setDraggedCol] = useState<number | null>(null);
   const [dragOverCol, setDragOverCol] = useState<number | null>(null);
 
-  const commitOrder = (next: string[]) => {
+  const commitOrder = async (next: string[]) => {
     setColumns(next);
-    saveKanbanColumns(next);
-    broadcastColumns(next);
+    const err = await saveKanbanColumnOrder(next);
+    if (err) {
+      alert(`Ustunlar tartibi saqlanmadi: ${err}`);
+      reloadColumns();
+    }
   };
 
   const handleColumnDrop = (targetIndex: number) => {
@@ -569,6 +571,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         <button
                           type="button"
                           className={menuItem}
+                          disabled={isSystemColumn(columnStatus)}
+                          title={isSystemColumn(columnStatus) ? 'Tizim bosqichi - nomi o‘zgarmaydi' : undefined}
                           onClick={() => {
                             setMenuFor(null);
                             setRenamingColumn(columnStatus);
@@ -605,13 +609,18 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         <button
                           type="button"
                           className={`${menuItem} text-danger hover:bg-danger-tint`}
+                          disabled={isSystemColumn(columnStatus)}
                           onClick={() => {
                             setMenuFor(null);
                             handleDeleteColumn(columnStatus);
                           }}
                         >
                           <Trash2 className="h-4 w-4" />
-                          {columnLeads.length > 0 ? `O‘chirish (avval ${columnLeads.length} ta lidni ko‘chiring)` : 'Ustunni o‘chirish'}
+                          {isSystemColumn(columnStatus)
+                            ? 'Tizim bosqichi'
+                            : columnLeads.length > 0
+                              ? `O‘chirish (avval ${columnLeads.length} ta lidni ko‘chiring)`
+                              : 'Ustunni o‘chirish'}
                         </button>
                       </div>
                     )}
@@ -797,16 +806,14 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       <DynamicColumnModal
         isOpen={isColumnModalOpen}
         onClose={() => setIsColumnModalOpen(false)}
-        onAddColumn={handleAddCustomColumn}
-        existingColumns={columns}
+        onSubmit={handleAddCustomColumn}
       />
 
       {/* Rename a column */}
       <DynamicColumnModal
         isOpen={!!renamingColumn}
         onClose={() => setRenamingColumn(null)}
-        onAddColumn={(name) => renamingColumn && handleRenameColumn(renamingColumn, name)}
-        existingColumns={columns}
+        onSubmit={(name) => (renamingColumn ? handleRenameColumn(renamingColumn, name) : Promise.resolve(null))}
         renaming={renamingColumn}
       />
 

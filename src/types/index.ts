@@ -92,20 +92,10 @@ export interface EmployeeLearningProgress {
 }
 
 /**
- * The CRM pipeline, in board order. Every value must also exist in
- * public.kanban_columns and satisfy the leads_status_check constraint -
- * a status matching no column makes its leads vanish from the board.
- */
-/**
- * The ten CRM pipeline stages, in board order. These strings are the values
- * stored in leads.status and the names of the Kanban columns - a lead whose
- * status is not exactly one of these matches no column and renders nowhere.
- * Kept in step with the leads_status_check constraint in the database.
- */
-/**
- * The same ten stages as a runtime array. leads.status is constrained to these
- * by leads_status_check in the database, so a Kanban column named anything
- * else is a column no lead can ever be moved into.
+ * The ten stages a fresh install starts with, in board order. Staff can add,
+ * rename and delete columns since 2026-11-11: leads.status references
+ * public.kanban_columns.name, so the live column set, not this list, decides
+ * which statuses exist.
  */
 export const LEAD_STATUSES = [
   'Yangi Murojaat',
@@ -120,17 +110,19 @@ export const LEAD_STATUSES = [
   'Rad Etildi',
 ] as const;
 
-export type LeadStatus =
-  | 'Yangi Murojaat'
-  | 'Aloqaga Chiqildi'
-  | 'Qayta Bog‘lanish'
-  | 'Qiziqish Bildirdi'
-  | 'Konsultatsiyaga Yozildi'
-  | 'Konsultatsiyada'
-  | 'Taklif Berildi'
-  | 'Shartnoma Tuzildi'
-  | 'Talabaga Aylantirildi'
-  | 'Rad Etildi';
+/**
+ * Columns the code depends on by name: new leads start in 'Yangi Murojaat',
+ * and conversion runs 'Shartnoma Tuzildi' -> 'Talabaga Aylantirildi'. The
+ * kanban_columns_guard_system trigger refuses renaming or deleting them.
+ */
+export const SYSTEM_LEAD_STATUSES: readonly string[] = [
+  'Yangi Murojaat',
+  'Shartnoma Tuzildi',
+  'Talabaga Aylantirildi',
+];
+
+/** One of the default stages, or a column staff added. */
+export type LeadStatus = (typeof LEAD_STATUSES)[number] | (string & {});
 
 export type LeadSource =
   | 'Instagram'

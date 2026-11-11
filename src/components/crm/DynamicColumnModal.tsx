@@ -1,47 +1,54 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Columns3, Pencil } from 'lucide-react';
-import { LEAD_STATUSES } from '../../types';
 import { ui } from '../layout/admin/adminUi';
 
 interface DynamicColumnModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddColumn: (columnName: string) => void;
-  /** Columns already on the board; they are not offered again. */
-  existingColumns?: string[];
+  /** Saves the name; resolves to an error message, or null on success. */
+  onSubmit: (columnName: string) => Promise<string | null>;
   /** When set, the dialog renames this column instead of adding one. */
   renaming?: string | null;
 }
 
+const MAX_LENGTH = 40;
+
 /**
- * A column is a lead status, and leads.status only accepts LEAD_STATUSES, so
- * the dialog offers exactly the statuses that have no column yet rather than
- * a free-text name that would be refused.
+ * Adds or renames a CRM column. Any name of 1-40 characters is allowed: since
+ * 2026-11-11 leads.status references kanban_columns.name, so a new column can
+ * receive leads straight away. The board does the validation and the save;
+ * this dialog stays open on an error and shows it.
  */
-export const DynamicColumnModal: React.FC<DynamicColumnModalProps> = ({
-  isOpen,
-  onClose,
-  onAddColumn,
-  existingColumns = [],
-  renaming = null,
-}) => {
+export const DynamicColumnModal: React.FC<DynamicColumnModalProps> = ({ isOpen, onClose, onSubmit, renaming = null }) => {
   const [columnName, setColumnName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (isOpen) setColumnName('');
-  }, [isOpen]);
+    if (!isOpen) return;
+    setColumnName(renaming || '');
+    setError(null);
+    setSaving(false);
+    // Focus after the modal has mounted, with the old name selected.
+    const t = setTimeout(() => inputRef.current?.select(), 50);
+    return () => clearTimeout(t);
+  }, [isOpen, renaming]);
 
-  const available = LEAD_STATUSES.filter((s) => !existingColumns.includes(s));
+  const trimmed = columnName.trim();
+  const unchanged = !!renaming && trimmed === renaming;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!columnName.trim()) {
-      alert('Iltimos, ustun nomini tanlang!');
+    if (!trimmed || unchanged || saving) return;
+    setSaving(true);
+    const err = await onSubmit(trimmed);
+    setSaving(false);
+    if (err) {
+      setError(err);
       return;
     }
-    onAddColumn(columnName.trim());
-    setColumnName('');
     onClose();
   };
 
@@ -63,48 +70,49 @@ export const DynamicColumnModal: React.FC<DynamicColumnModalProps> = ({
         <p className="text-[14px] leading-relaxed text-slate-600">
           {renaming ? (
             <>
-              <span className="font-semibold text-ink">{renaming}</span> ustunidagi barcha lidlar yangi bosqichga
-              o‘tkaziladi.
+              <span className="font-semibold text-ink">{renaming}</span> ustunidagi barcha lidlar yangi nom bilan
+              qoladi.
             </>
           ) : (
             'Ustun darhol barcha xodimlarning doskasida paydo bo‘ladi.'
           )}
         </p>
 
-        {available.length === 0 ? (
-          <p className="rounded-xl bg-canvas px-4 py-3 text-[14px] text-slate-600">
-            Barcha bosqichlar uchun ustun allaqachon bor.
+        <label className="block">
+          <span className="mb-1.5 flex items-baseline justify-between text-[13px] font-semibold text-slate-600">
+            Ustun nomi
+            <span className="font-normal tabular-nums text-slate-400">
+              {columnName.length}/{MAX_LENGTH}
+            </span>
+          </span>
+          <input
+            ref={inputRef}
+            type="text"
+            value={columnName}
+            maxLength={MAX_LENGTH}
+            onChange={(e) => {
+              setColumnName(e.target.value);
+              setError(null);
+            }}
+            placeholder="Masalan: Hujjat yig‘ilmoqda"
+            aria-invalid={!!error}
+            aria-describedby={error ? 'column-name-error' : undefined}
+            className={ui.input}
+          />
+        </label>
+
+        {error && (
+          <p id="column-name-error" role="alert" className="de-swap rounded-xl bg-danger-tint px-4 py-3 text-[13px] font-medium text-danger">
+            {error}
           </p>
-        ) : (
-          <div role="radiogroup" aria-label="Bosqich" className="flex flex-wrap gap-1.5">
-            {available.map((s) => {
-              const picked = columnName === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  role="radio"
-                  aria-checked={picked}
-                  onClick={() => setColumnName(s)}
-                  className={`inline-flex h-9 cursor-pointer items-center rounded-xl px-3 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 ${
-                    picked
-                      ? 'bg-brand text-white'
-                      : 'bg-white text-slate-600 ring-1 ring-inset ring-line-strong hover:text-ink hover:ring-brand'
-                  }`}
-                >
-                  {s}
-                </button>
-              );
-            })}
-          </div>
         )}
 
         <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
           <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
             Bekor qilish
           </button>
-          <button type="submit" disabled={!columnName} className={ui.primaryButton}>
-            {renaming ? 'Nomini saqlash' : 'Ustunni qo‘shish'}
+          <button type="submit" disabled={!trimmed || unchanged || saving} className={ui.primaryButton}>
+            {saving ? 'Saqlanmoqda…' : renaming ? 'Nomini saqlash' : 'Ustunni qo‘shish'}
           </button>
         </div>
       </form>
