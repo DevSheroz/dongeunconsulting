@@ -663,25 +663,11 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!isSupabaseConfigured() || !supabase || !userId) return;
 
     const fetchInitialDataFromSupabase = async () => {
-      // 0. Check authenticated session before sending protected SELECT requests
-      try {
-        let { data: sessionData } = await supabase.auth.getSession();
-        let session = sessionData?.session;
-
-        // A missing session means signed out. This previously tried to sign in
-        // with a shared hardcoded password and, failing that, called signUp() -
-        // which minted unconfirmed accounts and exhausted the email quota.
-        // AuthContext owns the session now; the queries below simply return
-        // nothing under RLS when there isn't one.
-
-        console.log('[AUTH CHECK]', {
-          hasSession: !!session,
-          userId: session?.user?.id,
-          accessTokenExists: !!session?.access_token
-        });
-      } catch (authChkErr) {
-        console.warn('[AUTH CHECK ERROR]:', authChkErr);
-      }
+      // A missing session means signed out. This previously tried to sign in
+      // with a shared hardcoded password and, failing that, called signUp() -
+      // which minted unconfirmed accounts and exhausted the email quota.
+      // AuthContext owns the session now; the queries below simply return
+      // nothing under RLS when there isn't one.
 
       setLoading(true);
       try {
@@ -1075,25 +1061,17 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
 
     if (isSupabaseConfigured() && supabase) {
-      console.log('[LEAD INSERT PAYLOAD]', dbPayload);
-      console.log('[LEAD SOURCE]', dbPayload.lead_source);
-      console.log('[Supabase Sync] Executing INSERT into public.leads...', dbPayload);
       let dbInsertError: any = null;
 
       try {
         // Attempt insert with .select() for authenticated users
         const { data, error } = await supabase.from('leads').insert([dbPayload]).select();
         if (error) {
-          console.warn('[Supabase Sync Warning] .select() failed on insert (likely RLS SELECT restriction for anon user). Retrying pure insert without .select()...', error);
-          // Retry pure insert without .select() for anonymous users (satisfies anon INSERT policy without requiring SELECT permission)
+          // Expected for the public survey: anon may insert but not read back,
+          // so retry as a pure insert (satisfies the anon INSERT policy).
           const { error: insertOnlyErr } = await supabase.from('leads').insert([dbPayload]);
-          if (insertOnlyErr) {
-            dbInsertError = insertOnlyErr;
-          } else {
-            console.log('[Supabase Sync SUCCESS] Pure INSERT into public.leads completed successfully for anonymous user.');
-          }
+          if (insertOnlyErr) dbInsertError = insertOnlyErr;
         } else if (data && data.length > 0) {
-          console.log('[Supabase Sync SUCCESS] Lead created in Supabase PostgreSQL:', data[0]);
           createdRecord = data[0] as Lead;
         }
       } catch (err: any) {

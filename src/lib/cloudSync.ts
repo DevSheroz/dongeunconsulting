@@ -273,7 +273,6 @@ export const migrateLocalStores = async (): Promise<void> => {
         console.error(`[CloudSync] ${table} ko‘chirishda xatolik:`, error.message);
         return;
       }
-      console.info(`[CloudSync] ${table}: ${payload.length} ta yozuv ko‘chirildi.`);
     }
 
     // A browser's old column list is not uploaded any more: the shared set has
@@ -281,7 +280,6 @@ export const migrateLocalStores = async (): Promise<void> => {
     // copy would re-create retired columns. The key is still cleared below.
 
     localStorage.setItem(MIGRATION_FLAG, new Date().toISOString());
-    console.info('[CloudSync] Lokal ma’lumotlar Supabase’ga ko‘chirildi.');
   } catch (err) {
     console.error('[CloudSync] Ko‘chirish istisnosi:', err);
   }
