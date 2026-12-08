@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Check, ChevronLeft, Info, Pencil, RotateCcw } from 'lucide-react';
 import { useCentralData } from '../../hooks/useCentralData';
+import { PrivacyPolicyDialog } from './PrivacyPolicy';
 
 const STEPS = [
   { title: 'Shaxsiy ma’lumotlar', short: 'Shaxsiy', lead: 'Siz bilan qanday bog‘lanishimizni bilib olamiz.' },
@@ -189,6 +190,12 @@ export const ConsultationForm: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ fullName?: string; phone?: string }>({});
+  // Foydalanish shartlariga rozilik (shartlarning 1.2-bandi): oxirgi qadamda belgilanadi.
+  // Belgini faqat shartlar oxirigacha o‘qilgandan keyin qo‘yish mumkin;
+  // shungacha "yuborish" tugmasi bosilmaydi.
+  const [consent, setConsent] = useState(false);
+  const [policyRead, setPolicyRead] = useState(false);
+  const [policyOpen, setPolicyOpen] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
 
   // Form State matching PDF 100% 1-to-1
@@ -250,7 +257,8 @@ export const ConsultationForm: React.FC = () => {
       editStep(1);
       return;
     }
-    if (submitting) return;
+    // The button is disabled without consent; Enter in a field still reaches here.
+    if (!consent || submitting) return;
 
     const nameParts = formData.fullName.trim().split(/\s+/);
     const lastName = nameParts[0] || 'Arizachi';
@@ -284,7 +292,8 @@ export const ConsultationForm: React.FC = () => {
           `• Ota-ona daromadi: ${formData.parentAnnualIncome || 'Ko\'rsatilmadi'}\n` +
           `• Bank KDB $13k-18k: ${formData.bankAccountStatus}\n` +
           `• Pasport: ${formData.foreignPassport} | Chet el safari: ${formData.travelHistory}\n` +
-          `• Qo'shimcha Izoh: ${formData.additionalNotes || 'Yo\'q'}`,
+          `• Qo'shimcha Izoh: ${formData.additionalNotes || 'Yo\'q'}\n` +
+          `• Foydalanish shartlariga rozilik: Ha`,
         consultation_form_data: formData
       } as any, 'So‘rovnoma (Public)');
       setIsSubmitted(true);
@@ -304,6 +313,8 @@ export const ConsultationForm: React.FC = () => {
     setEditingFromReview(false);
     setSubmitError('');
     setFieldErrors({});
+    // The next person must agree for themselves; the policy, once read, stays read.
+    setConsent(false);
   }
 
   const step = STEPS[currentStep - 1];
@@ -754,6 +765,49 @@ export const ConsultationForm: React.FC = () => {
                           ['Savol yoki izoh', formData.additionalNotes],
                         ]}
                       />
+
+                      <div>
+                        <label
+                          className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3.5 transition-colors ${
+                            consent ? 'border-brand bg-brand/[0.04]' : 'border-line-strong'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={consent}
+                            onClick={(e) => {
+                              // Not read yet: open the policy instead of ticking the box.
+                              if (!policyRead) {
+                                e.preventDefault();
+                                setPolicyOpen(true);
+                              }
+                            }}
+                            // React may still fire onChange after preventDefault; the guard keeps the box clear.
+                            onChange={(e) => policyRead && setConsent(e.target.checked)}
+                            aria-describedby={!policyRead ? 'c-consent-hint' : undefined}
+                            className="mt-0.5 h-[18px] w-[18px] shrink-0 cursor-pointer rounded accent-brand"
+                          />
+                          <span className="text-[14px] leading-relaxed text-ink sm:text-[13px]">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                // Inside the label: open the policy without ticking the box.
+                                e.preventDefault();
+                                setPolicyOpen(true);
+                              }}
+                              className="font-semibold text-brand underline underline-offset-2 hover:text-brand-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded"
+                            >
+                              Foydalanish shartlari
+                            </button>{' '}
+                            bilan tanishdim va shaxsga doir ma’lumotlarimga ishlov berilishiga roziman.
+                          </span>
+                        </label>
+                        {!policyRead && (
+                          <p id="c-consent-hint" className="mt-1.5 text-[13px] font-medium leading-snug text-slate-500 sm:text-xs">
+                            So‘rovnomani yuborish uchun avval foydalanish shartlarini oxirigacha o‘qing va rozilik bildiring.
+                          </p>
+                        )}
+                      </div>
                     </>
                   )}
                 </div>
@@ -784,7 +838,8 @@ export const ConsultationForm: React.FC = () => {
               <button
                 type="submit"
                 form="consult-form"
-                disabled={submitting}
+                disabled={submitting || (currentStep === REVIEW_STEP && !consent)}
+                title={currentStep === REVIEW_STEP && !consent ? 'Avval foydalanish shartlariga rozilik bildiring' : undefined}
                 className="ml-auto inline-flex h-12 min-w-[9rem] items-center justify-center gap-2 rounded-xl bg-brand px-6 text-[15px] font-bold sm:h-11 sm:text-sm text-white transition-colors hover:bg-brand-hover active:bg-brand-press disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
               >
                 {submitting && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />}
@@ -793,6 +848,16 @@ export const ConsultationForm: React.FC = () => {
             </div>
           </footer>
         )}
+
+        <PrivacyPolicyDialog
+          open={policyOpen}
+          onClose={() => setPolicyOpen(false)}
+          onAccept={() => {
+            setPolicyRead(true);
+            setConsent(true);
+            setPolicyOpen(false);
+          }}
+        />
     </div>
   );
 };
