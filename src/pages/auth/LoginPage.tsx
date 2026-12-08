@@ -76,6 +76,7 @@ export const LoginPage: React.FC = () => {
   const [rememberEmail, setRememberEmail] = useState(() => !!readSavedEmail());
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const { login, verifyMfa, loginWithBackupCode, cancelMfa, mfaPending, getRolePath, loading } = useAuth();
@@ -334,25 +335,55 @@ export const LoginPage: React.FC = () => {
                 </div>
               </div>
 
-              <label className="flex w-fit items-center gap-2.5 cursor-pointer select-none text-sm font-medium text-slate-600">
-                <input
-                  type="checkbox"
-                  checked={rememberEmail}
-                  onChange={(e) => {
-                    setRememberEmail(e.target.checked);
-                    // Unticking forgets it now, not at the next sign-in.
-                    if (!e.target.checked) {
-                      try {
-                        localStorage.removeItem(SAVED_EMAIL_KEY);
-                      } catch {
-                        /* storage unavailable */
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <label className="flex w-fit items-center gap-2.5 cursor-pointer select-none text-sm font-medium text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={rememberEmail}
+                    onChange={(e) => {
+                      setRememberEmail(e.target.checked);
+                      // Unticking forgets it now, not at the next sign-in.
+                      if (!e.target.checked) {
+                        try {
+                          localStorage.removeItem(SAVED_EMAIL_KEY);
+                        } catch {
+                          /* storage unavailable */
+                        }
                       }
-                    }
-                  }}
-                  className="h-4 w-4 rounded border-line-muted text-brand accent-brand cursor-pointer focus:ring-2 focus:ring-brand/30"
-                />
-                Emailni eslab qolish
-              </label>
+                    }}
+                    className="h-4 w-4 rounded border-line-muted text-brand accent-brand cursor-pointer focus:ring-2 focus:ring-brand/30"
+                  />
+                  Emailni eslab qolish
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setShowForgot(!showForgot)}
+                  aria-expanded={showForgot}
+                  aria-controls="login-forgot"
+                  className="rounded text-sm font-semibold text-brand hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                >
+                  Parolni unutdingizmi?
+                </button>
+              </div>
+
+              {/*
+                There is no self-service reset: student emails are typed by staff
+                and never verified, so a reset link could go nowhere or to a
+                stranger. Staff reset it ("Parolni tiklash"), and the student
+                then sets their own again on /welcome.
+              */}
+              {showForgot && (
+                <div id="login-forgot" className="-mt-1 rounded-xl border border-line bg-brand-tint px-4 py-3.5">
+                  <p className="text-sm font-semibold text-ink">Parolni tiklash</p>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                    Konsultantingizga yoki markazimizga murojaat qiling - sizga yangi vaqtinchalik parol beriladi. Kirganingizdan so‘ng uni o‘zingizning parolingizga almashtirasiz.
+                  </p>
+                  <div className="mt-3">
+                    <Contacts onBrand={false} />
+                  </div>
+                </div>
+              )}
 
               <Turnstile
                 ref={captchaRef}

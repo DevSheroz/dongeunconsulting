@@ -68,7 +68,8 @@ export const AnnouncementCard: React.FC<Props> = ({ raised }) => {
         </span>
 
         <div className="min-w-0">
-          <h2 id="announcement-title" className="text-[15px] font-extrabold tracking-[-0.01em] text-ink">
+          {/* pre-line: a "\n" in a title starts a new line. */}
+          <h2 id="announcement-title" className="whitespace-pre-line text-[15px] font-extrabold tracking-[-0.01em] text-ink">
             {card.title}
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{card.text}</p>

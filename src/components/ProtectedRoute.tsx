@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { UserRole } from '../types';
+import { ONBOARDING_PATH, onboardingStep } from '../lib/onboarding';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -31,6 +32,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
   // shows them nothing; this just takes them to the one page that helps.
   if (mfaSetupRequired) {
     return <Navigate to="/setup-2fa" replace />;
+  }
+
+  // A student who has not yet accepted the privacy policy or replaced the
+  // staff-issued password does those first (lib/onboarding.ts).
+  if (onboardingStep(user)) {
+    return <Navigate to={ONBOARDING_PATH} replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(role)) {

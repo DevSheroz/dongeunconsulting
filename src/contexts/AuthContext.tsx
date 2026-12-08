@@ -8,6 +8,7 @@ import {
   verifyTotp,
   redeemBackupCode,
 } from '../lib/mfa';
+import { PRIVACY_POLICY_VERSION } from '../lib/onboarding';
 
 /**
  * AUTHENTICATION
@@ -72,6 +73,12 @@ interface AuthContextType {
   updateUserAvatar: (file: File | null) => Promise<{ error?: string }>;
   /** Saves the signed-in user's own name and phone to public.users. */
   updateProfile: (changes: { full_name: string; phone: string }) => Promise<{ error?: string }>;
+  /** Records consent to the privacy policy (first sign-in, step 1). */
+  acceptPrivacyPolicy: () => Promise<{ error?: string }>;
+  /** Replaces the staff-issued password with the user's own (first sign-in, step 2). */
+  changeOwnPassword: (newPassword: string) => Promise<{ error?: string }>;
+  /** Whether the current session's password sign-in happened within `maxAgeMs`. */
+  signedInRecently: (maxAgeMs: number) => Promise<boolean>;
   getRolePath: (role: UserRole) => string;
 }
 
@@ -124,6 +131,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       role: data.role as UserRole,
       phone: data.phone,
       avatar_url: data.avatar_url,
+      // Absent keys stay undefined (column not deployed yet), never null.
+      privacy_version: data.privacy_version,
+      privacy_accepted_at: data.privacy_accepted_at,
+      password_changed_at: data.password_changed_at,
     };
   };
 
@@ -406,6 +417,61 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return {};
   };
 
+  /** The server stamps the time; the profile keeps what it returned. */
+  const acceptPrivacyPolicy = async () => {
+    if (!user) return { error: 'Tizimga kirilmagan' };
+    if (!isSupabaseConfigured() || !supabase) return { error: 'Server bilan aloqa yo‘q' };
+    const { data, error } = await supabase.rpc('accept_privacy_policy', { p_version: PRIVACY_POLICY_VERSION });
+    if (error) return { error: error.message };
+    persist({
+      ...user,
+      privacy_version: Math.max(user.privacy_version ?? 0, PRIVACY_POLICY_VERSION),
+      privacy_accepted_at: (data as string) || new Date().toISOString(),
+    });
+    return {};
+  };
+
+  /**
+   * The first-sign-in password step does not ask for the old password: the
+   * student typed it (or Chrome filled it) moments earlier. This is what makes
+   * that true - an older session is sent back to sign in first.
+   */
+  const signedInRecently = async (maxAgeMs: number) => {
+    if (!isSupabaseConfigured() || !supabase) return false;
+    const { data } = await supabase.auth.getSession();
+    const at = data?.session?.user?.last_sign_in_at;
+    return !!at && Date.now() - new Date(at).getTime() <= maxAgeMs;
+  };
+
+  /**
+   * Changes the real credential. password_changed_at is then set by the
+   * trigger on auth.users (student_onboarding.sql), not by this client, and is
+   * read back from the server. Callers check signedInRecently() first.
+   */
+  const changeOwnPassword = async (newPassword: string) => {
+    if (!user) return { error: 'Tizimga kirilmagan' };
+    if (!isSupabaseConfigured() || !supabase) return { error: 'Server bilan aloqa yo‘q' };
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      const msg = error.message || '';
+      if ((error as any).code === 'same_password' || /different from the old/i.test(msg)) {
+        return { error: 'Yangi parol sizga berilgan paroldan farq qilishi kerak.' };
+      }
+      if (/reauth|nonce/i.test(msg)) {
+        return { error: 'Xavfsizlik uchun tizimdan chiqib, qayta kiring va parolni yana o‘zgartiring.' };
+      }
+      if (/weak|short|characters/i.test(msg)) return { error: 'Parol juda oddiy. Uzunroq va murakkabroq parol tanlang.' };
+      return { error: msg || 'Parol o‘zgartirilmadi.' };
+    }
+    const fresh = await loadProfile(user.id, user.email);
+    persist({
+      ...(fresh || user),
+      // If the read-back fails, the step is still done for this session.
+      password_changed_at: fresh?.password_changed_at || new Date().toISOString(),
+    });
+    return {};
+  };
+
   const getRolePath = (role: UserRole): string => {
     switch (role) {
       case 'STUDENT':
@@ -441,6 +507,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         updateUserAvatar,
         updateProfile,
+        acceptPrivacyPolicy,
+        changeOwnPassword,
+        signedInRecently,
         getRolePath,
       }}
     >

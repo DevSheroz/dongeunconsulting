@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { MainLayout } from './components/layout/MainLayout';
 import { LoginPage } from './pages/auth/LoginPage';
 import { SetupTwoFactorPage } from './pages/auth/SetupTwoFactorPage';
+import { StudentOnboardingPage } from './pages/auth/StudentOnboardingPage';
 import { StudentDashboard } from './pages/student/StudentDashboard';
 import { ConsultantDashboard } from './pages/consultant/ConsultantDashboard';
 import { CallCenterDashboard } from './pages/callcenter/CallCenterDashboard';
@@ -43,6 +44,7 @@ export const App: React.FC = () => {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/apply" element={<ApplyPage />} />
               <Route path="/setup-2fa" element={<SetupTwoFactorPage />} />
+              <Route path="/welcome" element={<StudentOnboardingPage />} />
 
               {/* Protected Routes wrapped inside MainLayout */}
               <Route

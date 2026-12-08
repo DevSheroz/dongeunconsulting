@@ -108,6 +108,11 @@ Deno.serve(async (req) => {
     return json({ error: `Parol o‘zgartirilmadi: ${updErr.message}` }, 400);
   }
 
+  // A password set by staff is temporary: the trigger on auth.users has just
+  // stamped password_changed_at, so clear it and the student is asked to
+  // choose their own on the next sign-in (student_onboarding.sql).
+  await admin.from('users').update({ password_changed_at: null }).eq('id', targetId);
+
   // Never log the password itself.
   await admin.from('activity_logs').insert({
     user_id: caller.user.id,

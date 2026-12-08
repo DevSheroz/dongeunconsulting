@@ -8,6 +8,13 @@ export interface User {
   role: UserRole;
   phone?: string;
   avatar_url?: string;
+  /**
+   * First sign-in state (supabase/student_onboarding.sql). `undefined` means
+   * the column does not exist yet on the server, and the step is skipped.
+   */
+  privacy_version?: number | null;
+  privacy_accepted_at?: string | null;
+  password_changed_at?: string | null;
 }
 
 export type ExpenseCategory =

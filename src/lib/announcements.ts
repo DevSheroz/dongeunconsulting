@@ -55,6 +55,14 @@ export const ANNOUNCEMENTS: Announcement[] = [
     action: () => {},
     roles: STAFF,
   },
+  {
+    id: 'student-onboarding-2026-12',
+    title: 'Yangi:\nFoydalanish Shartlari va Talaba Paroli',
+    text: 'Endi talaba birinchi kirishda foydalanish shartlariga rozilik berishi kerak bo\'ladi va o\'z parolini o\'rnata oladi.',
+    actionLabel: 'Tushunarli',
+    action: () => {},
+    roles: STAFF,
+  },
 ];
 
 /** Ids this user has closed, or null when they could not be read. */
