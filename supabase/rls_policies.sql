@@ -408,6 +408,7 @@ create policy logs_select_admin on public.activity_logs
 
 -- ---------------------------------------------------------------------
 -- 9. REFERENCE DATA - everyone signed in reads, staff write.
+--    Except sales_scripts, which only staff read (below the loop).
 -- ---------------------------------------------------------------------
 do $$
 declare t text;
@@ -424,6 +425,14 @@ begin
       t || '_staff_write', t);
   end loop;
 end $$;
+
+-- Sales scripts are the staff's objection-handling playbook, not reference
+-- data for students. The /sales-scripts page was already staff-only, but the loop above
+-- let every signed-in role read the table, so each student's browser
+-- downloaded all of them on load.
+drop policy if exists sales_scripts_select on public.sales_scripts;
+create policy sales_scripts_select on public.sales_scripts
+  for select to authenticated using (public.is_staff());
 
 -- Consultants rows are staff records; only managers create or remove them.
 drop policy if exists consultants_staff_write on public.consultants;

@@ -640,6 +640,9 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
    * empty state and loads again as the new user.
    */
   const userId = user?.id ?? null;
+  // Sales scripts are staff-only under RLS; a student's request would only
+  // ever come back empty, so it is not sent.
+  const isStudent = user?.role === 'STUDENT';
   useEffect(() => {
     setEmployees([]);
     setLeads([]);
@@ -834,7 +837,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const [dbRequests, dbExpenses, dbScripts, dbQuizzes] = await Promise.all([
         fetchCollection<TariffChangeRequest>('tariff_requests'),
         fetchCollection<Expense>('expenses'),
-        fetchCollection<SalesScript>('sales_scripts'),
+        isStudent ? Promise.resolve(null) : fetchCollection<SalesScript>('sales_scripts'),
         fetchCollection<QuizQuestion>('quiz_questions'),
       ]);
 
@@ -1024,7 +1027,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
     // refreshEmployees and the setters are stable; userId is the only trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, isStudent]);
 
   const addLead = async (leadData: Omit<Lead, 'id' | 'created_at' | 'updated_at'>, actorName: string = 'Operator'): Promise<Lead> => {
     const VALID_LEAD_SOURCES = ['Call Center', 'Instagram', 'Telegram', 'Tavsiya', 'Website', 'Boshqa', 'Other', 'Referral', 'Friend', 'Acquaintance', 'Banner', 'Unknown'];
