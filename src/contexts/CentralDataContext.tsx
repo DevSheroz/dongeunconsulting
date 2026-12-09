@@ -1229,7 +1229,14 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     // immediately and a rejection only reached console.error, so a delete that
     // RLS refused looked like it had worked until the next refresh brought the
     // lead back.
+    //
+    // A failure throws, for the caller to show to the person who clicked. It
+    // used to be stored as a target_role 'ALL' notification, which put one
+    // person's error in every user's bell - students included - and recorded
+    // neither who tried nor which lead. The failed attempt is logged instead;
+    // activity_logs.user_id is stamped from the JWT.
     if (isSupabaseConfigured() && supabase) {
+      let failure: string | null = null;
       try {
         const { error, count } = await supabase
           .from('leads')
@@ -1238,28 +1245,27 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
         if (error) {
           console.error('[Supabase Sync ERROR] Failed to delete lead:', error);
-          addNotification({
-            target_role: 'ALL',
-            title: 'Lid o‘chirilmadi',
-            message: error.message,
-            type: 'error',
-          });
-          return;
+          failure = error.message;
+        } else if (count === 0) {
+          // No error but nothing deleted: the lead is already gone (deleted
+          // from another tab or by someone else), or RLS filtered it out.
+          failure = 'Lid bazada topilmadi yoki sizda uni o‘chirish huquqi yo‘q.';
         }
-        // No error but nothing deleted means RLS filtered the row out - a
-        // STUDENT has no business deleting leads.
-        if (count === 0) {
-          addNotification({
-            target_role: 'ALL',
-            title: 'Lid o‘chirilmadi',
-            message: 'Sizda lidni o‘chirish huquqi yo‘q.',
-            type: 'error',
-          });
-          return;
-        }
-      } catch (err) {
+      } catch (err: any) {
         console.error('Lead delete exception:', err);
-        return;
+        failure = err?.message || String(err);
+      }
+
+      if (failure) {
+        logActivity(
+          actorName,
+          `Lid o‘chirilmadi: ${target.first_name} ${target.last_name} (${failure})`,
+          'Leads',
+          leadId,
+          null,
+          null
+        );
+        throw new Error(failure);
       }
     }
 

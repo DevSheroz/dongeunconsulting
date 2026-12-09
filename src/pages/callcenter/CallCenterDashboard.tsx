@@ -51,11 +51,17 @@ export const CallCenterDashboard: React.FC = () => {
     }
   };
 
-  const handleDeleteLead = (lead: Lead) => {
+  const handleDeleteLead = async (lead: Lead) => {
     if (confirm(`"${lead.first_name} ${lead.last_name}" lidini bazadan o‘chirishni tasdiqlaysizmi?`)) {
       if (centralData?.deleteLead) {
-        centralData.deleteLead(lead.id, user?.full_name);
-        alert('Lid muvaffaqiyatli o‘chirildi!');
+        // Awaited: "deleted" used to be shown before the server answered, so a
+        // refused delete still reported success.
+        try {
+          await centralData.deleteLead(lead.id, user?.full_name);
+          alert('Lid muvaffaqiyatli o‘chirildi!');
+        } catch (err: any) {
+          alert(`Lid o‘chirilmadi:\n\n${err?.message || err}`);
+        }
       }
     }
   };

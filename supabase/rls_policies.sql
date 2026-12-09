@@ -621,6 +621,13 @@ revoke insert, update, delete on public.support_requests from authenticated;
 grant select on public.support_requests to authenticated;
 grant update (status, resolved_at) on public.support_requests to authenticated;
 
+-- Notifications: the only change a client makes to an existing row is marking
+-- it read. With table-level UPDATE, anyone who could see a row could rewrite
+-- its title, message and recipients - a student could edit a broadcast every
+-- user sees. Revoked 2026-12-09.
+revoke update on public.notifications from authenticated;
+grant update (read) on public.notifications to authenticated;
+
 -- Announcement cards: see and add your own marks only (see 11c).
 revoke update, delete on public.announcement_dismissals from authenticated;
 grant select, insert on public.announcement_dismissals to authenticated;
