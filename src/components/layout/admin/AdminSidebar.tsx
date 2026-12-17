@@ -39,7 +39,7 @@ const SECTIONS: Record<string, Section[]> = {
     { title: 'Boshqaruv', paths: ['/admin/employees', '/consultant/students', '/groups', '/admin/reminders'] },
     { title: 'Sotuv & Moliya', paths: ['/call-center/crm', '/director/reports', '/admin/tariffs', '/sales-scripts'] },
     { title: 'Ma’lumotlar', paths: ['/admin/universities', '/kdb-bank'] },
-    { title: 'Tizim', paths: ['/admin/activity', '/admin/requests'] },
+    { title: 'Tizim', paths: ['/admin/activity'] },
   ],
   STUDENT: [
     { title: 'Asosiy', paths: ['/student', '/profile'] },

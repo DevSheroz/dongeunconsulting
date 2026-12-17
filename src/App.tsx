@@ -127,7 +127,7 @@ export const App: React.FC = () => {
                 <Route path="/admin/users" element={<Navigate to="/admin/employees" replace />} />
                 <Route path="/admin/tariffs" element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTANT']}><AdminTariffsPage /></ProtectedRoute>} />
                 <Route path="/admin/activity" element={<ProtectedRoute allowedRoles={['DIRECTOR', 'ADMIN', 'ACCOUNTANT']}><AdminActivityPage /></ProtectedRoute>} />
-                <Route path="/admin/requests" element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTANT']}><AdminRequestsPage /></ProtectedRoute>} />
+                <Route path="/admin/requests" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminRequestsPage /></ProtectedRoute>} />
                 <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminSecurityPage /></ProtectedRoute>} />
                 <Route path="/admin/universities" element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTANT']}><UniversitiesPage /></ProtectedRoute>} />
               </Route>

@@ -92,7 +92,6 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
           { to: '/director/reports', label: 'Moliya va tushumlar', icon: DollarSign },
           { to: '/admin/tariffs', label: 'Tariflar', icon: Award },
           { to: '/admin/activity', label: 'Faoliyat jurnali', icon: Activity },
-          { to: '/admin/requests', label: 'Murojaatlar', icon: LifeBuoy },
         ];
       case 'ADMIN':
         return [

@@ -29,8 +29,8 @@
 --   DIRECTOR      as staff, plus the destructive/financial deletes, and reads
 --                 activity_logs.
 --   ADMIN         everything, plus activity_logs and other users' profiles.
---   ACCOUNTANT    reads what ADMIN reads (activity_logs and help-desk reports
---                 included, not the 2FA audit trail) and writes nothing but
+--   ACCOUNTANT    reads what ADMIN reads (activity_logs included; not the
+--                 help-desk reports or the 2FA audit trail) and writes nothing but
 --                 its own profile, notification read-marks and help-desk
 --                 reports. Every read rule below asks can_read_all(); every
 --                 write rule asks is_staff()/is_manager()/is_admin(), none of
@@ -583,13 +583,12 @@ create policy avatars_storage_delete on storage.objects
   );
 
 -- ---------------------------------------------------------------------
--- 11b. HELP DESK - ADMIN (and the read-only ACCOUNTANT) reads; only ADMIN
--- closes reports. Nobody inserts through the API: the help-desk Edge
--- Function writes each row with the sender taken from the JWT, then posts it
--- to Telegram.
+-- 11b. HELP DESK - only ADMIN reads and closes reports. Nobody inserts
+-- through the API: the help-desk Edge Function writes each row with the
+-- sender taken from the JWT, then posts it to Telegram.
 -- ---------------------------------------------------------------------
 create policy support_requests_admin_select on public.support_requests
-  for select to authenticated using (public.is_admin() or public.is_accountant());
+  for select to authenticated using (public.is_admin());
 create policy support_requests_admin_update on public.support_requests
   for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
@@ -611,7 +610,7 @@ create policy support_storage_insert on storage.objects
   );
 create policy support_storage_select on storage.objects
   for select to authenticated
-  using (bucket_id = 'support' and (public.is_admin() or public.is_accountant()));
+  using (bucket_id = 'support' and public.is_admin());
 
 -- ---------------------------------------------------------------------
 -- 11c. ANNOUNCEMENT CARDS - each user reads and records only their own

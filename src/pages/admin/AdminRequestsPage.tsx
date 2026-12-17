@@ -7,9 +7,8 @@ import { describeUserAgent, helpAreaOption } from '../../lib/helpDesk';
 import { timeAgo } from '../../utils/notifications';
 import { formatDate } from '../../utils/formatters';
 import { useFreshIds } from '../../hooks/useFreshIds';
-import { useCanEdit } from '../../hooks/useCanEdit';
 
-/** A support_requests row. ADMIN and ACCOUNTANT read these; only ADMIN closes them (RLS). */
+/** A support_requests row. Only ADMIN can read these (RLS). */
 interface SupportRequest {
   id: string;
   user_id: string | null;
@@ -84,8 +83,6 @@ const fullDate = (iso: string) => formatDate(iso);
  * Each one also went to the admins' Telegram; this is where they are closed.
  */
 export const AdminRequestsPage: React.FC = () => {
-  // ACCOUNTANT reads the reports but cannot close or reopen them.
-  const canEdit = useCanEdit();
   const [rows, setRows] = useState<SupportRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -289,7 +286,6 @@ export const AdminRequestsPage: React.FC = () => {
                             {timeAgo(req.resolved_at)}
                           </span>
                         )}
-                        {canEdit && (
                         <button
                           type="button"
                           onClick={() => setStatus(req, 'Yangi')}
@@ -298,9 +294,8 @@ export const AdminRequestsPage: React.FC = () => {
                         >
                           <RotateCcw className="h-3.5 w-3.5" /> Qayta ochish
                         </button>
-                        )}
                       </>
-                    ) : canEdit && (
+                    ) : (
                       <button
                         type="button"
                         onClick={() => setStatus(req, 'Hal qilindi')}
