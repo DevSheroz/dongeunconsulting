@@ -8,6 +8,7 @@ import { migrateLocalStores, fetchCollection, upsertRow, deleteRow } from '../..
 import { formatCurrency } from '../../utils/formatters';
 import { initials, ui } from '../../components/layout/admin/adminUi';
 import { useFreshIds } from '../../hooks/useFreshIds';
+import { useCanEdit } from '../../hooks/useCanEdit';
 
 export interface StudentGroup {
   id: string;
@@ -110,6 +111,9 @@ export const GroupsPage: React.FC = () => {
 
   // Restoring and permanent deletion are for ADMIN and DIRECTOR (enforced by RLS).
   const isManagementRole = role === 'ADMIN' || role === 'DIRECTOR';
+  // ACCOUNTANT sees every group, the archive included, and changes none.
+  const canEdit = useCanEdit();
+  const canSeeArchive = isManagementRole || !canEdit;
 
   const [groups, setGroups] = useState<StudentGroup[]>([]);
 
@@ -162,6 +166,7 @@ export const GroupsPage: React.FC = () => {
   // Writes only the groups that changed. Rewriting every row also touched
   // archived groups, which RLS lets only managers modify.
   const saveGroups = (newGroups: StudentGroup[]) => {
+    if (!canEdit) return;
     const before = new Map(groups.map((g) => [g.id, JSON.stringify(g)]));
     const removed = groups.filter((g) => !newGroups.some((n) => n.id === g.id));
     setGroups(newGroups);
@@ -274,7 +279,7 @@ export const GroupsPage: React.FC = () => {
   const archivedCount = groups.length - activeGroups.length;
 
   // Only managers can open the archive.
-  const actualShowArchived = isManagementRole && showArchived;
+  const actualShowArchived = canSeeArchive && showArchived;
 
   // Categories are free text, so the filter offers the ones actually in use.
   const categories = Array.from(new Set(activeGroups.map((g) => g.category).filter(Boolean))).sort();
@@ -398,7 +403,7 @@ export const GroupsPage: React.FC = () => {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {isManagementRole && (
+            {canSeeArchive && (
               <button
                 type="button"
                 onClick={() => setShowArchived(!showArchived)}
@@ -409,7 +414,7 @@ export const GroupsPage: React.FC = () => {
                 {showArchived ? 'Faol guruhlar' : `Arxiv (${archivedCount})`}
               </button>
             )}
-            {!actualShowArchived && (
+            {canEdit && !actualShowArchived && (
               <button type="button" onClick={() => setIsAddModalOpen(true)} className={ui.bannerButton}>
                 <Plus className="h-4 w-4" />
                 Yangi guruh
@@ -476,7 +481,7 @@ export const GroupsPage: React.FC = () => {
                 ? 'Birinchi guruhni yarating va unga talabalarni biriktiring.'
                 : 'Qidiruv yoki toifani o‘zgartirib ko‘ring.'}
           </p>
-          {!actualShowArchived && activeGroups.length === 0 && (
+          {canEdit && !actualShowArchived && activeGroups.length === 0 && (
             <button type="button" onClick={() => setIsAddModalOpen(true)} className={`${ui.primaryButton} mt-5`}>
               <FolderPlus className="h-4 w-4" />
               Yangi guruh
@@ -543,7 +548,11 @@ export const GroupsPage: React.FC = () => {
                 </div>
 
                 <div className="mt-5 flex items-center gap-2 border-t border-line-soft px-5 py-4">
-                  {isArchived ? (
+                  {!canEdit ? (
+                    <button type="button" onClick={() => setViewDetailGroup(group)} className={`${ui.secondaryButton} h-10 flex-1`}>
+                      Batafsil
+                    </button>
+                  ) : isArchived ? (
                     <>
                       <button type="button" onClick={() => handleRestoreGroup(group.id)} className={`${ui.primaryButton} flex-1`}>
                         <RotateCcw className="h-4 w-4" />
@@ -835,7 +844,7 @@ export const GroupsPage: React.FC = () => {
                 <h4 className="text-[15px] font-bold">
                   A’zolar <span className="font-semibold text-slate-400">{viewDetailGroup.student_ids.length}</span>
                 </h4>
-                {viewDetailGroup.status !== 'Arxivlangan' && (
+                {canEdit && viewDetailGroup.status !== 'Arxivlangan' && (
                   <button
                     type="button"
                     onClick={() => {
@@ -855,7 +864,7 @@ export const GroupsPage: React.FC = () => {
                   {students
                     .filter((s: any) => viewDetailGroup.student_ids.includes(s.id))
                     .map((s: any) =>
-                      memberRow(s, viewDetailGroup.id, viewDetailGroup.status !== 'Arxivlangan', false)
+                      memberRow(s, viewDetailGroup.id, canEdit && viewDetailGroup.status !== 'Arxivlangan', false)
                     )}
                 </ul>
               ) : (

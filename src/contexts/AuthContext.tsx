@@ -485,6 +485,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       case 'RAHBAR':
         return '/director';
       case 'ADMIN':
+      case 'ACCOUNTANT':
         return '/admin';
       default:
         return '/login';

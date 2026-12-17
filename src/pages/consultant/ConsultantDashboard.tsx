@@ -12,11 +12,15 @@ import { CreditCard, FileCheck, GraduationCap, Layers, Phone, Plane, Search, Tra
 import { formatCurrency, OFFICIAL_DOCUMENT_TYPES } from '../../utils/formatters';
 import { initials, ui } from '../../components/layout/admin/adminUi';
 import { useFreshIds } from '../../hooks/useFreshIds';
+import { useCanEdit } from '../../hooks/useCanEdit';
 
 type Filter = 'active' | 'korea' | 'all';
 
 export const ConsultantDashboard: React.FC = () => {
   const { user, role } = useAuth();
+  // ACCOUNTANT: every student, contract and payment visible; no payments
+  // taken, stages or documents changed, or students removed.
+  const canEdit = useCanEdit();
   const centralData = useCentralData();
 
   const students = centralData?.students || [];
@@ -334,6 +338,7 @@ export const ConsultantDashboard: React.FC = () => {
                       <UserIcon className="h-4 w-4" />
                       Profil
                     </button>
+                    {canEdit && (
                     <button
                       type="button"
                       onClick={() => setIsPaymentModalOpen(true)}
@@ -342,7 +347,8 @@ export const ConsultantDashboard: React.FC = () => {
                       <CreditCard className="h-4 w-4" />
                       To‘lov qabul qilish
                     </button>
-                    {canDelete(activeStudent) && (
+                    )}
+                    {canEdit && canDelete(activeStudent) && (
                       <button
                         type="button"
                         onClick={() => handleDeleteStudent(activeStudent)}
@@ -385,7 +391,7 @@ export const ConsultantDashboard: React.FC = () => {
                 {activeTab === 'roadmap' ? (
                   <RoadmapTracker
                     roadmap={roadmap}
-                    canEdit={true}
+                    canEdit={canEdit}
                     onUpdateStage={(stageNum, status, pct) =>
                       updateRoadmapStage && updateRoadmapStage(activeStudent.id, stageNum, status, pct, user?.full_name)
                     }
@@ -393,7 +399,7 @@ export const ConsultantDashboard: React.FC = () => {
                 ) : (
                   <DocumentChecklist
                     documents={documents}
-                    canEdit={true}
+                    canEdit={canEdit}
                     onUpdateStatus={(docType, status, notes) =>
                       updateDocumentStatus && updateDocumentStatus(activeStudent.id, docType, status, notes, user?.full_name)
                     }
@@ -430,7 +436,7 @@ export const ConsultantDashboard: React.FC = () => {
       )}
 
       {/* Payment Modal */}
-      {activeStudent && (
+      {canEdit && activeStudent && (
         <PaymentModal
           isOpen={isPaymentModalOpen}
           onClose={() => setIsPaymentModalOpen(false)}

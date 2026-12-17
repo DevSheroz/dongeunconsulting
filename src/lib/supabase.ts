@@ -186,6 +186,7 @@ export const PROVISIONABLE_ROLES = [
   'CALL_CENTER',
   'DIRECTOR',
   'ADMIN',
+  'ACCOUNTANT',
 ] as const;
 
 export type ProvisionableRole = (typeof PROVISIONABLE_ROLES)[number];

@@ -3,6 +3,7 @@ import { Modal } from '../common/Modal';
 import { Student, Contract } from '../../types';
 import { useCentralData } from '../../hooks/useCentralData';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCanEdit } from '../../hooks/useCanEdit';
 import { RoadmapTracker } from './RoadmapTracker';
 import { DocumentChecklist } from './DocumentChecklist';
 import { PaymentModal } from '../finance/PaymentModal';
@@ -75,6 +76,9 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
 }) => {
   const { user, role } = useAuth();
   const centralData = useCentralData();
+  // ACCOUNTANT sees the whole profile, contract and payments, and changes none
+  // of it: no editing, payments, account actions, stages or documents.
+  const canEdit = useCanEdit();
 
   // Every hook sits above the early return below; a hook after a conditional
   // return breaks React's call order when `student` goes from null to set.
@@ -462,7 +466,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
             <div className="de-swap">
               <RoadmapTracker
                 roadmap={roadmap}
-                canEdit={true}
+                canEdit={canEdit}
                 onUpdateStage={(stageNum, status, pct) => updateRoadmapStage && updateRoadmapStage(student.id, stageNum, status, pct, user?.full_name)}
               />
             </div>
@@ -470,7 +474,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
             <div className="de-swap">
               <DocumentChecklist
                 documents={documents}
-                canEdit={true}
+                canEdit={canEdit}
                 onUpdateStatus={(docType, status, notes, fileName) =>
                   updateDocumentStatus && updateDocumentStatus(student.id, docType, status, notes, user?.full_name, fileName)
                 }
@@ -642,7 +646,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     k="Kabinet"
                     v={student.user_id ? loginLine || 'Hisob mavjud' : 'Hisob yaratilmagan'}
                     action={
-                      student.user_id ? (
+                      !canEdit ? undefined : student.user_id ? (
                         <button type="button" disabled={accountBusy} onClick={handleResetStudentPassword} className="ml-1 whitespace-nowrap text-[13px] font-semibold text-brand hover:underline disabled:opacity-50">
                           Parolni tiklash
                         </button>
@@ -658,6 +662,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               </div>
 
               {/* Actions */}
+              {canEdit && (
               <div className="flex flex-col gap-3 border-t border-line-soft pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={handleStartEdit} className={`${ui.secondaryButton} h-10`}>
@@ -680,12 +685,14 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   To‘lov qabul qilish
                 </button>
               </div>
+              )}
             </div>
           )}
         </div>
       </Modal>
 
       {/* Payment - this modal's own; the parent's is not opened as well. */}
+      {canEdit && (
       <PaymentModal
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
@@ -694,6 +701,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         student={student}
         onSavePayment={handleSavePayment}
       />
+      )}
     </>
   );
 };

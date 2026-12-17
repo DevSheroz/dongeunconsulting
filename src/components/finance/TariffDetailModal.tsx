@@ -3,6 +3,7 @@ import { Modal } from '../common/Modal';
 import { LOGIN_URL } from '../../lib/site';
 import { AlertTriangle, Check, Copy, CreditCard, Pencil, Send, ShieldCheck, Trophy } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCanEdit } from '../../hooks/useCanEdit';
 import { ui } from '../layout/admin/adminUi';
 
 export interface TariffItemDetail {
@@ -69,6 +70,7 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
   onOpenEditModal,
 }) => {
   const { role } = useAuth();
+  const canEdit = useCanEdit();
   const [copied, setCopied] = useState(false);
 
   if (!tariff) return null;
@@ -127,7 +129,7 @@ export const TariffDetailModal: React.FC<TariffDetailModalProps> = ({
         <section>
           <div className="mb-3 flex items-center justify-between gap-3">
             <h3 className="text-[15px] font-bold">Paketga nimalar kiradi</h3>
-            {isEmployee && onOpenEditModal && (
+            {isEmployee && canEdit && onOpenEditModal && (
               <button
                 type="button"
                 onClick={() => {

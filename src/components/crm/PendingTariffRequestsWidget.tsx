@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCanEdit } from '../../hooks/useCanEdit';
 import { CheckCircle2, XCircle, Clock, ArrowRight } from 'lucide-react';
 import { ui } from '../layout/admin/adminUi';
 import { formatDate } from '../../utils/formatters';
@@ -8,6 +9,7 @@ import { formatDate } from '../../utils/formatters';
 export const PendingTariffRequestsWidget: React.FC = () => {
   const centralData = useCentralDataContext();
   const { user } = useAuth();
+  const canEdit = useCanEdit();
 
   const tariffRequests = centralData?.tariffRequests || [];
   const approveTariffChangeRequest = centralData?.approveTariffChangeRequest;
@@ -68,6 +70,7 @@ export const PendingTariffRequestsWidget: React.FC = () => {
               {req?.reason && <p className="mt-1.5 text-[13px] text-slate-600">“{req.reason}”</p>}
             </div>
 
+            {canEdit && (
             <div className="flex flex-shrink-0 gap-2">
               <button
                 type="button"
@@ -88,6 +91,7 @@ export const PendingTariffRequestsWidget: React.FC = () => {
                 {busyId === req.id ? 'Tasdiqlanmoqda…' : 'Tasdiqlash'}
               </button>
             </div>
+            )}
           </li>
         ))}
       </ul>

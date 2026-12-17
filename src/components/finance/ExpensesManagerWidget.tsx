@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useCentralDataContext } from '../../contexts/CentralDataContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCanEdit } from '../../hooks/useCanEdit';
 import { Expense, ExpenseCategory, ExpensePeriod } from '../../types';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { Plus, Calendar, Search, Pencil, Trash2, DollarSign, Briefcase, Megaphone, Building2, FileText, Truck, Users } from 'lucide-react';
@@ -73,6 +74,8 @@ export const ExpensesManagerWidget: React.FC = () => {
   const { expenses = [], addExpense, updateExpense, deleteExpense } = useCentralDataContext();
   // Deleting is for managers only; RLS (expenses_manager_delete) enforces it too.
   const canDelete = user?.role === 'ADMIN' || user?.role === 'DIRECTOR';
+  // ACCOUNTANT reads the expenses and their totals; it records none.
+  const canEdit = useCanEdit();
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Open on the period today falls in. A hardcoded Mart–Avgust default hid
@@ -286,10 +289,12 @@ export const ExpensesManagerWidget: React.FC = () => {
             );
           })}
         </div>
-        <button type="button" onClick={handleOpenAddModal} className={ui.primaryButton}>
-          <Plus className="h-4 w-4" />
-          Yangi xarajat
-        </button>
+        {canEdit && (
+          <button type="button" onClick={handleOpenAddModal} className={ui.primaryButton}>
+            <Plus className="h-4 w-4" />
+            Yangi xarajat
+          </button>
+        )}
       </div>
 
       <div key={activePeriod} className="de-swap grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -397,7 +402,7 @@ export const ExpensesManagerWidget: React.FC = () => {
             <p className="text-[14px] text-slate-500">
               {searchQuery || selectedCategoryFilter !== 'ALL' ? 'Bu qidiruvga mos xarajat yo‘q.' : 'Bu davrda hali xarajat yozilmagan.'}
             </p>
-            {!searchQuery && selectedCategoryFilter === 'ALL' && (
+            {canEdit && !searchQuery && selectedCategoryFilter === 'ALL' && (
               <button type="button" onClick={handleOpenAddModal} className={`${ui.primaryButton} mt-4`}>
                 <Plus className="h-4 w-4" />
                 Yangi xarajat
@@ -414,7 +419,7 @@ export const ExpensesManagerWidget: React.FC = () => {
                   <th className={`${ui.th} hidden sm:table-cell`}>Sana</th>
                   <th className={`${ui.th} hidden lg:table-cell`}>Kiritgan</th>
                   <th className={`${ui.th} text-right`}>Summa</th>
-                  <th className={`${ui.th} ${canDelete ? 'w-24' : 'w-12'}`}><span className="sr-only">Amal</span></th>
+                  {canEdit && <th className={`${ui.th} ${canDelete ? 'w-24' : 'w-12'}`}><span className="sr-only">Amal</span></th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft">
@@ -438,6 +443,7 @@ export const ExpensesManagerWidget: React.FC = () => {
                       <td className={`${ui.td} whitespace-nowrap text-right font-semibold tabular-nums text-danger`}>
                         ${exp.amount.toLocaleString()}
                       </td>
+                      {canEdit && (
                       <td className={`${ui.td} pl-0`}>
                         <div className="flex justify-end gap-1">
                           <button
@@ -463,6 +469,7 @@ export const ExpensesManagerWidget: React.FC = () => {
                           )}
                         </div>
                       </td>
+                      )}
                     </tr>
                   );
                 })}

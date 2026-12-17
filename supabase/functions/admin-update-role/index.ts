@@ -15,7 +15,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 // Must match users_role_check in the database.
-const ALLOWED_ROLES = ['STUDENT', 'CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN'] as const;
+const ALLOWED_ROLES = ['STUDENT', 'CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN', 'ACCOUNTANT'] as const;
 type Role = (typeof ALLOWED_ROLES)[number];
 
 const cors = {

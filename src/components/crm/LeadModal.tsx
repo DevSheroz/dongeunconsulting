@@ -12,6 +12,8 @@ interface LeadModalProps {
   onClose: () => void;
   onSave: (leadData: any) => void;
   initialLead?: Lead | null;
+  /** View only (ACCOUNTANT): fields are disabled and there is no save button. */
+  readOnly?: boolean;
 }
 
 const PROGRAMS = [
@@ -53,12 +55,15 @@ const toneOf = (status?: string) => CALL_RESULTS.find((r) => r.value === status)
 const label = 'mb-1.5 block text-[13px] font-semibold text-ink';
 const section = 'space-y-4 rounded-2xl p-4 ring-1 ring-inset ring-line sm:p-5';
 const sectionTitle = 'text-[15px] font-bold text-ink';
+/** A <fieldset> that only switches its fields off; it adds no box of its own. */
+const plainFieldset = 'm-0 min-w-0 border-0 p-0';
 
 export const LeadModal: React.FC<LeadModalProps> = ({
   isOpen,
   onClose,
   onSave,
   initialLead,
+  readOnly = false,
 }) => {
   const { user } = useAuth();
 
@@ -146,6 +151,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (readOnly) return;
     if (!firstName || !lastName || !phone) {
       alert('Ism, Familiya va Telefon raqamini kiriting!');
       return;
@@ -231,6 +237,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="font-display space-y-5 text-ink">
         {/* Contact */}
+        <fieldset disabled={readOnly} className={plainFieldset}>
         <section className={section}>
           <h3 className={sectionTitle}>Aloqa ma’lumotlari</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -263,6 +270,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             </div>
           </div>
         </section>
+        </fieldset>
 
         {/* Calls 1-5 */}
         <section className={section}>
@@ -305,7 +313,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             })}
           </div>
 
-          <div className="space-y-3 rounded-xl bg-canvas p-3.5 sm:p-4">
+          <fieldset disabled={readOnly} className={`${plainFieldset} space-y-3 rounded-xl bg-canvas p-3.5 sm:p-4`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-[13px] font-semibold">{activeCallAttemptNum}-qo‘ng‘iroq natijasi</p>
               {currentIsSaved && <p className="text-[12px] text-slate-500">Yozgan: {currentAttempt.called_by}</p>}
@@ -340,10 +348,11 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                 className={ui.input}
               />
             </div>
-          </div>
+          </fieldset>
         </section>
 
         {/* Interest */}
+        <fieldset disabled={readOnly} className={`${plainFieldset} space-y-5`}>
         <section className={section}>
           <h3 className={sectionTitle}>Qiziqishi va darajasi</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -397,14 +406,17 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             className={`${ui.input} h-auto py-2.5`}
           />
         </div>
+        </fieldset>
 
         <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
           <button type="button" onClick={onClose} className={`${ui.secondaryButton} h-10`}>
-            Bekor qilish
+            {readOnly ? 'Yopish' : 'Bekor qilish'}
           </button>
-          <button type="submit" className={ui.primaryButton}>
-            {initialLead ? 'O‘zgarishlarni saqlash' : 'Lidni qo‘shish'}
-          </button>
+          {!readOnly && (
+            <button type="submit" className={ui.primaryButton}>
+              {initialLead ? 'O‘zgarishlarni saqlash' : 'Lidni qo‘shish'}
+            </button>
+          )}
         </div>
       </form>
     </Modal>

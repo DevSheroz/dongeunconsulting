@@ -18,7 +18,10 @@ const RECENT_LOGS = 8;
  * 2FA on /admin/settings, each reached from the sidebar.
  */
 export const AdminDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
+  // ACCOUNTANT lands here too, read-only. It has no Xavfsizlik page and
+  // admin_mfa_status() returns it nothing, so the 2FA card is ADMIN's alone.
+  const isAdmin = role === 'ADMIN';
   const centralData = useCentralData();
 
   const logs = Array.isArray(centralData?.logs) ? centralData.logs : [];
@@ -32,6 +35,7 @@ export const AdminDashboard: React.FC = () => {
   // null until loaded, so the 2FA card does not flash "0" first.
   const [adminsWithout2fa, setAdminsWithout2fa] = useState<number | null>(null);
   useEffect(() => {
+    if (!isAdmin) return;
     let cancelled = false;
     fetchStaffMfaStatus().then((rows) => {
       if (!cancelled) setAdminsWithout2fa(rows.filter((r) => r.role === 'ADMIN' && !r.has_totp).length);
@@ -39,10 +43,10 @@ export const AdminDashboard: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isAdmin]);
 
   const firstName = (user?.full_name || '').trim().split(/\s+/)[0];
-  const mfaAlert = (adminsWithout2fa ?? 0) > 0;
+  const mfaAlert = isAdmin && (adminsWithout2fa ?? 0) > 0;
 
   const stats: {
     label: string;
@@ -53,14 +57,18 @@ export const AdminDashboard: React.FC = () => {
     alert?: boolean;
   }[] = [
     { label: 'Xodimlar', value: employees.length, hint: 'Xodimlar va rollar', to: '/admin/employees', icon: Users },
-    {
-      label: '2FA yoqilmagan adminlar',
-      value: adminsWithout2fa ?? '-',
-      hint: 'Xavfsizlik',
-      to: '/admin/settings',
-      icon: mfaAlert ? ShieldAlert : ShieldCheck,
-      alert: mfaAlert,
-    },
+    ...(isAdmin
+      ? [
+          {
+            label: '2FA yoqilmagan adminlar',
+            value: adminsWithout2fa ?? '-',
+            hint: 'Xavfsizlik',
+            to: '/admin/settings',
+            icon: mfaAlert ? ShieldAlert : ShieldCheck,
+            alert: mfaAlert,
+          },
+        ]
+      : []),
     { label: 'Tarif so‘rovlari', value: pendingRequests, hint: 'Tasdiq kutmoqda', to: '/admin/tariffs', icon: ClipboardList },
     { label: 'Jurnal yozuvlari', value: centralData?.logsTotal ?? logs.length, hint: 'Faoliyat jurnali', to: '/admin/activity', icon: Activity },
   ];
@@ -69,13 +77,17 @@ export const AdminDashboard: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         icon={<ShieldCheck className="h-4 w-4" />}
-        eyebrow="Tizim Super Admin Paneli"
+        eyebrow={isAdmin ? 'Tizim Super Admin Paneli' : 'Buxgalter paneli · faqat ko‘rish'}
         title={firstName ? `Xush kelibsiz, ${firstName}` : 'Xush kelibsiz'}
-        description="E’tibor talab qiladigan narsalar shu yerda. Har bir bo‘limga chap menyudan o‘ting."
+        description={
+          isAdmin
+            ? 'E’tibor talab qiladigan narsalar shu yerda. Har bir bo‘limga chap menyudan o‘ting.'
+            : 'Barcha bo‘limlarni ko‘rishingiz mumkin, lekin o‘zgartirish kiritib bo‘lmaydi.'
+        }
       />
 
       {/* Stats - each one opens the page that deals with it */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {stats.map(({ label, value, hint, to, icon: Icon, alert }) => (
           <Link
             key={label}

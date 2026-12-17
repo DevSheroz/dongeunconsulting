@@ -15,6 +15,7 @@ const ROLE_FILTERS: { value: string; label: string }[] = [
   { value: 'CALL_CENTER', label: 'Call Center' },
   { value: 'DIRECTOR', label: 'Rahbarlar' },
   { value: 'ADMIN', label: 'Adminlar' },
+  { value: 'ACCOUNTANT', label: 'Buxgalterlar' },
 ];
 
 interface StaffTableProps {

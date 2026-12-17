@@ -44,6 +44,7 @@ export const ui = {
 /** Badge colours per role, so the users table reads at a glance. */
 export const roleBadge: Record<string, string> = {
   ADMIN: 'bg-danger-tint text-danger-strong ring-danger/20',
+  ACCOUNTANT: 'bg-sky-50 text-sky-700 ring-sky-600/20',
   DIRECTOR: 'bg-brand-tint text-brand ring-brand/20',
   BOSH_RAHBAR: 'bg-brand-tint text-brand ring-brand/20',
   RAHBAR: 'bg-brand-tint text-brand ring-brand/20',

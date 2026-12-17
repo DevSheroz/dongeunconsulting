@@ -34,6 +34,7 @@ import { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { OFFICIAL_ROADMAP_STAGES, OFFICIAL_DOCUMENT_TYPES, generateTempPassword } from '../utils/formatters';
 import { useNotifications } from './NotificationContext';
 import { useAuth } from './AuthContext';
+import { isReadOnlyRole, READ_ONLY_MESSAGE } from '../lib/permissions';
 
 /** How many activity_logs rows the periodic sync keeps in memory (newest first). */
 const RECENT_LOG_LIMIT = 50;
@@ -302,7 +303,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           prev_value: prev ? prev : null,
           new_value: next ? next : null,
         };
-        // No .select(): only ADMIN may read activity_logs, so asking for the
+        // No .select(): only ADMIN, DIRECTOR and ACCOUNTANT read activity_logs, so asking for the
         // row back made the whole insert fail (403) for every other role.
         const { error } = await supabase.from('activity_logs').insert([dbPayload]);
         if (error) console.error('[Supabase ERROR] Activity log insert failed:', error);
@@ -989,7 +990,7 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           };
         });
       })
-      // ADMIN-only under RLS, so other roles receive nothing here. Deletions
+      // ADMIN, DIRECTOR and ACCOUNTANT only under RLS; other roles receive nothing here. Deletions
       // (the nightly retention job) are left to the next full sync.
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_logs' }, (payload: RealtimePostgresChangesPayload<ActivityLog>) => {
         const row = payload.new as ActivityLog;
@@ -2367,6 +2368,34 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, []);
 
+  /*
+   * Read-only roles (ACCOUNTANT). The database refuses their writes anyway
+   * (rls_policies.sql); this stops each change before it is sent, so the
+   * screen never shows an edit that is then rejected. The pages hide these
+   * controls for the role (useCanEdit) - reaching one of these means a
+   * button was missed.
+   */
+  const readOnly = isReadOnlyRole(user?.role);
+  const refuse = () => {
+    alert(READ_ONLY_MESSAGE);
+  };
+  /** For changes that report back as { success, error }. */
+  const refuseWithResult = async (): Promise<CreateUserResult> => {
+    refuse();
+    return { success: false, error: READ_ONLY_MESSAGE };
+  };
+  /** For changes whose caller awaits a created row: nothing was created. */
+  const refuseWithError = <T,>(): Promise<T> => {
+    refuse();
+    const p = Promise.reject<T>(new Error(READ_ONLY_MESSAGE));
+    p.catch(() => {}); // callers that do not await it are not an unhandled rejection
+    return p;
+  };
+  const refuseAsync = async () => {
+    refuse();
+  };
+  const ro = <F,>(fn: F, refusal: unknown): F => (readOnly ? (refusal as F) : fn);
+
   const safeEmployees = Array.isArray(employees) ? employees : [];
   const safeLeads = Array.isArray(leads) ? leads : [];
   const safeStudents = Array.isArray(students) ? students : [];
@@ -2395,36 +2424,36 @@ export const CentralDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         consultants,
         followUps,
         loading,
-        saveEmployee,
-        deleteEmployee,
-        createUser,
-        resetPassword,
+        saveEmployee: ro(saveEmployee, refuseWithResult),
+        deleteEmployee: ro(deleteEmployee, refuseWithResult),
+        createUser: ro(createUser, refuseWithResult),
+        resetPassword: ro(resetPassword, refuseWithResult),
         refreshEmployees,
-        addLead,
-        updateLeadStatus,
-        applyLeadStatusRename,
-        updateLead,
-        deleteLead,
-        convertLeadToStudent,
+        addLead: ro(addLead, refuseWithError),
+        updateLeadStatus: ro(updateLeadStatus, refuseAsync),
+        applyLeadStatusRename: ro(applyLeadStatusRename, refuse),
+        updateLead: ro(updateLead, refuseAsync),
+        deleteLead: ro(deleteLead, refuseAsync),
+        convertLeadToStudent: ro(convertLeadToStudent, refuseWithError),
         getStudentRoadmap,
-        updateRoadmapStage,
+        updateRoadmapStage: ro(updateRoadmapStage, refuse),
         getStudentDocuments,
-        updateDocumentStatus,
-        addPayment,
-        updateContract,
-        addFollowUp,
-        updateFollowUp,
-        deleteFollowUp,
-        addExpense,
-        updateExpense,
-        deleteExpense,
-        addSalesScript,
-        addQuizQuestion,
-        submitTariffChangeRequest,
-        approveTariffChangeRequest,
-        rejectTariffChangeRequest,
-        updateStudent,
-        deleteStudent,
+        updateDocumentStatus: ro(updateDocumentStatus, refuse),
+        addPayment: ro(addPayment, refuseWithResult),
+        updateContract: ro(updateContract, refuseWithResult),
+        addFollowUp: ro(addFollowUp, refuseWithError),
+        updateFollowUp: ro(updateFollowUp, refuseAsync),
+        deleteFollowUp: ro(deleteFollowUp, refuseAsync),
+        addExpense: ro(addExpense, refuse),
+        updateExpense: ro(updateExpense, refuse),
+        deleteExpense: ro(deleteExpense, refuseWithResult),
+        addSalesScript: ro(addSalesScript, refuse),
+        addQuizQuestion: ro(addQuizQuestion, refuse),
+        submitTariffChangeRequest: ro(submitTariffChangeRequest, refuse),
+        approveTariffChangeRequest: ro(approveTariffChangeRequest, refuseWithResult),
+        rejectTariffChangeRequest: ro(rejectTariffChangeRequest, refuse),
+        updateStudent: ro(updateStudent, refuseAsync),
+        deleteStudent: ro(deleteStudent, refuseWithResult),
         logActivity,
       }}
     >

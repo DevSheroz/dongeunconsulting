@@ -212,6 +212,7 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
               <option value="CALL_CENTER">CALL CENTER OPERATORI</option>
               <option value="DIRECTOR">RAHBAR (DIRECTOR)</option>
               <option value="ADMIN">ADMIN (ADMINISTRATOR)</option>
+              <option value="ACCOUNTANT">BUXGALTER (faqat ko‘rish)</option>
             </select>
           </div>
 

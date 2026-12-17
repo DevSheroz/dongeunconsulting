@@ -806,3 +806,11 @@ DROP TRIGGER IF EXISTS kanban_columns_guard_system ON public.kanban_columns;
 CREATE TRIGGER kanban_columns_guard_system
     BEFORE UPDATE OF name OR DELETE ON public.kanban_columns
     FOR EACH ROW EXECUTE FUNCTION public.kanban_columns_guard_system();
+
+-- ACCOUNTANT (Buxgalter), added 2026-12-17: sees what ADMIN sees and changes
+-- nothing. The read-only part lives in rls_policies.sql (can_read_all());
+-- here it only has to be a storable role. The inline CHECK above is named
+-- users_role_check by Postgres, so it is rebuilt under that name.
+ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE public.users ADD CONSTRAINT users_role_check
+    CHECK (role IN ('STUDENT', 'CONSULTANT', 'CALL_CENTER', 'DIRECTOR', 'ADMIN', 'ACCOUNTANT'));

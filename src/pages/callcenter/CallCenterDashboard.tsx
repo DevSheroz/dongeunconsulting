@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCentralData } from '../../hooks/useCentralData';
+import { useCanEdit } from '../../hooks/useCanEdit';
 import { KanbanBoard } from '../../components/crm/KanbanBoard';
 import { LeadModal } from '../../components/crm/LeadModal';
 import { Lead } from '../../types';
@@ -13,6 +14,7 @@ export const CallCenterDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const inAdminShell = useInAdminShell();
+  const canEdit = useCanEdit();
   const centralData = useCentralData();
 
   const leads = centralData?.leads || [];
@@ -177,7 +179,7 @@ export const CallCenterDashboard: React.FC = () => {
           convertLeadToStudent(id, user?.full_name, customUser, customPass, customAmount, email, tariffName)
         }
         onOpenLeadModal={handleOpenLeadModal}
-        onDeleteLead={handleDeleteLead}
+        onDeleteLead={canEdit ? handleDeleteLead : undefined}
       />
 
       <LeadModal
@@ -185,6 +187,7 @@ export const CallCenterDashboard: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         onSave={handleSaveLead}
         initialLead={editingLead}
+        readOnly={!canEdit}
       />
     </div>
   );

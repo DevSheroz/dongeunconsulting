@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCanEdit } from '../../hooks/useCanEdit';
 import { useCentralData } from '../../hooks/useCentralData';
 import { FollowUp } from '../../types';
 import { AlarmClock, Bell, Check, Phone, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
@@ -52,6 +53,7 @@ const ModalTitle: React.FC<{ icon: React.ReactNode; children: React.ReactNode }>
 
 export const RemindersPage: React.FC = () => {
   const { user, role } = useAuth();
+  const canEdit = useCanEdit();
   const centralData = useCentralData();
 
   const leads = centralData?.leads || [];
@@ -242,10 +244,12 @@ export const RemindersPage: React.FC = () => {
         title="Eslatmalar"
         description="Kimga, qachon va nima uchun qayta qo‘ng‘iroq qilish kerak. Gaplashgandan keyin keyingi qo‘ng‘iroq vaqtini shu yerda belgilang."
         actions={
-          <button type="button" onClick={() => setIsAddModalOpen(true)} className={ui.bannerButton}>
-            <Plus className="h-4 w-4" />
-            Yangi eslatma
-          </button>
+          canEdit && (
+            <button type="button" onClick={() => setIsAddModalOpen(true)} className={ui.bannerButton}>
+              <Plus className="h-4 w-4" />
+              Yangi eslatma
+            </button>
+          )
         }
       />
 
@@ -314,7 +318,7 @@ export const RemindersPage: React.FC = () => {
           <p className="mt-4 max-w-sm text-[14px] text-slate-500">
             {query ? 'Bu qidiruvga mos eslatma yo‘q.' : emptyText[activeTab]}
           </p>
-          {!query && activeTab === 'all' && (
+          {canEdit && !query && activeTab === 'all' && (
             <button type="button" onClick={() => setIsAddModalOpen(true)} className={`${ui.primaryButton} mt-5`}>
               <Plus className="h-4 w-4" />
               Yangi eslatma
@@ -402,6 +406,7 @@ export const RemindersPage: React.FC = () => {
                         </p>
                       </div>
 
+                      {canEdit && (
                       <div className="flex flex-shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-start">
                         <button
                           type="button"
@@ -426,6 +431,7 @@ export const RemindersPage: React.FC = () => {
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
+                      )}
                     </li>
                   );
                 })}

@@ -32,6 +32,14 @@ const SECTIONS: Record<string, Section[]> = {
     { title: 'Boshqaruv', paths: ['/director/employees', '/consultant/students', '/groups', '/director/reminders'] },
     { title: 'Sotuv', paths: ['/call-center/crm', '/director/tariffs', '/sales-scripts'] },
     { title: 'Ma’lumotlar', paths: ['/director/universities', '/kdb-bank'] },
+    { title: 'Tizim', paths: ['/admin/activity'] },
+  ],
+  ACCOUNTANT: [
+    { title: 'Asosiy', paths: ['/admin', '/profile'] },
+    { title: 'Boshqaruv', paths: ['/admin/employees', '/consultant/students', '/groups', '/admin/reminders'] },
+    { title: 'Sotuv & Moliya', paths: ['/call-center/crm', '/director/reports', '/admin/tariffs', '/sales-scripts'] },
+    { title: 'Ma’lumotlar', paths: ['/admin/universities', '/kdb-bank'] },
+    { title: 'Tizim', paths: ['/admin/activity', '/admin/requests'] },
   ],
   STUDENT: [
     { title: 'Asosiy', paths: ['/student', '/profile'] },
@@ -51,6 +59,7 @@ SECTIONS.RAHBAR = SECTIONS.DIRECTOR;
 
 const ROLE_BADGE: Record<string, string> = {
   ADMIN: 'Admin',
+  ACCOUNTANT: 'Buxgalter',
   CONSULTANT: 'Konsultant',
   CALL_CENTER: 'Call center',
   DIRECTOR: 'Rahbar',

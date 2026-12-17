@@ -73,6 +73,26 @@ export const getNavLinks = (role: UserRole | null): NavLink[] => {
           { to: '/kdb-bank', label: 'KDB bank depoziti', icon: Landmark },
           { to: '/director/tariffs', label: 'Tariflar', icon: Award },
           { to: '/director/universities', label: 'Universitetlar', icon: Building2 },
+          { to: '/admin/activity', label: 'Faoliyat jurnali', icon: Activity },
+        ];
+      // Read-only: ADMIN's menu without Xavfsizlik (2FA settings). The pages
+      // hide their create/edit controls for this role (useCanEdit).
+      case 'ACCOUNTANT':
+        return [
+          { to: '/admin', label: 'Bosh sahifa', icon: LayoutDashboard },
+          { to: '/profile', label: 'Mening profilim', icon: UserIcon },
+          { to: '/sales-scripts', label: 'Sotuv skriptlari va test', icon: BrainCircuit },
+          { to: '/admin/employees', label: 'Xodimlar va rollar', icon: Users },
+          { to: '/consultant/students', label: 'Talabalar', icon: GraduationCap },
+          { to: '/groups', label: 'Guruhlar', icon: UserCheck },
+          { to: '/admin/reminders', label: 'Eslatmalar', icon: Bell },
+          { to: '/kdb-bank', label: 'KDB bank depoziti', icon: Landmark },
+          { to: '/admin/universities', label: 'Universitetlar', icon: Building2 },
+          { to: '/call-center/crm', label: 'Lidlar', icon: Kanban },
+          { to: '/director/reports', label: 'Moliya va tushumlar', icon: DollarSign },
+          { to: '/admin/tariffs', label: 'Tariflar', icon: Award },
+          { to: '/admin/activity', label: 'Faoliyat jurnali', icon: Activity },
+          { to: '/admin/requests', label: 'Murojaatlar', icon: LifeBuoy },
         ];
       case 'ADMIN':
         return [

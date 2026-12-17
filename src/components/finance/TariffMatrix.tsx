@@ -3,6 +3,7 @@ import { Award, Pencil, Plus } from 'lucide-react';
 import { TariffDetailModal, TariffItemDetail, TariffLine } from './TariffDetailModal';
 import { EditTariffModal, EditableTariff } from './EditTariffModal';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCanEdit } from '../../hooks/useCanEdit';
 import { PageHeader } from '../common/PageHeader';
 import { ui } from '../layout/admin/adminUi';
 
@@ -32,6 +33,9 @@ interface TariffMatrixProps {
 export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
   const { role } = useAuth();
   const isEmployee = role !== 'STUDENT';
+  // Staff edit prices; ACCOUNTANT is staff-side but read-only.
+  const canEdit = useCanEdit();
+  const canEditTariffs = isEmployee && canEdit;
 
   const [tariffs, setTariffs] = useState<TariffCategory[]>([]);
 
@@ -150,7 +154,7 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
         title="Tariflar"
         actionsBesideTitle
         actions={
-          isEmployee ? (
+          canEditTariffs ? (
             <button type="button" onClick={() => setIsCreating(true)} className={ui.bannerButton}>
               <Plus className="h-4 w-4" />
               Yangi tarif
@@ -260,7 +264,7 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
                       <button type="button" onClick={open} className={`${ui.secondaryButton} h-10 flex-1`}>
                         Batafsil
                       </button>
-                      {isEmployee && (
+                      {canEditTariffs && (
                         <button
                           type="button"
                           onClick={() => handleOpenEditModal(catIdx, itemIdx, cat.title, item)}
@@ -309,7 +313,7 @@ export const TariffMatrix: React.FC<TariffMatrixProps> = ({ aside }) => {
       )}
 
       {/* New Tariff Modal (Employees ONLY) */}
-      {isEmployee && (
+      {canEditTariffs && (
         <EditTariffModal
           isOpen={isCreating}
           onClose={() => setIsCreating(false)}

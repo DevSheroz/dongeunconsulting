@@ -159,6 +159,7 @@ const Notifications: React.FC = () => {
 /** Top-bar title on pages that are not in the menu. */
 const FALLBACK_TITLE: Record<string, string> = {
   ADMIN: 'Admin paneli',
+  ACCOUNTANT: 'Buxgalter paneli',
   CONSULTANT: 'Konsultant paneli',
   CALL_CENTER: 'Call center paneli',
   STUDENT: 'Talaba kabineti',

@@ -26,8 +26,16 @@
 --   CONSULTANT,
 --   CALL_CENTER   the CRM: leads, students, contracts, payments, documents,
 --                 follow-ups, groups, expenses, reference data.
---   DIRECTOR      as staff, plus the destructive/financial deletes.
+--   DIRECTOR      as staff, plus the destructive/financial deletes, and reads
+--                 activity_logs.
 --   ADMIN         everything, plus activity_logs and other users' profiles.
+--   ACCOUNTANT    reads what ADMIN reads (activity_logs and help-desk reports
+--                 included, not the 2FA audit trail) and writes nothing but
+--                 its own profile, notification read-marks and help-desk
+--                 reports. Every read rule below asks can_read_all(); every
+--                 write rule asks is_staff()/is_manager()/is_admin(), none of
+--                 which include ACCOUNTANT. Keep it that way: never add
+--                 ACCOUNTANT to a write check.
 --
 --   Staff-wide read of students is deliberate for now: the call centre
 --   converts leads and every staff dashboard lists all students. Narrowing
@@ -121,6 +129,18 @@ returns boolean language sql stable security definer set search_path = '' as $fn
   select coalesce(public.auth_role() = 'ADMIN', false)
 $fn$;
 
+-- Read access to the whole CRM: staff, plus the read-only ACCOUNTANT. Use it
+-- in SELECT rules only - it is not a write permission.
+create or replace function public.can_read_all()
+returns boolean language sql stable security definer set search_path = '' as $fn$
+  select coalesce(public.auth_role() in ('CONSULTANT','CALL_CENTER','DIRECTOR','ADMIN','ACCOUNTANT'), false)
+$fn$;
+
+create or replace function public.is_accountant()
+returns boolean language sql stable security definer set search_path = '' as $fn$
+  select coalesce(public.auth_role() = 'ACCOUNTANT', false)
+$fn$;
+
 create or replace function public.my_consultant_id()
 returns uuid language sql stable security definer set search_path = '' as $fn$
   select id from public.consultants where user_id = (select auth.uid()) limit 1
@@ -131,10 +151,10 @@ returns uuid language sql stable security definer set search_path = '' as $fn$
   select id from public.students where user_id = (select auth.uid()) limit 1
 $fn$;
 
--- Staff, or the student themselves.
+-- Staff (and ACCOUNTANT), or the student themselves. Read rules only.
 create or replace function public.can_see_student(target uuid)
 returns boolean language sql stable security definer set search_path = '' as $fn$
-  select public.is_staff() or (target is not null and target = public.my_student_id())
+  select public.can_read_all() or (target is not null and target = public.my_student_id())
 $fn$;
 
 -- Whether any money is recorded against a student: a payment row, or a
@@ -148,13 +168,15 @@ $fn$;
 
 revoke execute on function
   public.admin_mfa_enforced(), public.auth_role(), public.is_staff(),
-  public.is_manager(), public.is_admin(), public.my_consultant_id(),
+  public.is_manager(), public.is_admin(), public.can_read_all(),
+  public.is_accountant(), public.my_consultant_id(),
   public.my_student_id(), public.can_see_student(uuid),
   public.student_has_payments(uuid)
 from public, anon;
 grant execute on function
   public.admin_mfa_enforced(), public.auth_role(), public.is_staff(),
-  public.is_manager(), public.is_admin(), public.my_consultant_id(),
+  public.is_manager(), public.is_admin(), public.can_read_all(),
+  public.is_accountant(), public.my_consultant_id(),
   public.my_student_id(), public.can_see_student(uuid),
   public.student_has_payments(uuid)
 to authenticated;
@@ -180,7 +202,7 @@ end $$;
 -- ---------------------------------------------------------------------
 create policy users_select on public.users
   for select to authenticated
-  using (id = (select auth.uid()) or public.is_staff());
+  using (id = (select auth.uid()) or public.can_read_all());
 
 -- Column grants (section 12) keep `role`, `id` and `created_at` out of reach
 -- of both of these.
@@ -200,7 +222,7 @@ create policy users_update_admin on public.users
 -- 4. LEADS
 -- ---------------------------------------------------------------------
 create policy leads_staff_select on public.leads
-  for select to authenticated using (public.is_staff());
+  for select to authenticated using (public.can_read_all());
 create policy leads_staff_insert on public.leads
   for insert to authenticated with check (public.is_staff());
 create policy leads_staff_update on public.leads
@@ -245,7 +267,7 @@ create trigger leads_guard_converted_status
 -- ---------------------------------------------------------------------
 create policy students_select on public.students
   for select to authenticated
-  using (public.is_staff() or user_id = (select auth.uid()));
+  using (public.can_read_all() or user_id = (select auth.uid()));
 
 create policy students_staff_insert on public.students
   for insert to authenticated with check (public.is_staff());
@@ -359,6 +381,9 @@ create policy documents_staff_delete on public.documents
 -- ---------------------------------------------------------------------
 create policy followups_staff_all on public.follow_ups
   for all to authenticated using (public.is_staff()) with check (public.is_staff());
+-- ACCOUNTANT reads follow-ups; the rule above stays the only write path.
+create policy followups_select on public.follow_ups
+  for select to authenticated using (public.can_read_all());
 
 -- A notification carrying a student_id is for that student only; otherwise it
 -- goes to its target role (or everyone for 'ALL').
@@ -397,14 +422,14 @@ create policy notifications_update on public.notifications
   );
 
 -- Append-only audit trail. The actor is stamped from the JWT, not trusted from
--- the request; only ADMIN reads; nobody updates or deletes.
+-- the request; ADMIN, DIRECTOR and ACCOUNTANT read; nobody updates or deletes.
 alter table public.activity_logs alter column user_id set default auth.uid();
 
 create policy logs_insert_own on public.activity_logs
   for insert to authenticated
   with check (user_id = (select auth.uid()));
 create policy logs_select_admin on public.activity_logs
-  for select to authenticated using (public.is_admin());
+  for select to authenticated using (public.is_manager() or public.is_accountant());
 
 -- ---------------------------------------------------------------------
 -- 9. REFERENCE DATA - everyone signed in reads, staff write.
@@ -432,7 +457,7 @@ end $$;
 -- downloaded all of them on load.
 drop policy if exists sales_scripts_select on public.sales_scripts;
 create policy sales_scripts_select on public.sales_scripts
-  for select to authenticated using (public.is_staff());
+  for select to authenticated using (public.can_read_all());
 
 -- Consultants rows are staff records; only managers create or remove them.
 drop policy if exists consultants_staff_write on public.consultants;
@@ -445,7 +470,7 @@ create policy consultants_manager_write on public.consultants
 -- tariff_requests.student_id is TEXT, hence the casts.
 create policy tariff_requests_select on public.tariff_requests
   for select to authenticated
-  using (public.is_staff() or student_id = public.my_student_id()::text);
+  using (public.can_read_all() or student_id = public.my_student_id()::text);
 create policy tariff_requests_insert on public.tariff_requests
   for insert to authenticated
   with check (
@@ -462,7 +487,7 @@ create policy tariff_requests_manager_delete on public.tariff_requests
 -- only be changed (restored) by a manager, and only managers delete. GroupsPage
 -- hides those actions from CONSULTANT/CALL_CENTER; this enforces it.
 create policy groups_staff_select on public.groups
-  for select to authenticated using (public.is_staff());
+  for select to authenticated using (public.can_read_all());
 create policy groups_staff_insert on public.groups
   for insert to authenticated with check (public.is_staff());
 create policy groups_staff_update on public.groups
@@ -475,7 +500,7 @@ create policy groups_manager_delete on public.groups
 -- Any staff member may record and correct an expense; only managers
 -- (DIRECTOR, ADMIN) may delete one.
 create policy expenses_staff_select on public.expenses
-  for select to authenticated using (public.is_staff());
+  for select to authenticated using (public.can_read_all());
 create policy expenses_staff_insert on public.expenses
   for insert to authenticated with check (public.is_staff());
 create policy expenses_staff_update on public.expenses
@@ -511,7 +536,7 @@ create policy documents_storage_select on storage.objects
   for select to authenticated
   using (
     bucket_id = 'documents'
-    and (public.is_staff() or (storage.foldername(name))[1] = public.my_student_id()::text)
+    and (public.can_read_all() or (storage.foldername(name))[1] = public.my_student_id()::text)
   );
 create policy documents_storage_insert on storage.objects
   for insert to authenticated
@@ -558,12 +583,13 @@ create policy avatars_storage_delete on storage.objects
   );
 
 -- ---------------------------------------------------------------------
--- 11b. HELP DESK - only ADMIN reads and closes reports. Nobody inserts
--- through the API: the help-desk Edge Function writes each row with the
--- sender taken from the JWT, then posts it to Telegram.
+-- 11b. HELP DESK - ADMIN (and the read-only ACCOUNTANT) reads; only ADMIN
+-- closes reports. Nobody inserts through the API: the help-desk Edge
+-- Function writes each row with the sender taken from the JWT, then posts it
+-- to Telegram.
 -- ---------------------------------------------------------------------
 create policy support_requests_admin_select on public.support_requests
-  for select to authenticated using (public.is_admin());
+  for select to authenticated using (public.is_admin() or public.is_accountant());
 create policy support_requests_admin_update on public.support_requests
   for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
@@ -585,7 +611,7 @@ create policy support_storage_insert on storage.objects
   );
 create policy support_storage_select on storage.objects
   for select to authenticated
-  using (bucket_id = 'support' and public.is_admin());
+  using (bucket_id = 'support' and (public.is_admin() or public.is_accountant()));
 
 -- ---------------------------------------------------------------------
 -- 11c. ANNOUNCEMENT CARDS - each user reads and records only their own

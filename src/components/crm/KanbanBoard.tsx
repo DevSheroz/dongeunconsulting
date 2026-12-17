@@ -14,6 +14,7 @@ import {
   ArrowRight,
   Clock,
   Columns3,
+  Eye,
   GraduationCap,
   GripVertical,
   MoreHorizontal,
@@ -32,6 +33,7 @@ import { initials, ui } from '../layout/admin/adminUi';
 import { useFreshIds } from '../../hooks/useFreshIds';
 import { ConvertLeadResult, useCentralDataContext } from '../../contexts/CentralDataContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCanEdit } from '../../hooks/useCanEdit';
 
 interface KanbanBoardProps {
   leads?: Lead[];
@@ -178,6 +180,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const { applyLeadStatusRename, logActivity } = useCentralDataContext();
   const { user } = useAuth();
   const actor = user?.full_name || 'Xodim';
+  // ACCOUNTANT sees the board as is: no new leads or columns, no moving,
+  // converting or deleting. A card opens the lead read-only.
+  const canEdit = useCanEdit();
 
   const safeLeads = Array.isArray(leads) ? leads : [];
 
@@ -380,7 +385,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     const from = draggedCol;
     setDraggedCol(null);
     setDragOverCol(null);
-    if (from === null || from === targetIndex) return;
+    if (!canEdit || from === null || from === targetIndex) return;
     const next = [...columns];
     const [moved] = next.splice(from, 1);
     next.splice(targetIndex, 0, moved);
@@ -499,6 +504,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             ))}
           </select>
         </label>
+        {canEdit && (
         <div className="flex gap-2 lg:ml-auto">
           <button type="button" onClick={() => setIsColumnModalOpen(true)} className={`${ui.secondaryButton} h-10 flex-1 lg:flex-none`}>
             <Columns3 className="h-4 w-4" />
@@ -509,6 +515,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             Yangi lid
           </button>
         </div>
+        )}
       </div>
 
       {/* Board */}
@@ -538,7 +545,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               >
                 {/* Column header - also the drag handle for reordering */}
                 <div
-                  draggable
+                  draggable={canEdit}
                   onDragStart={(e) => {
                     setDraggedCol(colIndex);
                     e.dataTransfer.effectAllowed = 'move';
@@ -547,15 +554,16 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     setDraggedCol(null);
                     setDragOverCol(null);
                   }}
-                  title="Ustunni surib tartibini o‘zgartiring"
-                  className="relative mb-2.5 flex cursor-grab items-center gap-2 px-1.5 pt-1 active:cursor-grabbing"
+                  title={canEdit ? 'Ustunni surib tartibini o‘zgartiring' : undefined}
+                  className={`relative mb-2.5 flex items-center gap-2 px-1.5 pt-1 ${canEdit ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 >
-                  <GripVertical className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
+                  {canEdit && <GripVertical className="h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />}
                   <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${stageDot(columnStatus)}`} aria-hidden="true" />
                   <h3 className="min-w-0 flex-1 truncate text-[14px] font-bold text-ink">{columnStatus}</h3>
                   <span className="rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold text-slate-600 tabular-nums">
                     {columnLeads.length}
                   </span>
+                  {canEdit && (
                   <div className="relative" ref={menuFor === columnStatus ? menuRef : undefined}>
                     <button
                       type="button"
@@ -625,6 +633,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       </div>
                     )}
                   </div>
+                  )}
                 </div>
 
                 {/* Cards. Every column is one screen tall (minus the top bar) and
@@ -728,7 +737,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
                           <LeadDates lead={lead} now={now} />
 
-                          {contractReady && (
+                          {canEdit && contractReady && (
                             <button
                               type="button"
                               onClick={() => setSelectedLeadForConvert(lead)}
@@ -739,6 +748,18 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                             </button>
                           )}
 
+                          {!canEdit ? (
+                            <div className="mt-3 border-t border-line-soft pt-3">
+                              <button
+                                type="button"
+                                onClick={() => onOpenLeadModal(lead)}
+                                className={`${ui.secondaryButton} h-8 w-full text-[13px]`}
+                              >
+                                <Eye className="h-4 w-4" />
+                                Batafsil
+                              </button>
+                            </div>
+                          ) : (
                           <div className="mt-3 flex items-center gap-1.5 border-t border-line-soft pt-3">
                             <label className="min-w-0 flex-1">
                               <span className="sr-only">Bosqichni o‘zgartirish</span>
@@ -791,6 +812,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                               </button>
                             )}
                           </div>
+                          )}
                         </article>
                       );
                     })
